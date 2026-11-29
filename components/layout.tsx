@@ -272,7 +272,7 @@ export function Card({ title, aside, children, className = '' }: { title?: React
   return (
     <section className={`min-w-0 rounded-box bg-white p-5 lg:p-6 ${className}`}>
       {title && (
-        <div className="mb-4 flex items-center justify-between gap-2">
+        <div className="mb-4 flex flex-wrap items-center justify-between gap-x-2 gap-y-1">
           <h2 className="text-[17px] font-bold">{title}</h2>
           {aside}
         </div>

@@ -264,7 +264,7 @@ function BreakdownCard({ byType, orgs, open }: { byType: Record<string, { total:
               <div key={t.label} className={`rounded-2xl p-3 text-center ${t.total ? 'bg-fill' : 'bg-fill/50'}`}>
                 <p className="text-[14px] font-semibold text-sub">{t.label}</p>
                 <p className={`mt-1 text-[22px] font-bold tabular-nums ${!t.total ? 'text-mute' : best ? 'text-brand' : 'text-ink'}`}>{t.total ? `${Math.round(r * 100)}%` : '–'}</p>
-                <p className="mt-0.5 text-[12px] tabular-nums text-mute">{t.total ? `${t.won}/${t.total}건` : '투찰 없음'}</p>
+                <p className="mt-0.5 whitespace-nowrap text-[12px] tabular-nums text-mute">{t.total ? `${t.won}/${t.total}건` : '투찰 없음'}</p>
                 <div className="mx-auto mt-2 h-1.5 w-full rounded-full bg-white"><div className="h-1.5 rounded-full bg-brand" style={{ width: `${r * 100}%` }} /></div>
               </div>
             );

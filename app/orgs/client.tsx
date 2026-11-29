@@ -297,7 +297,7 @@ function OrgView({ org }: { org: string }) {
                   <p className="text-[12px] text-mute">사정률 · {p.sajeong.n}건</p>
                   {p.sajeong.n >= MIN ? (
                     <>
-                      <p className="mt-0.5 text-[20px] font-bold tabular-nums">{p.sajeong.p50.toFixed(2)}%</p>
+                      <p className="mt-0.5 whitespace-nowrap text-[18px] font-bold tabular-nums sm:text-[20px]">{p.sajeong.p50.toFixed(2)}%</p>
                       <p className="text-[12px] tabular-nums text-mute">주요 구간 <span className="whitespace-nowrap">{p.sajeong.p25.toFixed(2)}~{p.sajeong.p75.toFixed(2)}%</span></p>
                     </>
                   ) : <p className="mt-1.5 text-[13px] font-semibold text-mute">표본 부족</p>}
@@ -308,7 +308,7 @@ function OrgView({ org }: { org: string }) {
                   <p className="text-[12px] text-mute">낙찰률 · {p.win_rate.n}건</p>
                   {p.win_rate.n >= MIN ? (
                     <>
-                      <p className="mt-0.5 text-[20px] font-bold tabular-nums">{p.win_rate.p50.toFixed(2)}%</p>
+                      <p className="mt-0.5 whitespace-nowrap text-[18px] font-bold tabular-nums sm:text-[20px]">{p.win_rate.p50.toFixed(2)}%</p>
                       <p className="text-[12px] tabular-nums text-mute">주요 구간 <span className="whitespace-nowrap">{p.win_rate.p25.toFixed(2)}~{p.win_rate.p75.toFixed(2)}%</span></p>
                     </>
                   ) : <p className="mt-1.5 text-[13px] font-semibold text-mute">표본 부족</p>}
