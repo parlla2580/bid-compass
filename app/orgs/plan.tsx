@@ -110,7 +110,9 @@ export function PlanView() {
       const k = ymKey(p.order_year, p.order_month);
       m.set(k, [...(m.get(k) ?? []), p]);
     }
-    for (const v of m.values()) v.sort((a, b) => Number(b.amount ?? 0) - Number(a.amount ?? 0));
+    // 지금 투찰할 수 있는 '공고' → 아직 '계획' → '마감' 순, 같은 단계는 예산 큰 순
+    const rank = { 공고: 0, 계획: 1, 마감: 2 } as const;
+    for (const v of m.values()) v.sort((a, b) => rank[planStage(a)] - rank[planStage(b)] || Number(b.amount ?? 0) - Number(a.amount ?? 0));
     return m;
   }, [plans]);
 

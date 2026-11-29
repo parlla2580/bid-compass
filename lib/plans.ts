@@ -17,8 +17,9 @@ export interface OrderPlan {
 
 const FIELDS = 'plan_no,sno,kind,order_year,order_month,org,top_org,org_kind,method,procure,biz_name,amount,p_code,p_name,qty,unit,notice_nos,posted_at,url';
 
-/** 공고번호 목록 원문 → 번호들 (예: 'R26BK01234567, R26BK01234568') */
-const noticeNos = (raw: string | null) => (raw ?? '').match(/[A-Z0-9]{10,}/g) ?? [];
+/** 공고번호 목록 원문 → 공고번호들. 원문은 '공고번호+차수' 붙여 씀 (예: 'R26BK01761092000,R26BK01770872000' → R26BK01761092) — 11/29 확인 */
+const noticeNos = (raw: string | null) => (raw ?? '').split(/[,\s]+/).map((t) => t.trim()).filter((t) => t.length >= 10)
+  .map((t) => (/^[A-Z0-9]{13}\d{3}$/.test(t) ? t.slice(0, -3) : t.replace(/-\d{2,3}$/, '')));
 
 export async function fetchPlans(codes: string[], years: number[]): Promise<OrderPlan[] | null> {
   if (!codes.length) return [];
@@ -31,12 +32,12 @@ export async function fetchPlans(codes: string[], years: number[]): Promise<Orde
   // 연결된 공고 — 번호로 찾아 가장 최근 차수
   const nos = [...new Set(plans.flatMap((p) => noticeNos(p.notice_nos)))];
   const byNo = new Map<string, { id: number; closes_at: string | null }>();
-  for (let i = 0; i < nos.length; i += 100) {
-    const { data: ns } = await sb.from('notices').select('id,bid_no,bid_ord,closes_at').in('bid_no', nos.slice(i, i + 100));
-    for (const n of (ns ?? []) as { id: number; bid_no: string; bid_ord: string; closes_at: string | null }[]) {
-      const cur = byNo.get(n.bid_no);
-      if (!cur || n.id > cur.id) byNo.set(n.bid_no, { id: n.id, closes_at: n.closes_at });
-    }
+  // 한꺼번에(병렬) — 순서대로 받으면 공고가 많은 회사는 10초 넘게 걸림 (11/29 측정 17초)
+  const parts = await Promise.all(Array.from({ length: Math.ceil(nos.length / 150) }, (_, i) =>
+    sb.from('notices').select('id,bid_no,closes_at').in('bid_no', nos.slice(i * 150, i * 150 + 150)).then((r) => r.data ?? [])));
+  for (const n of parts.flat() as { id: number; bid_no: string; closes_at: string | null }[]) {
+    const cur = byNo.get(n.bid_no);
+    if (!cur || n.id > cur.id) byNo.set(n.bid_no, { id: n.id, closes_at: n.closes_at });
   }
   for (const p of plans) {
     const hit = noticeNos(p.notice_nos).map((x) => byNo.get(x)).find(Boolean);
