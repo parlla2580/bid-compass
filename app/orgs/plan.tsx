@@ -15,7 +15,7 @@ import { productMatch } from '@/lib/match';
 import { prepareHistory, similarity } from '@/lib/analysis';
 import { ScoreRing } from '@/components/notice-row';
 import { useInbox } from '@/lib/inbox';
-import { addMonth, fetchPlans, isCompetitive, isSuui, PLAN_JUDGMENT, planAsNotice, planStage, prepItems, ymKey, type OrderPlan } from '@/lib/plans';
+import { addMonth, fetchPlans, fetchPlanTotals, isCompetitive, isSuui, PLAN_JUDGMENT, planAsNotice, planStage, prepItems, VALID_FIT, ymKey, type OrderPlan, type PlanTotal } from '@/lib/plans';
 
 /*
  * 연간 영업 계획 (2026-11-29 사용자 확정 — 기관 › 영업 › [연간 계획], 이번 달을 맨 위로)
@@ -102,6 +102,8 @@ export function PlanView() {
   const [year, setYear] = useState(thisYear);
   const [plans, setPlans] = useState<OrderPlan[] | null | undefined>(undefined);
   const [open, setOpen] = useState<Set<number>>(new Set([addMonth(ymKey(thisYear, thisMonth), 1)]));
+  const [totals, setTotals] = useState<PlanTotal[] | null | undefined>(undefined);
+  useEffect(() => { setTotals(undefined); fetchPlanTotals(year).then(setTotals).catch(() => setTotals(null)); }, [year]);
 
   useEffect(() => {
     if (!codes.length) { setPlans([]); return; }
@@ -159,7 +161,8 @@ export function PlanView() {
     const o = orgs.get(p.org ?? '') ?? { n: 0, amt: 0 }; o.n++; o.amt += Number(p.amount ?? 0); orgs.set(p.org ?? '', o);
     const it = items.get(p.p_name ?? '') ?? { n: 0, amt: 0 }; it.n++; it.amt += Number(p.amount ?? 0); items.set(p.p_name ?? '', it);
   }
-  const months = Array.from({ length: 12 }, (_, i) => ({ m: i + 1, k: ymKey(year, i + 1), n: byYm.get(ymKey(year, i + 1))?.length ?? 0 }));
+  const isValid = (p: OrderPlan) => (scoreOf(p) ?? 0) >= VALID_FIT;
+  const months = Array.from({ length: 12 }, (_, i) => { const r = byYm.get(ymKey(year, i + 1)) ?? []; return { m: i + 1, k: ymKey(year, i + 1), n: r.length, v: r.filter(isValid).length }; });
   const maxN = Math.max(1, ...months.map((x) => x.n));
   const peaks = [...months].filter((x) => x.n > 0).sort((a, b) => b.n - a.n).slice(0, 2).sort((a, b) => a.m - b.m);
   const comp = yearPlans.filter((p) => isCompetitive(p.method)).length, sui = yearPlans.filter((p) => isSuui(p.method)).length;
@@ -188,22 +191,47 @@ export function PlanView() {
           <span>발주계획 기준{latest ? ` · ${Number(latest.slice(5, 7))}.${Number(latest.slice(8, 10))} 갱신` : ''}</span>
           {year > thisYear && thisMonth >= 11 && <span className="rounded bg-fill px-1.5 py-0.5 font-semibold text-sub">게시 진행 중 · 1월 집중</span>}
         </p>
-        <div className="grid grid-cols-3 gap-2">
-          {[['발주 예정', `${yearPlans.length.toLocaleString()}건`], ['예산', won(total)], ['기관', `${orgs.size.toLocaleString()}곳`]].map(([k, v]) => (
-            <div key={k} className="rounded-xl bg-fill px-3 py-2.5"><p className="text-[12px] text-mute">{k}</p><p className="whitespace-nowrap text-[17px] font-bold tabular-nums">{v}</p></div>
-          ))}
-        </div>
+        {/* 전체 중 우리 품목 · 유효(적합도 60%+) — 2026-11-29 사용자: '전체 500억 중 우리에게 유효한 게 얼마인가' */}
+        {(() => {
+          const kinds = [...new Set(yearPlans.map((p) => p.kind))];
+          const tot = (totals ?? []).filter((t) => (kinds.length ? kinds : ['물품']).includes(t.kind));
+          const allN = tot.reduce((x, t) => x + t.n, 0), allA = tot.reduce((x, t) => x + t.amount, 0);
+          const valid = yearPlans.filter(isValid);
+          const validA = valid.reduce((x, p) => x + Number(p.amount ?? 0), 0);
+          const pc = (a: number, b: number) => (b > 0 ? `${(a / b * 100).toFixed(a / b < 0.1 ? 1 : 0)}%` : '–');
+          const Row = ({ label, n, amt, sub, strong }: { label: React.ReactNode; n: number | null; amt: number | null; sub?: string; strong?: boolean }) => (
+            <div className="flex items-start justify-between gap-3 py-2">
+              <span className={`text-[14px] ${strong ? 'font-bold' : 'text-sub'}`}>{label}</span>
+              <span className="text-right">
+                <span className={`block whitespace-nowrap tabular-nums ${strong ? 'text-[16px] font-bold' : 'text-[14px] font-semibold'}`}>{n === null ? '–' : `${n.toLocaleString()}건`} · {amt === null ? '–' : won(amt)}</span>
+                {sub && <span className="block whitespace-nowrap text-[12px] tabular-nums text-mute">{sub}</span>}
+              </span>
+            </div>
+          );
+          return (
+            <div className="divide-y divide-line rounded-2xl bg-fill/60 px-4">
+              <Row label={`${(kinds.length ? kinds : ['물품']).join('·')} 전체`} n={totals === undefined ? null : allN} amt={totals === undefined ? null : allA} />
+              <Row label="우리 품목" n={yearPlans.length} amt={total} sub={allN ? `건수 ${pc(yearPlans.length, allN)} · 금액 ${pc(total, allA)}` : undefined} />
+              <Row strong label={<span className="flex items-center gap-1">유효<span className="text-[12px] font-medium text-mute">적합도 {VALID_FIT}%+</span></span>} n={valid.length} amt={validA}
+                sub={yearPlans.length ? `우리 품목의 건수 ${pc(valid.length, yearPlans.length)} · 금액 ${pc(validA, total)}` : undefined} />
+            </div>
+          );
+        })()}
         <p className="mt-2 flex flex-wrap gap-x-2 text-[12px] tabular-nums text-sub">
-          <span>경쟁 {comp} · 수의 {sui}</span>
+          <span>기관 {orgs.size.toLocaleString()}곳 · 경쟁 {comp} · 수의 {sui}</span>
           {peaks.length > 0 && <span>· 집중 시기 {peaks.map((x) => `${x.m}월`).join('·')}</span>}
         </p>
 
         {/* ③ 월별 막대 */}
-        <div className="mt-4 flex h-24 items-end gap-1">
+        <p className="mt-4 flex items-center gap-3 text-[11px] text-mute"><span className="flex items-center gap-1"><i className="inline-block h-2 w-2 rounded-sm bg-brand" />유효</span><span className="flex items-center gap-1"><i className="inline-block h-2 w-2 rounded-sm bg-[#C9D7F9]" />우리 품목</span></p>
+        <div className="mt-2 flex h-24 items-end gap-1">
           {months.map((x) => (
-            <button key={x.m} type="button" onClick={() => jump(x.k)} className="flex min-w-0 flex-1 flex-col items-center gap-1" aria-label={`${x.m}월 ${x.n}건`}>
+            <button key={x.m} type="button" onClick={() => jump(x.k)} className="flex min-w-0 flex-1 flex-col items-center gap-1" aria-label={`${x.m}월 ${x.n}건 · 유효 ${x.v}건`}>
               <span className="text-[10px] tabular-nums text-mute">{x.n || ''}</span>
-              <span className={`w-full rounded-t ${x.k === cur ? 'bg-brand' : x.k < cur ? 'bg-line' : 'bg-[#C9D7F9]'}`} style={{ height: `${Math.max(2, (x.n / maxN) * 56)}px` }} />
+              {/* 전체(연한) 위에 유효(진한) 겹침 · 지난 달은 흐리게 */}
+              <span className={`flex w-full flex-col justify-end overflow-hidden rounded-t bg-[#C9D7F9] ${x.k < cur ? 'opacity-40' : ''} ${x.k === cur ? 'ring-2 ring-brand ring-offset-1' : ''}`} style={{ height: `${Math.max(2, (x.n / maxN) * 56)}px` }}>
+                <span className="w-full bg-brand" style={{ height: `${x.n ? (x.v / x.n) * 100 : 0}%` }} />
+              </span>
               <span className={`text-[11px] tabular-nums ${x.k === cur ? 'font-bold text-brand' : 'text-mute'}`}>{x.m}</span>
             </button>
           ))}

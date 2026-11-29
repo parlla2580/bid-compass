@@ -89,3 +89,14 @@ export function planAsNotice(p: OrderPlan): Notice {
   } as unknown as Notice;
 }
 export const PLAN_JUDGMENT: Judgment = { status: 'eligible', reasons: [] };
+
+/** 연도·유형별 전체 발주계획 건수·금액 (069, 1시간 저장). 실행 전이면 null */
+export interface PlanTotal { kind: string; n: number; amount: number; at: string }
+export async function fetchPlanTotals(year: number): Promise<PlanTotal[] | null> {
+  const r = await getSupabase().rpc('plan_totals', { p_year: year });
+  if (r.error) return null;
+  return ((r.data ?? []) as PlanTotal[]).map((x) => ({ ...x, n: Number(x.n), amount: Number(x.amount) }));
+}
+
+/** 유효 기준 — 적합도 60% 이상 (2026-11-29 사용자 결정) */
+export const VALID_FIT = 60;
