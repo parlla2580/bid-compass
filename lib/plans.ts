@@ -1,4 +1,6 @@
 import { getSupabase } from './supabase';
+import type { Notice } from './data';
+import type { Judgment } from './judge';
 
 /*
  * 발주계획 (067 order_plans) — 연간 영업 계획용
@@ -9,13 +11,13 @@ import { getSupabase } from './supabase';
 export interface OrderPlan {
   plan_no: string; sno: number; kind: string; order_year: number | null; order_month: number | null;
   org: string | null; top_org: string | null; org_kind: string | null; method: string | null; procure: string | null;
-  biz_name: string | null; amount: number | null; p_code: string | null; p_name: string | null;
+  biz_name: string | null; amount: number | null; p_code: string | null; p_dtl_code: string | null; p_name: string | null;
   qty: string | null; unit: string | null; notice_nos: string | null; posted_at: string | null; url: string | null;
   /** 연결된 공고 (있으면) */
   notice?: { id: number; closes_at: string | null } | null;
 }
 
-const FIELDS = 'plan_no,sno,kind,order_year,order_month,org,top_org,org_kind,method,procure,biz_name,amount,p_code,p_name,qty,unit,notice_nos,posted_at,url';
+const FIELDS = 'plan_no,sno,kind,order_year,order_month,org,top_org,org_kind,method,procure,biz_name,amount,p_code,p_dtl_code,p_name,qty,unit,notice_nos,posted_at,url';
 
 /** 공고번호 목록 원문 → 공고번호들. 원문은 '공고번호+차수' 붙여 씀 (예: 'R26BK01761092000,R26BK01770872000' → R26BK01761092) — 11/29 확인 */
 const noticeNos = (raw: string | null) => (raw ?? '').split(/[,\s]+/).map((t) => t.trim()).filter((t) => t.length >= 10)
@@ -76,3 +78,14 @@ export function prepItems(byYm: Map<number, OrderPlan[]>, k: number): PrepItem[]
   if (sui.length) out.push({ key: 'contact', label: '발주기관 연락', n: sui.length });
   return out;
 }
+
+/** 발주계획 → 적합도 계산용 공고 모양 (2026-11-29) — 사업명·세부품명·예산만 있고 지역·면허 제한 정보는 없음 → 판정은 '참여 가능'으로 둠 */
+export function planAsNotice(p: OrderPlan): Notice {
+  return {
+    id: -1, type: (p.kind as Notice['type']) ?? '물품', title: p.biz_name ?? p.p_name ?? '', org: p.org ?? '', demandOrg: null,
+    estPrice: p.amount ? Math.round(Number(p.amount) / 1.1) : 0, d: 14, regionLimit: null, licenseLimits: null,
+    products: p.p_dtl_code || p.p_code ? [{ code: p.p_dtl_code ?? p.p_code ?? '', name: p.p_name ?? '' }] : [],
+    productName: p.p_name ?? null,
+  } as unknown as Notice;
+}
+export const PLAN_JUDGMENT: Judgment = { status: 'eligible', reasons: [] };

@@ -77,7 +77,7 @@ export const fitTone = (score: number | null) =>
         : { stroke: '#C9CED6', text: 'text-mute' };
 
 /** 적합도 — 원형 게이지 + % (2026-11-22 사용자 결정: 단계 배지 대신 숫자로 되돌림 · 색으로 높낮이) */
-function ScoreRing({ score }: { score: number | null }) {
+export function ScoreRing({ score }: { score: number | null }) {
   const r = 17, c = 2 * Math.PI * r;
   const tone = fitTone(score);
   return (

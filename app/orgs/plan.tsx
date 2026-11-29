@@ -9,9 +9,13 @@ import { LoadingBox } from '@/components/loading';
 import { BTN_PRIMARY } from '@/components/ui';
 import { fmtShort } from '@/lib/format';
 import { productCodes } from '@/lib/sales';
-import { useStore } from '@/lib/store';
+import { useJudged, useStore } from '@/lib/store';
+import { fitScore } from '@/lib/fit';
+import { productMatch } from '@/lib/match';
+import { prepareHistory, similarity } from '@/lib/analysis';
+import { ScoreRing } from '@/components/notice-row';
 import { useInbox } from '@/lib/inbox';
-import { addMonth, fetchPlans, isCompetitive, isSuui, planStage, prepItems, ymKey, type OrderPlan } from '@/lib/plans';
+import { addMonth, fetchPlans, isCompetitive, isSuui, PLAN_JUDGMENT, planAsNotice, planStage, prepItems, ymKey, type OrderPlan } from '@/lib/plans';
 
 /*
  * 연간 영업 계획 (2026-11-29 사용자 확정 — 기관 › 영업 › [연간 계획], 이번 달을 맨 위로)
@@ -25,10 +29,11 @@ const kstNow = () => new Date(Date.now() + 9 * 3600e3);
 const won = (n: number) => (n > 0 ? `${fmtShort(n)}원` : '–');
 const STAGE_TONE: Record<string, string> = { 계획: 'bg-fill text-sub', 공고: 'bg-brand text-white', 마감: 'bg-fill text-mute' };
 
-function PlanRow({ p }: { p: OrderPlan }) {
+function PlanRow({ p, score }: { p: OrderPlan; score: number | null }) {
   const stage = planStage(p);
   const body = (
     <>
+      <span className="shrink-0"><ScoreRing score={score} /></span>
       <span className="min-w-0 flex-1">
         <span className="block truncate text-[14px] font-semibold">{p.biz_name ?? p.p_name ?? '사업명 없음'}</span>
         <span className="mt-0.5 block truncate text-[12px] text-mute">{p.org ?? ''}</span>
@@ -46,7 +51,7 @@ function PlanRow({ p }: { p: OrderPlan }) {
   );
 }
 
-function MonthBody({ k, byYm, rows }: { k: number; byYm: Map<number, OrderPlan[]>; rows: OrderPlan[] }) {
+function MonthBody({ k, byYm, rows, scoreOf }: { k: number; byYm: Map<number, OrderPlan[]>; rows: OrderPlan[]; scoreOf: (p: OrderPlan) => number | null }) {
   const { state, toggleCheck } = useInbox();
   const [n, setN] = useState(5);
   const prep = prepItems(byYm, k);
@@ -79,8 +84,8 @@ function MonthBody({ k, byYm, rows }: { k: number; byYm: Map<number, OrderPlan[]
       )}
       {rows.length ? (
         <div>
-          <p className="mb-0.5 text-[13px] font-semibold text-sub">발주 예정</p>
-          <ul className="divide-y divide-line">{rows.slice(0, n).map((p) => <PlanRow key={`${p.plan_no}-${p.sno}`} p={p} />)}</ul>
+          <p className="mb-0.5 flex items-center gap-1 text-[13px] font-semibold text-sub">발주 예정<Tip title="적합도">공고가 나온 계획은 그 공고의 적합도, 아직 계획 단계면 사업명·세부품명·예산으로 추정한 적합도예요. 계획에는 지역·면허 제한 정보가 없어 공고가 나오면 달라질 수 있어요.</Tip></p>
+          <ul className="divide-y divide-line">{rows.slice(0, n).map((p) => <PlanRow key={`${p.plan_no}-${p.sno}`} p={p} score={scoreOf(p)} />)}</ul>
           {rows.length > n && <button type="button" onClick={() => setN((v) => v + 10)} className="mt-1 h-9 w-full rounded-btn bg-fill text-[13px] font-semibold text-sub">{rows.length - n}건 더 보기</button>}
         </div>
       ) : <p className="py-2 text-[13px] text-mute">발주 예정 없음</p>}
@@ -89,7 +94,8 @@ function MonthBody({ k, byYm, rows }: { k: number; byYm: Map<number, OrderPlan[]
 }
 
 export function PlanView() {
-  const { profile } = useStore();
+  const { profile, history, competition, stats } = useStore();
+  const judged = useJudged();
   const codes = useMemo(() => [...productCodes(profile.products, profile.muted, null).keys()], [profile.products, profile.muted]);
   const now = kstNow();
   const thisYear = now.getUTCFullYear(), thisMonth = now.getUTCMonth() + 1;
@@ -103,6 +109,22 @@ export function PlanView() {
     fetchPlans(codes, [thisYear, thisYear + 1]).then(setPlans).catch(() => setPlans(null));
   }, [codes, thisYear]);
 
+  // 적합도 — 공고가 나온 계획은 그 공고의 적합도(맞춤 목록과 같은 값), 아니면 계획 내용으로 추정 (2026-11-29 사용자 요청)
+  const hist = useMemo(() => prepareHistory(history), [history]);
+  const fitById = useMemo(() => new Map((judged ?? []).map((j) => [j.notice.id, j.fit?.score ?? null])), [judged]);
+  const scores = useMemo(() => {
+    const m = new Map<string, number | null>();
+    for (const p of plans ?? []) {
+      const key = `${p.plan_no}-${p.sno}`;
+      if (p.notice && fitById.has(p.notice.id)) { m.set(key, fitById.get(p.notice.id) ?? null); continue; }
+      const n = planAsNotice(p);
+      const f = fitScore(n, profile, PLAN_JUDGMENT, hist.length ? similarity(n, hist, stats) : null, history, productMatch(n, profile.products, stats), competition, stats);
+      m.set(key, f?.score ?? null);
+    }
+    return m;
+  }, [plans, fitById, profile, hist, history, competition, stats]);
+  const scoreOf = (p: OrderPlan) => scores.get(`${p.plan_no}-${p.sno}`) ?? null;
+
   const byYm = useMemo(() => {
     const m = new Map<number, OrderPlan[]>();
     for (const p of plans ?? []) {
@@ -110,11 +132,12 @@ export function PlanView() {
       const k = ymKey(p.order_year, p.order_month);
       m.set(k, [...(m.get(k) ?? []), p]);
     }
-    // 지금 투찰할 수 있는 '공고' → 아직 '계획' → '마감' 순, 같은 단계는 예산 큰 순
+    // 지금 투찰할 수 있는 '공고' → 아직 '계획' → '마감' 순, 같은 단계는 적합도 높은 순 → 예산 큰 순
     const rank = { 공고: 0, 계획: 1, 마감: 2 } as const;
-    for (const v of m.values()) v.sort((a, b) => rank[planStage(a)] - rank[planStage(b)] || Number(b.amount ?? 0) - Number(a.amount ?? 0));
+    const sc = (p: OrderPlan) => scores.get(`${p.plan_no}-${p.sno}`) ?? -1;
+    for (const v of m.values()) v.sort((a, b) => rank[planStage(a)] - rank[planStage(b)] || sc(b) - sc(a) || Number(b.amount ?? 0) - Number(a.amount ?? 0));
     return m;
-  }, [plans]);
+  }, [plans, scores]);
 
   if (!profile.products?.length) {
     return (
@@ -150,7 +173,7 @@ export function PlanView() {
       {/* ① 이번 달 (맨 위, 2026-11-29 사용자 결정) */}
       <Card title={<span className="flex items-center gap-1.5">이번 달<span className="text-[15px] font-semibold text-mute">{thisMonth}월</span></span>}
         aside={<span className="text-[13px] tabular-nums text-mute">발주 예정 {curRows.length}건 · {won(curRows.reduce((s, p) => s + Number(p.amount ?? 0), 0))}</span>}>
-        <MonthBody k={cur} byYm={byYm} rows={curRows} />
+        <MonthBody k={cur} byYm={byYm} rows={curRows} scoreOf={scoreOf} />
       </Card>
 
       {/* ② 연간 요약 */}
@@ -203,7 +226,7 @@ export function PlanView() {
                   {past && <span className="rounded bg-fill px-1.5 py-0.5 text-[11px] text-mute">지남</span>}
                   <ChevronDown className={`h-4 w-4 shrink-0 text-mute transition ${on ? 'rotate-180' : ''}`} />
                 </button>
-                {on && <div className="pb-3"><MonthBody k={x.k} byYm={byYm} rows={rows} /></div>}
+                {on && <div className="pb-3"><MonthBody k={x.k} byYm={byYm} rows={rows} scoreOf={scoreOf} /></div>}
               </li>
             );
           })}
