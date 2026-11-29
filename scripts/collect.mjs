@@ -688,6 +688,9 @@ async function collectChunk(sb, a, b, result, onErr, parts = null) {
 //  · 오류는 평소 수집 오류와 섞지 않음 — 장애 알림·빈틈 메우기가 과거분 오류로 흔들리지 않게
 const PAST_MAX_DAYS = Number(process.env.PAST_MAX_DAYS ?? 3);
 const PAST_BUDGET = Number(process.env.PAST_BUDGET_MIN ?? 30) * 60e3;
+// 2026-11-29 사용자 결정: 개찰·계약(+계약 세부·투찰 순위)도 2024-01 까지 — 064 로 backfill_state 를 2025-03-31 → 2024-01-01 로 다시 엶
+const OLD_FROM = '2025-04-01';
+const OLD_MAX_DAYS = Number(process.env.OLD_MAX_DAYS ?? 2);
 const prevDay = (d) => new Date(Date.parse(`${d}T00:00:00Z`) - 86400e3).toISOString().slice(0, 10);
 async function collectPastDays(sb, t0) {
   const { data: st, error } = await sb.from('backfill_state').select('next_day,stop_day,fails,skipped').eq('id', 1).maybeSingle();
@@ -701,9 +704,12 @@ async function collectPastDays(sb, t0) {
   for (let n = 0; n < PAST_MAX_DAYS && day >= st.stop_day && Date.now() - t0 < PAST_BUDGET; n++) {
     if (n) await sleep(10e3); // DB 쉬어 가기
     const a = new Date(`${day}T00:00:00+09:00`), b = new Date(a.getTime() + 86400e3);
-    console.log(`- 과거분 ${day}`);
+    // 2025-03-31 이전(2024-01까지 넓히기, 064): 공고·사전규격은 054 로 이미 있음 → 개찰·계약만. 투찰 순위는 아래 '투찰 순위' 단계가 대기 목록으로 받음
+    const old = day < OLD_FROM;
+    if (old && n >= OLD_MAX_DAYS) break; // I/O 경고(11/29) 뒤라 한 실행에 2일까지만
+    console.log(`- 과거분 ${day}${old ? ' (개찰·계약)' : ''}`);
     const e = [];
-    await collectChunk(sb, a, b, { notices: 0, contracts: 0 }, (m) => e.push(m));
+    await collectChunk(sb, a, b, { notices: 0, contracts: 0 }, (m) => e.push(m), old ? ['openings', 'contracts'] : null);
     let advance = true;
     if (e.length) {
       fails += 1;
