@@ -16,7 +16,7 @@ import type { SalesContract } from '@/lib/sales';
  * 영업 신호 카드 (2026-11-29 영업 개편 확정안)
  *  ② 경쟁사 시장 — 경쟁사 2곳 이상이 들어갔는데 우리는 0건인 기관 (my_market.other_markets, 회사 확인 회원)
  *  ③ 놓친 기관 — 우리 시장 공고를 많이 냈는데 우리가 안 들어간 기관 (my_missed.missed_orgs, 회사 확인 회원)
- *  ④ 작년 이맘때 구매 — 1년 전 오늘부터 6주 사이 우리 품목을 산 기관 (영업 계약 목록, 061)
+ *  ④ 전년 동기 구매 — 1년 전 오늘부터 6주 사이 우리 품목을 산 기관 (영업 계약 목록, 061)
  *  ⑤ 사전규격 기관 — 우리 일과 맞는 사전규격을 낸 기관 (공고 › 곧 나올과 같은 기준)
  *  화면은 이름표 + 숫자, 설명은 ⓘ. 행을 누르면 기관 화면, '지금 공고 N'을 누르면 그 기관 공고
  */
@@ -126,7 +126,7 @@ export function RivalSignals() {
   );
 }
 
-/** ④ 작년 이맘때 구매 — 1년 전 오늘 ~ 6주 뒤 계약 (061 미리 계산에 담김) */
+/** ④ 전년 동기 구매 — 1년 전 오늘 ~ 6주 뒤 계약 (061 미리 계산에 담김) */
 export function LastYearCard({ list }: { list: SalesContract[] }) {
   const [all, setAll] = useState(false);
   const today = kstToday();
@@ -144,8 +144,8 @@ export function LastYearCard({ list }: { list: SalesContract[] }) {
   const openByOrg = useOpenByOrg();
   if (!orgs.length) return null;
   return (
-    <Card title={<span className="flex items-center gap-1.5">작년 이맘때 구매<span className="rounded bg-fill px-1.5 py-0.5 text-[11px] font-medium text-mute">{md(from)}~{md(to)}</span></span>}
-      aside={<Tip title="작년 이맘때 구매">작년 오늘부터 6주 사이에 우리 품목을 산 기관이에요. 비교할 수 있는 해가 아직 1년뿐이라 해마다 사는지는 알 수 없어요.</Tip>}>
+    <Card title={<span className="flex items-center gap-1.5">전년 동기 구매<span className="rounded bg-fill px-1.5 py-0.5 text-[11px] font-medium text-mute">{md(from)}~{md(to)}</span></span>}
+      aside={<Tip title="전년 동기 구매">전년 같은 날부터 6주 사이에 우리 품목을 산 기관이에요. 비교할 수 있는 해가 아직 1년뿐이라 해마다 사는지는 알 수 없어요.</Tip>}>
       <ul className="-my-1 divide-y divide-line">
         {orgs.slice(0, all ? 20 : ROWS).map((o) => (
           <Row key={o.org} org={o.org} tag={o.kind} open={openByOrg.get(o.org)} badges={[`${o.n}건`, o.amount > 0 && `${fmtShort(o.amount)}원`]} />

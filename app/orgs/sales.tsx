@@ -192,7 +192,7 @@ export function SalesSection({ focus }: { focus?: string | null }) {
         ) : <p className="py-6 text-center text-[14px] text-mute">{base.some((o) => !isSavedOrg(o.name)) ? '아직 다시 맺는 계약이나 여러 번 산 기관이 없어요. 아래 전체 목록에서 찾아보세요' : '추천할 기관을 모두 저장했어요'}</p>}
       </Card>
 
-      {/* ②~⑤ 영업 신호 (2026-11-29 확정안) — 경쟁사 시장 · 놓친 기관(회사 확인 회원) · 작년 이맘때 구매 · 사전규격 기관 */}
+      {/* ②~⑤ 영업 신호 (2026-11-29 확정안) — 경쟁사 시장 · 놓친 기관(회사 확인 회원) · 전년 동기 구매 · 사전규격 기관 */}
       <RivalSignals />
       <LastYearCard list={list} />
       <PrespecOrgsCard />
