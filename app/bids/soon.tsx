@@ -104,7 +104,7 @@ function Row({ m }: { m: PrespecMatch }) {
             <span className={`rounded px-1.5 py-0.5 text-[11px] font-semibold ${s.c}`}>{s.label}{p.status === 'opinion' && left !== null ? ` · D-${Math.max(0, left)}` : ''}</span>
             {p.sw && <span className="rounded bg-fill px-1.5 py-0.5 text-[11px] text-mute">SW사업</span>}
           </span>
-          <span className="mt-1 line-clamp-2 block text-[15px] font-semibold leading-snug">{p.title}</span>
+          <span className="mt-1 line-clamp-2 text-[15px] font-semibold leading-snug">{p.title}</span>
           <span className="mt-0.5 block truncate text-[13px] text-mute">{meta}</span>
           {m.why && <span className="mt-0.5 block truncate text-[12px] text-brand">{m.why}</span>}
         </span>
@@ -121,10 +121,10 @@ function Row({ m }: { m: PrespecMatch }) {
           </dl>
           <div className="flex flex-wrap gap-2">
             {p.noticeId && (
-              <Link href={`/bids/${p.noticeId}`} className="inline-flex h-9 items-center gap-1 rounded-btn bg-ink px-3 font-semibold text-white">공고 보기<ChevronRight className="h-4 w-4" /></Link>
+              <Link href={`/bids/${p.noticeId}`} className="inline-flex h-9 items-center gap-1 whitespace-nowrap rounded-btn bg-ink px-3 font-semibold text-white">공고 보기<ChevronRight className="h-4 w-4" /></Link>
             )}
             {p.files.slice(0, 3).map((f, i) => (
-              <a key={f} href={f} target="_blank" rel="noopener noreferrer" className="inline-flex h-9 items-center gap-1 rounded-btn bg-fill px-3 font-semibold text-sub">
+              <a key={f} href={f} target="_blank" rel="noopener noreferrer" className="inline-flex h-9 items-center gap-1 whitespace-nowrap rounded-btn bg-fill px-3 font-semibold text-sub">
                 <Download className="h-4 w-4" />규격서{p.files.length > 1 ? ` ${i + 1}` : ''}
               </a>
             ))}

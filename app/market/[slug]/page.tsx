@@ -30,7 +30,6 @@ export default async function MarketPage({ params }: Props) {
   if (!m) notFound();
   const d = m.data;
   const max = Math.max(1, ...d.months.map((x) => x.n));
-  const ym = (s: string) => `${Number(s.slice(5))}월`;
   const box = 'rounded-2xl bg-fill px-4 py-3';
   return (
     <Shell>
@@ -53,25 +52,25 @@ export default async function MarketPage({ params }: Props) {
           <div className={box}><p className="text-[12px] text-mute">평균 경쟁</p><p className="mt-0.5 text-[22px] font-bold tabular-nums">{d.participants ? `${Math.round(d.participants)}곳` : '–'}</p></div>
           <div className={box}>
             <p className="text-[12px] text-mute">낙찰률</p>
-            {d.win_rate?.p50 ? (<><p className="mt-0.5 text-[22px] font-bold tabular-nums">{d.win_rate.p50.toFixed(2)}%</p><p className="text-[12px] tabular-nums text-mute">주요 구간 {d.win_rate.p25!.toFixed(2)}~{d.win_rate.p75!.toFixed(2)}%</p></>) : <p className="mt-1 text-[14px] font-semibold text-mute">표본 부족</p>}
+            {d.win_rate?.p50 ? (<><p className="mt-0.5 text-[22px] font-bold tabular-nums">{d.win_rate.p50.toFixed(2)}%</p><p className="text-[12px] tabular-nums text-mute">주요 구간 <span className="whitespace-nowrap">{d.win_rate.p25!.toFixed(2)}~{d.win_rate.p75!.toFixed(2)}%</span></p></>) : <p className="mt-1 text-[14px] font-semibold text-mute">표본 부족</p>}
           </div>
         </div>
 
         {d.price?.p50 && (
           <Card title="추정가격" aside={<span className="text-[13px] text-mute">공고 {d.price.n.toLocaleString()}건</span>}>
             <p className="text-[22px] font-bold tabular-nums">{mMoney(d.price.p50)}</p>
-            <p className="text-[13px] tabular-nums text-mute">주요 구간 {mMoney(d.price.p25)}~{mMoney(d.price.p75)}</p>
+            <p className="text-[13px] tabular-nums text-mute">주요 구간 <span className="whitespace-nowrap">{mMoney(d.price.p25)}~{mMoney(d.price.p75)}</span></p>
           </Card>
         )}
 
         {d.months.length > 1 && (
           <Card title="월별 공고">
-            <div className="flex h-28 items-end gap-1.5">
+            <div className="flex h-28 items-end gap-1 sm:gap-1.5">
               {d.months.map((x) => (
-                <div key={x.ym} className="flex flex-1 flex-col items-center gap-1">
-                  <span className="text-[11px] tabular-nums text-mute">{x.n}</span>
+                <div key={x.ym} className="flex min-w-0 flex-1 flex-col items-center gap-1">
+                  <span className="text-[10px] tabular-nums text-mute sm:text-[11px]">{x.n}</span>
                   <div className="w-full rounded-t bg-[#C9D7F9]" style={{ height: `${(x.n / max) * 72}px` }} />
-                  <span className="text-[11px] tabular-nums text-mute">{ym(x.ym)}</span>
+                  <span className="whitespace-nowrap text-[11px] tabular-nums text-mute">{Number(x.ym.slice(5))}<span className="hidden sm:inline">월</span></span>
                 </div>
               ))}
             </div>

@@ -32,12 +32,12 @@ export default function HomePage() {
 
   const stats = [
     // A11(2026-11-23): 제목의 '맞춤 공고 N건'과 겹쳐서 → 적합도 80% 이상
-    { href: '/bids', label: '적합도 80% 이상', value: judged ? matched.filter((j) => (j.fit?.score ?? 0) >= 80).length : null, tone: 'text-brand' },
+    { href: '/bids', label: '적합도 80%+', value: judged ? matched.filter((j) => (j.fit?.score ?? 0) >= 80).length : null, tone: 'text-brand' },
     freshMatched !== null
       // 2026-11-29 PPT 피드백: '지난번 이후 새로' 같은 말투 지양 · 파란 배너 삭제(이 카드와 중복) · 숫자 색은 하나만 강조
       ? { href: '/bids?new=1', label: '신규 공고', value: judged ? freshMatched : null, tone: 'text-ink' }
       : { href: '/bids?sort=latest', label: '오늘 신규', value: judged ? newMatched : null, tone: 'text-ink' },
-    { href: '/bids?tab=saved', label: '마감 임박 · 저장', value: judged ? soon.length : null, tone: 'text-ink' },
+    { href: '/bids?tab=saved', label: '마감 임박', value: judged ? soon.length : null, tone: 'text-ink' },
   ];
 
   return (
@@ -62,8 +62,8 @@ export default function HomePage() {
 
         <section aria-label="요약" className="mt-5 grid grid-cols-3 gap-2 lg:gap-3">
           {stats.map((s) => (
-            <Link key={s.label} href={s.href} className="rounded-box bg-white px-4 py-4 transition hover:bg-white/70 lg:px-6 lg:py-5">
-              <p className="text-[13px] text-mute lg:text-[14px]">{s.label}</p>
+            <Link key={s.label} href={s.href} className="min-w-0 rounded-box bg-white px-3 py-4 transition hover:bg-white/70 sm:px-4 lg:px-6 lg:py-5">
+              <p className="whitespace-nowrap text-[12px] text-mute sm:text-[13px] lg:text-[14px]">{s.label}</p>
               <p className={`mt-1 text-[22px] font-bold lg:text-[28px] ${s.tone}`}>{s.value ?? '–'}<span className="ml-0.5 text-[14px] font-medium text-mute">건</span></p>
             </Link>
           ))}

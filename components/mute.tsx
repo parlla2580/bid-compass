@@ -32,7 +32,7 @@ export function MuteSheet({ notice: n, onClose }: { notice: Notice | null; onClo
           <li key={`${o.item.kind}-${o.item.code}`}>
             <button type="button" onClick={() => pick(o.item)} className="w-full rounded-btn bg-fill px-4 py-3.5 text-left hover:bg-line">
               <span className="block text-[15px] font-semibold">{o.label}</span>
-              <span className="mt-0.5 block line-clamp-1 text-[13px] text-mute">{o.sub}</span>
+              <span className="mt-0.5 line-clamp-1 text-[13px] text-mute">{o.sub}</span>
             </button>
           </li>
         ))}

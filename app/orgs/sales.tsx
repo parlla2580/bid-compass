@@ -292,7 +292,7 @@ function SaveBtn({ saved, onSave, label }: { saved: boolean; onSave: () => void;
   return (
     <button type="button" onClick={onSave} aria-pressed={saved} aria-label={saved ? '저장 해제' : '기관 저장'}
       className={label
-        ? `inline-flex h-9 items-center gap-1 rounded-btn px-3 text-[14px] font-semibold ${saved ? 'bg-brand-soft text-brand' : 'bg-ink text-white'}`
+        ? `inline-flex h-9 shrink-0 items-center gap-1 whitespace-nowrap rounded-btn px-2.5 text-[13px] font-semibold sm:px-3 sm:text-[14px] ${saved ? 'bg-brand-soft text-brand' : 'bg-ink text-white'}`
         : `-mr-1 flex h-9 w-9 shrink-0 items-center justify-center rounded-full ${saved ? 'text-brand' : 'text-mute hover:text-sub'}`}>
       <Bookmark className={`${label ? 'h-4 w-4' : 'h-5 w-5'} ${saved ? 'fill-current' : ''}`} />{label && (saved ? '저장됨' : '저장')}
     </button>
@@ -322,9 +322,9 @@ function Pick({ n, o, saved, onSave }: { n: number; o: SalesOrg; saved: boolean;
           </p>
           {r.title && <p className="mt-1 truncate text-[14px] text-ink">{r.title}</p>}
           <p className="mt-0.5 truncate text-[13px] tabular-nums text-mute">{facts}</p>
-          <div className="mt-2.5 flex gap-2">
+          <div className="mt-2.5 flex flex-wrap gap-1.5 sm:gap-2">
             <SaveBtn saved={saved} onSave={onSave} label />
-            <button type="button" onClick={() => setOpen((v) => !v)} aria-expanded={open} className="inline-flex h-9 items-center gap-1 rounded-btn bg-fill px-3 text-[14px] font-semibold text-sub">
+            <button type="button" onClick={() => setOpen((v) => !v)} aria-expanded={open} className="inline-flex h-9 shrink-0 items-center gap-1 whitespace-nowrap rounded-btn bg-fill px-2.5 text-[13px] font-semibold text-sub sm:px-3 sm:text-[14px]">
               계약 보기<ChevronDown className={`h-4 w-4 transition ${open ? 'rotate-180' : ''}`} />
             </button>
             <OrgLink org={o.name} />
@@ -377,7 +377,7 @@ function OrgRow({ o, open, onToggle, saved, onSave }: { o: SalesOrg; open: boole
 /** 발주기관 분석으로 (2026-11-22 진입로 ⑤) — 계약 기관 이름이 공고 기관 이름과 다르면 분석 화면에 '수집된 공고·개찰 없음'이 나올 수 있음 */
 function OrgLink({ org }: { org: string }) {
   return (
-    <Link href={`/orgs?name=${encodeURIComponent(org)}`} className="inline-flex h-9 items-center gap-0.5 rounded-btn bg-fill px-3 text-[14px] font-semibold text-sub">
+    <Link href={`/orgs?name=${encodeURIComponent(org)}`} className="inline-flex h-9 shrink-0 items-center gap-0.5 whitespace-nowrap rounded-btn bg-fill px-2.5 text-[13px] font-semibold text-sub sm:px-3 sm:text-[14px]">
       기관 분석<ChevronRight className="h-4 w-4" />
     </Link>
   );

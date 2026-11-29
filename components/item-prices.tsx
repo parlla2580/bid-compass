@@ -111,7 +111,7 @@ function Row({ it, single, budget, want, total, locked, onSignup }: {
 
       {ok && !single ? (
         // 여러 품목 — 품목마다 한 줄: 이름 · 가격(오른쪽), 아래에 1개당 · 보통 범위
-        <p className="mt-0.5 text-[12px] tabular-nums text-mute">{perUnit} · 주요 구간 {won(it.p25)}~{won(it.p75)}</p>
+        <p className="mt-0.5 text-[12px] tabular-nums text-mute">{perUnit} · 주요 구간 <span className="whitespace-nowrap">{won(it.p25)}~{won(it.p75)}</span></p>
       ) : ok ? (
         <>
           {/* 두 숫자를 나란히 — 다른 기관이 산 가격 vs 이 공고 예산 */}
@@ -119,7 +119,7 @@ function Row({ it, single, budget, want, total, locked, onSignup }: {
             <div>
               <p className="flex items-center gap-1.5 text-[12px] text-mute">{sane != null && <i className="inline-block h-2 w-2 rounded-full bg-ink" />}다른 기관 {perUnit}</p>
               <p className="mt-0.5 text-[24px] font-bold tabular-nums tracking-tight">{won(it.p50)}</p>
-              <p className="text-[12px] tabular-nums text-mute">주요 구간 {won(it.p25)}~{won(it.p75)}</p>
+              <p className="text-[12px] tabular-nums text-mute">주요 구간 <span className="whitespace-nowrap">{won(it.p25)}~{won(it.p75)}</span></p>
             </div>
             {budget && (
               <div>

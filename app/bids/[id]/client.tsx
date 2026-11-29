@@ -351,7 +351,7 @@ function OrgSummary({ n }: { n: Notice }) {
             </div>
             <div className={box}>
               <p className="text-[12px] text-mute">많은 달</p>
-              <p className={`mt-0.5 truncate font-bold ${peaks.length ? 'text-[17px]' : 'text-[13px] text-mute'}`}>{peaks.length ? peaks.slice(0, 3).map((m) => m.replace('월', '')).join('·') + '월' : '고른 편'}</p>
+              <p className={`mt-0.5 truncate font-bold ${peaks.length ? 'text-[17px]' : 'text-[13px] text-mute'}`}>{peaks.length ? peaks.slice(0, 2).map((m) => m.replace('월', '')).join('·') + '월' : '고른 편'}</p>
             </div>
             <Link href={`/bids?tab=all&org=${encodeURIComponent(org)}`} className={`${box} hover:bg-line/60`}>
               <p className="text-[12px] text-mute">지금 공고</p>
@@ -397,9 +397,9 @@ function Briefing({ n, locked = false, onSignup }: { n: Notice; locked?: boolean
     const basisTag = past.basis === 'org' ? '이 기관 지난 공고' : '비슷한 지난 공고';
     if (past.medianParticipants) {
       const range = past.minParticipants !== past.maxParticipants ? ` 적게는 ${past.minParticipants!.toLocaleString()}곳, 많게는 ${past.maxParticipants!.toLocaleString()}곳이었어요.` : '';
-      lines.push({ k: '경쟁', v: <><b className="font-semibold text-ink">평균 {past.medianParticipants.toLocaleString()}곳</b> <span className="text-mute">· {past.count}건</span> <span className="whitespace-nowrap rounded bg-fill px-1.5 py-0.5 text-[11px] text-mute">{basisTag}</span> <Tip title="경쟁">{basis}의 평균 참가 업체 수(가운데 값)예요.{range}</Tip></> });
+      lines.push({ k: '경쟁', v: <><b className="font-semibold text-ink">평균 {past.medianParticipants.toLocaleString()}곳</b> <span className="whitespace-nowrap text-mute">· {past.count}건</span><span className="mt-0.5 flex items-center gap-1"><span className="whitespace-nowrap rounded bg-fill px-1.5 py-0.5 text-[11px] text-mute">{basisTag}</span><Tip title="경쟁">{basis}의 평균 참가 업체 수(가운데 값)예요.{range}</Tip></span></> });
     }
-    if (past.rateLow && past.rateHigh) lines.push({ k: '낙찰률', v: <><b className="font-semibold text-ink">주요 구간 {Number(past.rateLow).toFixed(1)}~{Number(past.rateHigh).toFixed(1)}%</b> <span className="text-mute">· {past.rateCount}건</span> <span className="whitespace-nowrap rounded bg-fill px-1.5 py-0.5 text-[11px] text-mute">{basisTag}</span> <Tip title="낙찰률">{basis}에서 낙찰 금액이 예정가격의 몇 %였는지, 주요 구간(가운데 50%)이에요.</Tip></> });
+    if (past.rateLow && past.rateHigh) lines.push({ k: '낙찰률', v: <><b className="font-semibold text-ink">주요 구간 <span className="whitespace-nowrap">{Number(past.rateLow).toFixed(1)}~{Number(past.rateHigh).toFixed(1)}%</span></b> <span className="whitespace-nowrap text-mute">· {past.rateCount}건</span><span className="mt-0.5 flex items-center gap-1"><span className="whitespace-nowrap rounded bg-fill px-1.5 py-0.5 text-[11px] text-mute">{basisTag}</span><Tip title="낙찰률">{basis}에서 낙찰 금액이 예정가격의 몇 %였는지, 주요 구간(가운데 50%)이에요.</Tip></span></> });
   }
   if (extra?.qualifyBy) {
     const d = daysUntil(extra.qualifyBy);
@@ -422,7 +422,7 @@ function Briefing({ n, locked = false, onSignup }: { n: Notice; locked?: boolean
           <ul className="space-y-3">
             {lines.map((l, i) => (
               <li key={i} className="flex gap-3 text-[15px] leading-relaxed">
-                <span className="w-[72px] shrink-0 text-mute">{l.k}</span><span className="text-sub">{l.v}</span>
+                <span className="w-[72px] shrink-0 text-mute">{l.k}</span><span className="min-w-0 flex-1 text-sub">{l.v}</span>
               </li>
             ))}
           </ul>

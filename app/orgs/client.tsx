@@ -259,12 +259,12 @@ function OrgView({ org }: { org: string }) {
       {p.months.length > 0 && (
         <Card title={<span className="flex items-center gap-1">발주 시기<Tip title="발주 시기">이 기관이 달마다 낸 공고 수예요. 해마다 같은 달에 몰리는지는 1년 넘게 쌓여야 알 수 있어요.</Tip></span>}
           aside={peaks.length ? <span className="text-[13px] font-semibold text-brand">많은 달 {peaks.join('·')}</span> : null}>
-          <div className="flex h-28 items-end gap-1.5">
+          <div className="flex h-28 items-end gap-1 sm:gap-1.5">
             {p.months.map((m) => (
-              <div key={m.ym} className="flex flex-1 flex-col items-center gap-1">
-                <span className="text-[11px] tabular-nums text-mute">{m.n}</span>
+              <div key={m.ym} className="flex min-w-0 flex-1 flex-col items-center gap-1">
+                <span className="text-[10px] tabular-nums text-mute sm:text-[11px]">{m.n}</span>
                 <div className={`w-full rounded-t ${peaks.includes(`${Number(m.ym.slice(5))}월`) ? 'bg-brand' : 'bg-[#C9D7F9]'}`} style={{ height: `${(m.n / maxM) * 72}px` }} />
-                <span className="text-[11px] tabular-nums text-mute">{Number(m.ym.slice(5))}월</span>
+                <span className="whitespace-nowrap text-[11px] tabular-nums text-mute">{Number(m.ym.slice(5))}<span className="hidden sm:inline">월</span></span>
               </div>
             ))}
           </div>
@@ -298,7 +298,7 @@ function OrgView({ org }: { org: string }) {
                   {p.sajeong.n >= MIN ? (
                     <>
                       <p className="mt-0.5 text-[20px] font-bold tabular-nums">{p.sajeong.p50.toFixed(2)}%</p>
-                      <p className="text-[12px] tabular-nums text-mute">주요 구간 {p.sajeong.p25.toFixed(2)}~{p.sajeong.p75.toFixed(2)}%</p>
+                      <p className="text-[12px] tabular-nums text-mute">주요 구간 <span className="whitespace-nowrap">{p.sajeong.p25.toFixed(2)}~{p.sajeong.p75.toFixed(2)}%</span></p>
                     </>
                   ) : <p className="mt-1.5 text-[13px] font-semibold text-mute">표본 부족</p>}
                 </div>
@@ -309,7 +309,7 @@ function OrgView({ org }: { org: string }) {
                   {p.win_rate.n >= MIN ? (
                     <>
                       <p className="mt-0.5 text-[20px] font-bold tabular-nums">{p.win_rate.p50.toFixed(2)}%</p>
-                      <p className="text-[12px] tabular-nums text-mute">주요 구간 {p.win_rate.p25.toFixed(2)}~{p.win_rate.p75.toFixed(2)}%</p>
+                      <p className="text-[12px] tabular-nums text-mute">주요 구간 <span className="whitespace-nowrap">{p.win_rate.p25.toFixed(2)}~{p.win_rate.p75.toFixed(2)}%</span></p>
                     </>
                   ) : <p className="mt-1.5 text-[13px] font-semibold text-mute">표본 부족</p>}
                 </div>

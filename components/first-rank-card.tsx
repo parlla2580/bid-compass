@@ -101,7 +101,7 @@ export function BidTracker({ openingId, bidNo, openedAt, rank, won, decided }: {
       )}
 
       {meta?.url && !decided && (
-        <a href={meta.url} target="_blank" rel="noopener noreferrer" className="mt-3 inline-flex h-10 items-center gap-1 rounded-btn bg-ink px-4 text-[14px] font-semibold text-white">
+        <a href={meta.url} target="_blank" rel="noopener noreferrer" className="mt-3 inline-flex h-10 items-center gap-1 whitespace-nowrap rounded-btn bg-ink px-4 text-[14px] font-semibold text-white">
           나라장터에서 확인<ExternalLink className="h-4 w-4" />
         </a>
       )}

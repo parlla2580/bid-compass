@@ -181,7 +181,7 @@ export default function AnalysisPage() {
                       <li key={m.id}>
                         <Link href={`/analysis/${m.id}`} className="flex items-center gap-2 py-3 hover:bg-fill/60">
                           <span className="min-w-0 flex-1">
-                            <span className="line-clamp-1 block text-[15px] font-medium">{m.title}</span>
+                            <span className="line-clamp-1 text-[15px] font-medium">{m.title}</span>
                             <span className="mt-0.5 block text-[13px] text-mute">{m.org ?? ''} · {fmtDate(new Date(m.opened_at))} · 투찰률 {fmtRate(m.rate)}</span>
                           </span>
                           <ChevronRight className="h-4 w-4 shrink-0 text-mute" />
@@ -501,9 +501,9 @@ function HistoryCard() {
             return (
               <li key={i.id}>
                 <Link href={`/analysis/${i.id}`} className="flex items-center gap-3 py-3 hover:bg-fill/60">
-                  <span className={`w-[68px] shrink-0 py-1 text-center text-[12px] font-semibold leading-tight ${t.s ? 'rounded-xl' : 'rounded-full'} ${t.c}`}>{t.t}{t.s && <span className="block text-[11px] font-medium">{t.s}</span>}</span>
+                  <span className={`w-[56px] shrink-0 py-1 text-center text-[12px] font-semibold leading-tight ${t.s ? 'rounded-xl' : 'rounded-full'} ${t.c}`}>{t.t}{t.s && <span className="block text-[11px] font-medium">{t.s}</span>}</span>
                   <span className="min-w-0 flex-1">
-                    <span className="line-clamp-1 block text-[15px] font-medium">{i.title}</span>
+                    <span className="line-clamp-2 text-[15px] font-medium">{i.title}</span>
                     <span className="mt-0.5 block truncate text-[12px] text-mute">{i.org ?? ''} · {fmtDate(new Date(i.opened_at))}{i.participants ? ` · ${i.participants}곳 참가` : ''}{!i.won && i.winner ? ` · 낙찰 ${i.winner}` : ''}</span>
                   </span>
                   <span className="shrink-0 text-right text-[13px] tabular-nums text-sub">{i.rate ? fmtRate(i.rate) : ''}</span>

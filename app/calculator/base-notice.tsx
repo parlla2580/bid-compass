@@ -83,11 +83,11 @@ function Pending({ notice, range, rate }: { notice: Notice; range: number; rate:
             <p className="mt-2 inline-flex items-center gap-1 font-semibold text-ok"><BellRing className="h-4 w-4" />저장됨 · 공개 시 알림</p>
           ) : account ? (
             <button type="button" onClick={() => { toggleSaved(notice.id); toast('저장했어요. 기초금액이 나오면 알려 드릴게요'); }}
-              className="mt-2 inline-flex h-10 items-center gap-1.5 rounded-btn bg-ink px-4 text-[14px] font-semibold text-white active:scale-[.98]">
+              className="mt-2 inline-flex h-10 items-center gap-1.5 whitespace-nowrap rounded-btn bg-ink px-4 text-[14px] font-semibold text-white active:scale-[.98]">
               <Bell className="h-4 w-4" />저장하고 공개 알림 받기
             </button>
           ) : (
-            <Link href={`/bids/${notice.id}`} className="mt-2 inline-flex h-10 items-center gap-1.5 rounded-btn bg-ink px-4 text-[14px] font-semibold text-white">
+            <Link href={`/bids/${notice.id}`} className="mt-2 inline-flex h-10 items-center gap-1.5 whitespace-nowrap rounded-btn bg-ink px-4 text-[14px] font-semibold text-white">
               <Bell className="h-4 w-4" />가입하고 공개 알림 받기
             </Link>
           )}
@@ -147,7 +147,7 @@ function Single({ notice, budget, onEstimate }: { notice: Notice; budget: number
             <RefPrices notice={notice} budget={budget} />
             {ref && onEstimate && (
               <button type="button" onClick={() => onEstimate(ref)}
-                className="mt-3 inline-flex h-10 items-center gap-1.5 rounded-btn bg-ink px-4 text-[14px] font-semibold text-white active:scale-[.98]">
+                className="mt-3 inline-flex h-10 items-center gap-1.5 whitespace-nowrap rounded-btn bg-ink px-4 text-[14px] font-semibold text-white active:scale-[.98]">
                 <Calculator className="h-4 w-4" />이 금액을 예정가격으로 보고 계산하기
               </button>
             )}

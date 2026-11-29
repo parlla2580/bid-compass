@@ -2,6 +2,9 @@
 @tailwind components;
 @tailwind utilities;
 
+/* 2026-11-29 모바일 점검: 한국어는 낱말 단위로 줄바꿈 (예: '원퓨/트', '금/천구' 방지), 너무 긴 낱말만 쪼갬 */
+body { word-break: keep-all; overflow-wrap: break-word; }
+
 /* 가로 스크롤 영역 스크롤바 숨김 */
 .no-scrollbar { scrollbar-width: none; }
 .no-scrollbar::-webkit-scrollbar { display: none; }

@@ -35,9 +35,9 @@ const NAV = [
 
 function Logo() {
   return (
-    <Link href="/" className="flex items-center gap-2">
+    <Link href="/" className="flex shrink-0 items-center gap-2">
       <span className="flex h-8 w-8 items-center justify-center rounded-[10px] bg-brand text-white"><Compass className="h-5 w-5" /></span>
-      <span className="text-[17px] font-bold tracking-tight">입찰나침반</span>
+      <span className="whitespace-nowrap text-[17px] font-bold tracking-tight">입찰나침반</span>
     </Link>
   );
 }
@@ -191,7 +191,7 @@ function ProfileLink() {
   }
   return (
     <Link href="/mypage" aria-label={`마이페이지 (${corp})`}
-      className="ml-1 flex h-9 max-w-[52vw] items-center gap-1.5 rounded-full bg-white pl-1 pr-3 ring-1 ring-line active:bg-fill">
+      className="ml-1 flex h-9 max-w-[40vw] items-center sm:max-w-[52vw] gap-1.5 rounded-full bg-white pl-1 pr-3 ring-1 ring-line active:bg-fill">
       <Avatar corp={corp} />
       <span className="truncate text-[14px] font-semibold text-ink">{corp}</span>
     </Link>
@@ -270,7 +270,7 @@ export function useRequireStart() {
 /** 흰 카드 — 테두리 없이 여백으로 구분 */
 export function Card({ title, aside, children, className = '' }: { title?: ReactNode; aside?: ReactNode; children: ReactNode; className?: string }) {
   return (
-    <section className={`rounded-box bg-white p-5 lg:p-6 ${className}`}>
+    <section className={`min-w-0 rounded-box bg-white p-5 lg:p-6 ${className}`}>
       {title && (
         <div className="mb-4 flex items-center justify-between gap-2">
           <h2 className="text-[17px] font-bold">{title}</h2>
