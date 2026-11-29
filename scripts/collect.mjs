@@ -725,7 +725,8 @@ async function collectOrderPlans(sb, from, to) {
 }
 
 /** 발주계획 과거분 — 게시일 기준 거꾸로 (067 order_plan_backfill). 한 실행에 최대 PLAN_MAX_DAYS 일 */
-const PLAN_MAX_DAYS = Number(process.env.PLAN_MAX_DAYS ?? 15);
+// 2026-11-29 사용자: 운영계정이라 속도 올림 15 → 60일 (발주계획은 가벼워 DB I/O 부담 작음, 1월 게시일은 하루 수만 건)
+const PLAN_MAX_DAYS = Number(process.env.PLAN_MAX_DAYS ?? 60);
 async function collectPlanDays(sb, t0) {
   const { data: st, error } = await sb.from('order_plan_backfill').select('next_day,stop_day,fails').eq('id', 1).maybeSingle();
   if (error) { if (/order_plan_backfill/.test(error.message)) return null; throw new Error(error.message); }
