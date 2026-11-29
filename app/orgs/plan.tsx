@@ -1,0 +1,244 @@
+'use client';
+
+import Link from 'next/link';
+import { useEffect, useMemo, useState } from 'react';
+import { CheckCircle2, ChevronDown, ChevronRight, Circle, ExternalLink } from 'lucide-react';
+import { Card } from '@/components/layout';
+import { Tip } from '@/components/tip';
+import { LoadingBox } from '@/components/loading';
+import { BTN_PRIMARY } from '@/components/ui';
+import { fmtShort } from '@/lib/format';
+import { productCodes } from '@/lib/sales';
+import { useStore } from '@/lib/store';
+import { useInbox } from '@/lib/inbox';
+import { addMonth, fetchPlans, isCompetitive, isSuui, planStage, prepItems, ymKey, type OrderPlan } from '@/lib/plans';
+
+/*
+ * 연간 영업 계획 (2026-11-29 사용자 확정 — 기관 › 영업 › [연간 계획], 이번 달을 맨 위로)
+ *  ① 이번 달: 준비 항목(체크 저장) + 발주 예정
+ *  ② 연간 요약: 발주 예정 · 예산 · 기관 + 계약방법 · 집중 시기
+ *  ③ 월별 막대 → ④ 월별 계획(다음 달 펼침, 나머지 접힘) → ⑤ 품목·기관
+ *  데이터: 발주계획(067) 중 우리 품목 분류 코드와 맞는 것. 물품 위주 (용역·공사는 분류 코드가 없는 계획이 많아 아직 제외)
+ */
+
+const kstNow = () => new Date(Date.now() + 9 * 3600e3);
+const won = (n: number) => (n > 0 ? `${fmtShort(n)}원` : '–');
+const STAGE_TONE: Record<string, string> = { 계획: 'bg-fill text-sub', 공고: 'bg-brand text-white', 마감: 'bg-fill text-mute' };
+
+function PlanRow({ p }: { p: OrderPlan }) {
+  const stage = planStage(p);
+  const body = (
+    <>
+      <span className="min-w-0 flex-1">
+        <span className="block truncate text-[14px] font-semibold">{p.biz_name ?? p.p_name ?? '사업명 없음'}</span>
+        <span className="mt-0.5 block truncate text-[12px] text-mute">{p.org ?? ''}</span>
+        <span className="mt-0.5 block text-[12px] tabular-nums text-sub">예산 {won(Number(p.amount ?? 0))}{p.method ? ` · ${p.method}` : ''}</span>
+      </span>
+      <span className={`shrink-0 whitespace-nowrap rounded px-1.5 py-0.5 text-[12px] font-semibold ${STAGE_TONE[stage]}`}>{stage}</span>
+    </>
+  );
+  return (
+    <li>
+      {p.notice ? <Link href={`/bids/${p.notice.id}`} className="flex items-start gap-2 py-2.5 hover:opacity-80">{body}</Link>
+        : p.url ? <a href={p.url} target="_blank" rel="noopener noreferrer" className="flex items-start gap-2 py-2.5 hover:opacity-80">{body}</a>
+          : <div className="flex items-start gap-2 py-2.5">{body}</div>}
+    </li>
+  );
+}
+
+function MonthBody({ k, byYm, rows }: { k: number; byYm: Map<number, OrderPlan[]>; rows: OrderPlan[] }) {
+  const { state, toggleCheck } = useInbox();
+  const [n, setN] = useState(5);
+  const prep = prepItems(byYm, k);
+  const key = `plan:${k}`;
+  const checks = state(key).checks;
+  return (
+    <div className="space-y-3">
+      {prep.length > 0 && (
+        <div>
+          <p className="mb-1.5 flex items-center justify-between text-[13px] font-semibold text-sub">
+            <span className="flex items-center gap-1">준비 항목<Tip title="준비 항목">발주 2개월 전 사전규격, 1개월 전 참가자격·신용등급(경쟁 1억 원 이상)·실적증명(제한경쟁), 발주 월 수의계약 기관 연락 기준이에요. 일반 절차 기준이라 실제 요구는 공고문을 확인하세요.</Tip></span>
+            <span className="tabular-nums text-mute">{prep.filter((x) => checks.includes(x.key)).length}/{prep.length}</span>
+          </p>
+          <ul className="divide-y divide-line rounded-2xl bg-fill/60">
+            {prep.map((x) => {
+              const on = checks.includes(x.key);
+              return (
+                <li key={x.key} className="flex items-center gap-2.5 px-3.5 py-2.5">
+                  <button type="button" onClick={() => toggleCheck(key, x.key)} aria-pressed={on} className="flex min-w-0 flex-1 items-center gap-2.5 text-left">
+                    {on ? <CheckCircle2 className="h-[18px] w-[18px] shrink-0 text-brand" /> : <Circle className="h-[18px] w-[18px] shrink-0 text-mute" />}
+                    <span className={`text-[14px] ${on ? 'text-mute line-through' : 'font-medium text-ink'}`}>{x.label}</span>
+                    <span className="whitespace-nowrap text-[12px] tabular-nums text-mute">{x.n}건</span>
+                  </button>
+                  {x.href && <Link href={x.href} className="shrink-0 text-mute"><ChevronRight className="h-4 w-4" /></Link>}
+                </li>
+              );
+            })}
+          </ul>
+        </div>
+      )}
+      {rows.length ? (
+        <div>
+          <p className="mb-0.5 text-[13px] font-semibold text-sub">발주 예정</p>
+          <ul className="divide-y divide-line">{rows.slice(0, n).map((p) => <PlanRow key={`${p.plan_no}-${p.sno}`} p={p} />)}</ul>
+          {rows.length > n && <button type="button" onClick={() => setN((v) => v + 10)} className="mt-1 h-9 w-full rounded-btn bg-fill text-[13px] font-semibold text-sub">{rows.length - n}건 더 보기</button>}
+        </div>
+      ) : <p className="py-2 text-[13px] text-mute">발주 예정 없음</p>}
+    </div>
+  );
+}
+
+export function PlanView() {
+  const { profile } = useStore();
+  const codes = useMemo(() => [...productCodes(profile.products, profile.muted, null).keys()], [profile.products, profile.muted]);
+  const now = kstNow();
+  const thisYear = now.getUTCFullYear(), thisMonth = now.getUTCMonth() + 1;
+  const [year, setYear] = useState(thisYear);
+  const [plans, setPlans] = useState<OrderPlan[] | null | undefined>(undefined);
+  const [open, setOpen] = useState<Set<number>>(new Set([addMonth(ymKey(thisYear, thisMonth), 1)]));
+
+  useEffect(() => {
+    if (!codes.length) { setPlans([]); return; }
+    setPlans(undefined);
+    fetchPlans(codes, [thisYear, thisYear + 1]).then(setPlans).catch(() => setPlans(null));
+  }, [codes, thisYear]);
+
+  const byYm = useMemo(() => {
+    const m = new Map<number, OrderPlan[]>();
+    for (const p of plans ?? []) {
+      if (!p.order_year || !p.order_month) continue;
+      const k = ymKey(p.order_year, p.order_month);
+      m.set(k, [...(m.get(k) ?? []), p]);
+    }
+    for (const v of m.values()) v.sort((a, b) => Number(b.amount ?? 0) - Number(a.amount ?? 0));
+    return m;
+  }, [plans]);
+
+  if (!profile.products?.length) {
+    return (
+      <div className="rounded-box bg-white px-6 py-10 text-center">
+        <p className="text-[17px] font-bold">주요 품목 등록 시 연간 계획 생성</p>
+        <div className="mx-auto mt-5 max-w-[320px]"><Link href="/mypage?edit=company" className={BTN_PRIMARY}>주요 품목 등록하기</Link></div>
+      </div>
+    );
+  }
+  if (plans === undefined) return <LoadingBox className="h-48" />;
+  if (plans === null) return <p className="rounded-box bg-white p-5 text-[15px] text-sub">발주계획 준비 중 <span className="text-mute">· 잠시 뒤 다시</span></p>;
+
+  const cur = ymKey(thisYear, thisMonth);
+  const yearPlans = plans.filter((p) => p.order_year === year);
+  const total = yearPlans.reduce((s, p) => s + Number(p.amount ?? 0), 0);
+  const orgs = new Map<string, { n: number; amt: number }>();
+  const items = new Map<string, { n: number; amt: number }>();
+  for (const p of yearPlans) {
+    const o = orgs.get(p.org ?? '') ?? { n: 0, amt: 0 }; o.n++; o.amt += Number(p.amount ?? 0); orgs.set(p.org ?? '', o);
+    const it = items.get(p.p_name ?? '') ?? { n: 0, amt: 0 }; it.n++; it.amt += Number(p.amount ?? 0); items.set(p.p_name ?? '', it);
+  }
+  const months = Array.from({ length: 12 }, (_, i) => ({ m: i + 1, k: ymKey(year, i + 1), n: byYm.get(ymKey(year, i + 1))?.length ?? 0 }));
+  const maxN = Math.max(1, ...months.map((x) => x.n));
+  const peaks = [...months].filter((x) => x.n > 0).sort((a, b) => b.n - a.n).slice(0, 2).sort((a, b) => a.m - b.m);
+  const comp = yearPlans.filter((p) => isCompetitive(p.method)).length, sui = yearPlans.filter((p) => isSuui(p.method)).length;
+  const curRows = byYm.get(cur) ?? [];
+  const toggle = (k: number) => setOpen((s) => { const t = new Set(s); if (t.has(k)) t.delete(k); else t.add(k); return t; });
+  const jump = (k: number) => { setOpen((s) => new Set(s).add(k)); setTimeout(() => document.getElementById(`m-${k}`)?.scrollIntoView({ block: 'start', behavior: 'smooth' }), 30); };
+  const latest = plans.reduce((m, p) => (p.posted_at && p.posted_at > m ? p.posted_at : m), '');
+
+  return (
+    <section className="space-y-3 lg:space-y-4">
+      {/* ① 이번 달 (맨 위, 2026-11-29 사용자 결정) */}
+      <Card title={<span className="flex items-center gap-1.5">이번 달<span className="text-[15px] font-semibold text-mute">{thisMonth}월</span></span>}
+        aside={<span className="text-[13px] tabular-nums text-mute">발주 예정 {curRows.length}건 · {won(curRows.reduce((s, p) => s + Number(p.amount ?? 0), 0))}</span>}>
+        <MonthBody k={cur} byYm={byYm} rows={curRows} />
+      </Card>
+
+      {/* ② 연간 요약 */}
+      <Card title={
+        <span className="flex items-center gap-2">{year} 연간 계획
+          <span className="flex rounded-full bg-fill p-0.5 text-[12px] font-semibold">
+            {[thisYear, thisYear + 1].map((y) => <button key={y} type="button" onClick={() => setYear(y)} className={`rounded-full px-2.5 py-0.5 ${y === year ? 'bg-white text-ink shadow-sm' : 'text-mute'}`}>{y}</button>)}
+          </span>
+        </span>}
+        aside={<Tip title="연간 계획">발주기관이 나라장터에 올린 발주계획 중 우리 주요 품목(물품분류)과 같은 것이에요. 실제 공고의 약 70%가 발주계획을 거쳐 나오고, 발주 월·예산은 계획이라 달라질 수 있어요. 물품 계획은 대부분 1월에 올라와요.</Tip>}>
+        <p className="-mt-2 mb-3 flex flex-wrap items-center gap-1.5 text-[12px] text-mute">
+          <span>발주계획 기준{latest ? ` · ${Number(latest.slice(5, 7))}.${Number(latest.slice(8, 10))} 갱신` : ''}</span>
+          {year > thisYear && thisMonth >= 11 && <span className="rounded bg-fill px-1.5 py-0.5 font-semibold text-sub">게시 진행 중 · 1월 집중</span>}
+        </p>
+        <div className="grid grid-cols-3 gap-2">
+          {[['발주 예정', `${yearPlans.length.toLocaleString()}건`], ['예산', won(total)], ['기관', `${orgs.size.toLocaleString()}곳`]].map(([k, v]) => (
+            <div key={k} className="rounded-xl bg-fill px-3 py-2.5"><p className="text-[12px] text-mute">{k}</p><p className="whitespace-nowrap text-[17px] font-bold tabular-nums">{v}</p></div>
+          ))}
+        </div>
+        <p className="mt-2 flex flex-wrap gap-x-2 text-[12px] tabular-nums text-sub">
+          <span>경쟁 {comp} · 수의 {sui}</span>
+          {peaks.length > 0 && <span>· 집중 시기 {peaks.map((x) => `${x.m}월`).join('·')}</span>}
+        </p>
+
+        {/* ③ 월별 막대 */}
+        <div className="mt-4 flex h-24 items-end gap-1">
+          {months.map((x) => (
+            <button key={x.m} type="button" onClick={() => jump(x.k)} className="flex min-w-0 flex-1 flex-col items-center gap-1" aria-label={`${x.m}월 ${x.n}건`}>
+              <span className="text-[10px] tabular-nums text-mute">{x.n || ''}</span>
+              <span className={`w-full rounded-t ${x.k === cur ? 'bg-brand' : x.k < cur ? 'bg-line' : 'bg-[#C9D7F9]'}`} style={{ height: `${Math.max(2, (x.n / maxN) * 56)}px` }} />
+              <span className={`text-[11px] tabular-nums ${x.k === cur ? 'font-bold text-brand' : 'text-mute'}`}>{x.m}</span>
+            </button>
+          ))}
+        </div>
+      </Card>
+
+      {/* ④ 월별 계획 — 이번 달은 위에 있으니 제외 */}
+      <Card title="월별 계획">
+        <ul className="-my-1 divide-y divide-line">
+          {months.filter((x) => x.k !== cur).map((x) => {
+            const rows = byYm.get(x.k) ?? [];
+            const on = open.has(x.k);
+            const past = x.k < cur;
+            return (
+              <li key={x.k} id={`m-${x.k}`} className="py-1">
+                <button type="button" onClick={() => toggle(x.k)} aria-expanded={on} className="flex w-full items-center gap-2 py-2.5 text-left">
+                  <span className={`w-10 shrink-0 text-[15px] font-bold tabular-nums ${past ? 'text-mute' : ''}`}>{x.m}월</span>
+                  <span className="flex-1 text-[13px] tabular-nums text-sub">{rows.length ? `발주 예정 ${rows.length}건 · ${won(rows.reduce((s, p) => s + Number(p.amount ?? 0), 0))}` : '발주 예정 없음'}</span>
+                  {x.k === addMonth(cur, 1) && <span className="rounded bg-brand-soft px-1.5 py-0.5 text-[11px] font-semibold text-brand">다음 달</span>}
+                  {past && <span className="rounded bg-fill px-1.5 py-0.5 text-[11px] text-mute">지남</span>}
+                  <ChevronDown className={`h-4 w-4 shrink-0 text-mute transition ${on ? 'rotate-180' : ''}`} />
+                </button>
+                {on && <div className="pb-3"><MonthBody k={x.k} byYm={byYm} rows={rows} /></div>}
+              </li>
+            );
+          })}
+        </ul>
+      </Card>
+
+      {/* ⑤ 품목·기관 */}
+      {yearPlans.length > 0 && (
+        <div className="grid gap-3 lg:grid-cols-2 lg:gap-4">
+          <Card title="품목별">
+            <ul className="space-y-2">
+              {[...items].sort((a, b) => b[1].amt - a[1].amt).slice(0, 5).map(([name, v]) => (
+                <li key={name} className="flex items-center justify-between gap-3 text-[14px]">
+                  <span className="min-w-0 truncate font-medium">{name || '품목 미상'}</span>
+                  <span className="shrink-0 tabular-nums text-sub">{v.n}건 · {won(v.amt)}</span>
+                </li>
+              ))}
+            </ul>
+          </Card>
+          <Card title="주요 기관">
+            <ul className="space-y-2">
+              {[...orgs].sort((a, b) => b[1].amt - a[1].amt).slice(0, 5).map(([name, v]) => (
+                <li key={name}>
+                  <Link href={`/orgs?name=${encodeURIComponent(name)}`} className="flex items-center justify-between gap-3 text-[14px] hover:opacity-80">
+                    <span className="min-w-0 truncate font-medium">{name || '기관 미상'}</span>
+                    <span className="flex shrink-0 items-center tabular-nums text-sub">{v.n}건 · {won(v.amt)}<ChevronRight className="h-4 w-4 text-mute" /></span>
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          </Card>
+        </div>
+      )}
+
+      <p className="flex items-center gap-1 px-1 text-[12px] text-mute">
+        나라장터 발주계획 · 물품분류 기준<a href="https://www.g2b.go.kr" target="_blank" rel="noopener noreferrer" className="inline-flex items-center text-mute"><ExternalLink className="h-3 w-3" /></a>
+      </p>
+    </section>
+  );
+}

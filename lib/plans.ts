@@ -1,0 +1,77 @@
+import { getSupabase } from './supabase';
+
+/*
+ * 발주계획 (067 order_plans) — 연간 영업 계획용
+ *  · 우리 품목 코드(8자리)와 발주계획의 물품분류번호로 맞춤 (용역·공사는 분류 코드가 없는 계획이 많아 아직 제외)
+ *  · 진행 단계: 계획에 연결된 입찰공고 번호(notice_nos)가 있으면 '공고', 그 공고가 마감됐으면 '마감'
+ */
+
+export interface OrderPlan {
+  plan_no: string; sno: number; kind: string; order_year: number | null; order_month: number | null;
+  org: string | null; top_org: string | null; org_kind: string | null; method: string | null; procure: string | null;
+  biz_name: string | null; amount: number | null; p_code: string | null; p_name: string | null;
+  qty: string | null; unit: string | null; notice_nos: string | null; posted_at: string | null; url: string | null;
+  /** 연결된 공고 (있으면) */
+  notice?: { id: number; closes_at: string | null } | null;
+}
+
+const FIELDS = 'plan_no,sno,kind,order_year,order_month,org,top_org,org_kind,method,procure,biz_name,amount,p_code,p_name,qty,unit,notice_nos,posted_at,url';
+
+/** 공고번호 목록 원문 → 번호들 (예: 'R26BK01234567, R26BK01234568') */
+const noticeNos = (raw: string | null) => (raw ?? '').match(/[A-Z0-9]{10,}/g) ?? [];
+
+export async function fetchPlans(codes: string[], years: number[]): Promise<OrderPlan[] | null> {
+  if (!codes.length) return [];
+  const sb = getSupabase();
+  const { data, error } = await sb.from('order_plans').select(FIELDS).in('p_code', codes).in('order_year', years)
+    .order('order_month', { ascending: true }).limit(3000);
+  if (error) return null; // 067 실행 전
+  const plans = (data ?? []) as OrderPlan[];
+
+  // 연결된 공고 — 번호로 찾아 가장 최근 차수
+  const nos = [...new Set(plans.flatMap((p) => noticeNos(p.notice_nos)))];
+  const byNo = new Map<string, { id: number; closes_at: string | null }>();
+  for (let i = 0; i < nos.length; i += 100) {
+    const { data: ns } = await sb.from('notices').select('id,bid_no,bid_ord,closes_at').in('bid_no', nos.slice(i, i + 100));
+    for (const n of (ns ?? []) as { id: number; bid_no: string; bid_ord: string; closes_at: string | null }[]) {
+      const cur = byNo.get(n.bid_no);
+      if (!cur || n.id > cur.id) byNo.set(n.bid_no, { id: n.id, closes_at: n.closes_at });
+    }
+  }
+  for (const p of plans) {
+    const hit = noticeNos(p.notice_nos).map((x) => byNo.get(x)).find(Boolean);
+    p.notice = hit ?? null;
+  }
+  return plans;
+}
+
+export type PlanStage = '계획' | '공고' | '마감';
+export function planStage(p: OrderPlan): PlanStage {
+  if (!p.notice) return '계획';
+  return p.notice.closes_at && Date.parse(p.notice.closes_at) < Date.now() ? '마감' : '공고';
+}
+
+export const isCompetitive = (m: string | null) => !!m && /경쟁/.test(m);
+export const isSuui = (m: string | null) => !!m && /수의/.test(m);
+
+/** 연월 키 (2026년 12월 → 202612) · 더하기 */
+export const ymKey = (y: number, m: number) => y * 100 + m;
+export const addMonth = (k: number, n: number) => { const t = Math.floor(k / 100) * 12 + (k % 100) - 1 + n; return ymKey(Math.floor(t / 12), (t % 12) + 1); };
+
+/** 월별 준비 항목 — 규칙 기반 (일반 절차 기준, 공고마다 다름). byYm: 연월 키 → 그 달 계획 */
+export interface PrepItem { key: string; label: string; n: number; href?: string }
+export function prepItems(byYm: Map<number, OrderPlan[]>, k: number): PrepItem[] {
+  const at = (x: number) => byYm.get(x) ?? [];
+  const next2 = at(addMonth(k, 2)), next1 = at(addMonth(k, 1)), now = at(k);
+  const out: PrepItem[] = [];
+  if (next2.length) out.push({ key: 'prespec', label: '사전규격 확인', n: next2.length, href: '/bids?tab=soon' });
+  const comp1 = next1.filter((p) => isCompetitive(p.method));
+  if (comp1.length) out.push({ key: 'qualify', label: '참가자격 등록 확인', n: comp1.length });
+  const big1 = comp1.filter((p) => (p.amount ?? 0) >= 1e8);
+  if (big1.length) out.push({ key: 'credit', label: '신용등급 유효기간 확인', n: big1.length });
+  const lim1 = next1.filter((p) => /제한/.test(p.method ?? ''));
+  if (lim1.length) out.push({ key: 'record', label: '실적증명 준비', n: lim1.length });
+  const sui = now.filter((p) => isSuui(p.method));
+  if (sui.length) out.push({ key: 'contact', label: '발주기관 연락', n: sui.length });
+  return out;
+}
