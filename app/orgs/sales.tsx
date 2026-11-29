@@ -192,8 +192,8 @@ export function SalesSection({ focus }: { focus?: string | null }) {
         ) : <p className="py-6 text-center text-[14px] text-mute">{base.some((o) => !isSavedOrg(o.name)) ? '반복 계약·다회 구매 기관 없음 · 아래 전체 목록에서 찾아보세요' : '추천할 기관을 모두 저장했어요'}</p>}
       </Card>
 
-      {/* ② 영업 기회 — 경쟁사 진출 · 미참여(회사 확인 회원) · 전년 동기 · 사전규격을 탭 하나로 (2026-11-29 확정) */}
-      <OpportunityCard list={list} />
+      {/* ② 영업 기회 — 경쟁사 진출 · 미참여(회사 확인 회원) · 사전규격을 탭 하나로 (2026-11-29 확정) */}
+      <OpportunityCard />
 
       {/* ③ 저장한 기관의 다가오는 일정 */}
       {savedOrgs.length > 0 && (
