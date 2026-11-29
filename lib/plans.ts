@@ -23,7 +23,18 @@ const FIELDS = 'plan_no,sno,kind,order_year,order_month,org,top_org,org_kind,met
 const noticeNos = (raw: string | null) => (raw ?? '').split(/[,\s]+/).map((t) => t.trim()).filter((t) => t.length >= 10)
   .map((t) => (/^[A-Z0-9]{13}\d{3}$/.test(t) ? t.slice(0, -3) : t.replace(/-\d{2,3}$/, '')));
 
-export async function fetchPlans(codes: string[], years: number[]): Promise<OrderPlan[] | null> {
+const planMemo = new Map<string, { at: number; p: Promise<OrderPlan[] | null> }>();
+/** 같은 품목·연도는 5분 동안 다시 받지 않음 (월간 일정·영업 대상·연간 계획 탭 이동) */
+export function fetchPlans(codes: string[], years: number[]): Promise<OrderPlan[] | null> {
+  const k = `${[...codes].sort().join(',')}|${years.join(',')}`;
+  const hit = planMemo.get(k);
+  if (hit && Date.now() - hit.at < 300e3) return hit.p;
+  const p = fetchPlansLive(codes, years).then((r) => { if (r === null) planMemo.delete(k); return r; });
+  planMemo.set(k, { at: Date.now(), p });
+  return p;
+}
+
+async function fetchPlansLive(codes: string[], years: number[]): Promise<OrderPlan[] | null> {
   if (!codes.length) return [];
   const sb = getSupabase();
   // 서버는 한 번에 1,000행까지만 줌 → 1,000행씩 나눠 받음 (11/29: 1,407건 중 1,000건만 와서 11·12월이 비던 문제)

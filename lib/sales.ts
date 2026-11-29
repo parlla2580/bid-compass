@@ -117,7 +117,18 @@ export function productCodes(products: Product[] | null, muted: MuteItem[] = [],
 export const futureLimit = () => new Date(Date.now() + 33 * 3600e3).toISOString().slice(0, 10);
 
 /** 영업 계약 목록 — 061 미리 계산된 결과 우선, 없으면(처음 보는 품목 묶음) 예전처럼 브라우저에서 직접 읽음 */
-export async function fetchSalesContracts(codes: Map<string, string>): Promise<SalesContract[]> {
+const salesMemo = new Map<string, { at: number; p: Promise<SalesContract[]> }>();
+/** 같은 품목 묶음은 5분 동안 다시 받지 않음 (영업 탭 하위 탭 이동) */
+export function fetchSalesContracts(codes: Map<string, string>): Promise<SalesContract[]> {
+  const k = [...codes.keys()].sort().join(',');
+  const hit = salesMemo.get(k);
+  if (hit && Date.now() - hit.at < 300e3) return hit.p;
+  const p = fetchSalesContractsOnce(codes).catch((e) => { salesMemo.delete(k); throw e; });
+  salesMemo.set(k, { at: Date.now(), p });
+  return p;
+}
+
+async function fetchSalesContractsOnce(codes: Map<string, string>): Promise<SalesContract[]> {
   if (!codes.size) return [];
   const cached = await getSupabase().rpc('my_sales', { p_codes: [...codes.keys()] });
   if (!cached.error && cached.data && Array.isArray((cached.data as { rows?: unknown }).rows)) {

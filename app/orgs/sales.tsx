@@ -30,7 +30,7 @@ const PICKS = 5;
 const PAGE = 15;
 
 /** 기관의 진행 중 계약(끝나는 날 있음) → 알림용 목록 */
-const watchOf = (o: SalesOrg): SavedOrg['watch'] => o.contracts
+export const watchOf = (o: SalesOrg): SavedOrg['watch'] => o.contracts
   .filter((c) => c.endDate && daysTo(c.endDate) >= 0)
   .sort((a, b) => a.endDate!.localeCompare(b.endDate!)).slice(0, 10)
   .map((c) => ({ id: c.id, title: c.title, end: c.endDate! }));
@@ -40,11 +40,11 @@ const md = (d: string) => `${Number(d.slice(5, 7))}.${Number(d.slice(8, 10))}`;
 const short = (t: string, n = 24) => (t.length > n ? `${t.slice(0, n)}…` : t);
 
 /** 다시 맺는 일이 많은 계약 — 유지보수·운영·임차·구독 등 (끝나는 날이 곧 다음 구매 시점일 가능성이 큼) */
-const RECUR = /유지보수|유지관리|임차|임대|구독|라이선스|라이센스|연간|단가계약|위탁운영|운영위탁|운영\s*(용역|대행|지원)/;
-const ONEOFF = /채용|시험|행사|축제|대회|박람회|엑스포|BIXPO|설명회|공모전|훈련|공연|페스티벌|기념식/i;
+export const RECUR = /유지보수|유지관리|임차|임대|구독|라이선스|라이센스|연간|단가계약|위탁운영|운영위탁|운영\s*(용역|대행|지원)/;
+export const ONEOFF = /채용|시험|행사|축제|대회|박람회|엑스포|BIXPO|설명회|공모전|훈련|공연|페스티벌|기념식/i;
 // 사업 이름 속 낱말은 계약 성격이 아님 ('농기계임대사업', '임대주택' 관리 등) — 지우고 판단 (2026-11-16 점검)
-const NOT_CONTRACT = /임대사업|임대주택|임대아파트|임대료|유지관리비/g;
-const recurring = (o: SalesOrg) => o.contracts.some((c) => {
+export const NOT_CONTRACT = /임대사업|임대주택|임대아파트|임대료|유지관리비/g;
+export const recurring = (o: SalesOrg) => o.contracts.some((c) => {
   const t = c.title.replace(NOT_CONTRACT, '');
   return c.endDate === o.nextEnd && RECUR.test(t) && !ONEOFF.test(t);
 });
@@ -77,14 +77,15 @@ function reason(o: SalesOrg): { badge: string; title: string | null; tone: 'warn
   return { badge: '수의계약', title: o.contracts[0]?.title ?? null, tone: 'ink' };
 }
 
-export function SalesSection({ focus }: { focus?: string | null }) {
+/** mode='list' — 영업 대상 › 수의계약 칩에서 전체 목록(조건 포함)만 (2026-11-29 영업 탭 재구성) */
+export function SalesSection({ focus, mode = 'all' }: { focus?: string | null; mode?: 'all' | 'list' }) {
   const { profile } = useStore();
   const { savedOrgs, isSavedOrg, saveOrg, unsaveOrg } = useInbox();
   const codes = useMemo(() => productCodes(profile.products, profile.muted, profile.industries), [profile.products, profile.muted, profile.industries]);
   const [list, setList] = useState<SalesContract[] | null | undefined>(undefined);
   const [err, setErr] = useState<string | null>(null);
   // 전체 목록
-  const [all, setAll] = useState(!!focus);
+  const [all, setAll] = useState(!!focus || mode === 'list');
   const [cond, setCond] = useState(false);
   const [scope, setScope] = useState<Scope>('none');
   const [sort, setSort] = useState<Sort>('count');
@@ -182,6 +183,7 @@ export function SalesSection({ focus }: { focus?: string | null }) {
 
   return (
     <section className="space-y-3 lg:space-y-4">
+      {mode !== 'list' && (<>
       {head(`수의계약 기관 ${base.length.toLocaleString()}곳`)}
 
       {/* ① 이번 주 추천 기관 */}
@@ -222,6 +224,7 @@ export function SalesSection({ focus }: { focus?: string | null }) {
         </Card>
       )}
 
+      </>)}
       {/* ④ 전체 목록 (접힘) */}
       <div id="sales-all">
         {!all ? (
@@ -293,7 +296,7 @@ function Field({ label, children }: { label: string; children: React.ReactNode }
   return <div><p className="mb-1.5 text-[12px] font-semibold text-mute">{label}</p>{children}</div>;
 }
 
-function SaveBtn({ saved, onSave, label }: { saved: boolean; onSave: () => void; label?: boolean }) {
+export function SaveBtn({ saved, onSave, label }: { saved: boolean; onSave: () => void; label?: boolean }) {
   return (
     <button type="button" onClick={onSave} aria-pressed={saved} aria-label={saved ? '저장 해제' : '기관 저장'}
       className={label

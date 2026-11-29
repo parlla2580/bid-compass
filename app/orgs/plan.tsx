@@ -19,8 +19,7 @@ import { useInbox } from '@/lib/inbox';
 import { addMonth, fetchPlans, fetchPlanTotals, inBand, isCompetitive, isSuui, PLAN_JUDGMENT, planAsNotice, planStage, prepItems, VALID_FIT, ymKey, type OrderPlan, type PlanTotal } from '@/lib/plans';
 
 /*
- * 연간 영업 계획 (2026-11-29 사용자 확정 — 기관 › 영업 › [연간 계획], 이번 달을 맨 위로)
- *  ① 이번 달: 준비 항목(체크 저장) + 발주 예정
+ * 연간 영업 계획 (2026-11-29 사용자 확정 — 기관 › 영업 › [연간 계획]). 이번 달 카드는 같은 날 '월간 일정' 탭으로 옮김
  *  ② 연간 요약: 발주 예정 · 예산 · 기관 + 계약방법 · 집중 시기
  *  ③ 월별 막대 → ④ 월별 계획(다음 달 펼침, 나머지 접힘) → ⑤ 품목·기관
  *  데이터: 발주계획(067) 중 우리 품목 분류 코드와 맞는 것. 물품 위주 (용역·공사는 분류 코드가 없는 계획이 많아 아직 제외)
@@ -30,7 +29,7 @@ const kstNow = () => new Date(Date.now() + 9 * 3600e3);
 const won = (n: number) => (n > 0 ? `${fmtShort(n)}원` : '–');
 const STAGE_TONE: Record<string, string> = { 계획: 'bg-fill text-sub', 공고: 'bg-brand text-white', 마감: 'bg-fill text-mute' };
 
-function PlanRow({ p, score }: { p: OrderPlan; score: number | null }) {
+export function PlanRow({ p, score }: { p: OrderPlan; score: number | null }) {
   const stage = planStage(p);
   const body = (
     <>
@@ -52,7 +51,7 @@ function PlanRow({ p, score }: { p: OrderPlan; score: number | null }) {
   );
 }
 
-function MonthBody({ k, byYm, rows, scoreOf }: { k: number; byYm: Map<number, OrderPlan[]>; rows: OrderPlan[]; scoreOf: (p: OrderPlan) => number | null }) {
+export function MonthBody({ k, byYm, rows, scoreOf, part = 'all' }: { k: number; byYm: Map<number, OrderPlan[]>; rows: OrderPlan[]; scoreOf: (p: OrderPlan) => number | null; part?: 'all' | 'prep' | 'rows' }) {
   const { state, toggleCheck } = useInbox();
   const [n, setN] = useState(5);
   const prep = prepItems(byYm, k);
@@ -60,7 +59,7 @@ function MonthBody({ k, byYm, rows, scoreOf }: { k: number; byYm: Map<number, Or
   const checks = state(key).checks;
   return (
     <div className="space-y-3">
-      {prep.length > 0 && (
+      {part !== 'rows' && prep.length > 0 && (
         <div>
           <p className="mb-1.5 flex items-center justify-between text-[13px] font-semibold text-sub">
             <span className="flex items-center gap-1">준비 항목<Tip title="준비 항목">발주 2개월 전 사전규격, 1개월 전 참가자격·신용등급(경쟁 1억 원 이상)·실적증명(제한경쟁), 발주 월 수의계약 기관 연락 기준이에요. 일반 절차 기준이라 실제 요구는 공고문을 확인하세요.</Tip></span>
@@ -83,7 +82,7 @@ function MonthBody({ k, byYm, rows, scoreOf }: { k: number; byYm: Map<number, Or
           </ul>
         </div>
       )}
-      {rows.length ? (
+      {part === 'prep' ? null : rows.length ? (
         <div>
           <p className="mb-0.5 flex items-center gap-1 text-[13px] font-semibold text-sub">발주 예정<Tip title="적합도">공고가 나온 계획은 그 공고의 적합도, 아직 계획 단계면 사업명·세부품명·예산으로 추정한 적합도예요. 계획에는 지역·면허 제한 정보가 없어 공고가 나오면 달라질 수 있어요.</Tip></p>
           <ul className="divide-y divide-line">{rows.slice(0, n).map((p) => <PlanRow key={`${p.plan_no}-${p.sno}`} p={p} score={scoreOf(p)} />)}</ul>
@@ -94,17 +93,14 @@ function MonthBody({ k, byYm, rows, scoreOf }: { k: number; byYm: Map<number, Or
   );
 }
 
-export function PlanView() {
+/** 발주계획 데이터 + 적합도 + 유효 판정 — 연간 계획·월간 일정·영업 대상이 함께 씀 (2026-11-29 영업 탭 재구성) */
+export function usePlanData() {
   const { profile, history, competition, stats } = useStore();
   const judged = useJudged();
   const codes = useMemo(() => [...productCodes(profile.products, profile.muted, null).keys()], [profile.products, profile.muted]);
   const now = kstNow();
   const thisYear = now.getUTCFullYear(), thisMonth = now.getUTCMonth() + 1;
-  const [year, setYear] = useState(thisYear);
   const [plans, setPlans] = useState<OrderPlan[] | null | undefined>(undefined);
-  const [open, setOpen] = useState<Set<number>>(new Set([addMonth(ymKey(thisYear, thisMonth), 1)]));
-  const [totals, setTotals] = useState<PlanTotal[] | null | undefined>(undefined);
-  useEffect(() => { setTotals(undefined); fetchPlanTotals(year).then(setTotals).catch(() => setTotals(null)); }, [year]);
 
   useEffect(() => {
     if (!codes.length) { setPlans([]); return; }
@@ -142,6 +138,19 @@ export function PlanView() {
     return m;
   }, [plans, scores]);
 
+  // 유효 = 적합도 60%+ · 우리 투찰 금액대(지난 투찰 10~90% 구간, 없으면 추천 설정의 금액 범위) 안
+  const band = amountBand(history) ?? (profile.priceRange as [number, number] | null) ?? null;
+  const isValid = (p: OrderPlan) => (scoreOf(p) ?? 0) >= VALID_FIT && inBand(p, band);
+  return { profile, plans, byYm, scoreOf, isValid, thisYear, thisMonth, hasProducts: !!profile.products?.length };
+}
+
+export function PlanView() {
+  const { profile, plans, byYm, scoreOf, isValid, thisYear, thisMonth } = usePlanData();
+  const [year, setYear] = useState(thisYear);
+  const [open, setOpen] = useState<Set<number>>(new Set([addMonth(ymKey(thisYear, thisMonth), 1)]));
+  const [totals, setTotals] = useState<PlanTotal[] | null | undefined>(undefined);
+  useEffect(() => { setTotals(undefined); fetchPlanTotals(year).then(setTotals).catch(() => setTotals(null)); }, [year]);
+
   if (!profile.products?.length) {
     return (
       <div className="rounded-box bg-white px-6 py-10 text-center">
@@ -162,26 +171,17 @@ export function PlanView() {
     const o = orgs.get(p.org ?? '') ?? { n: 0, amt: 0 }; o.n++; o.amt += Number(p.amount ?? 0); orgs.set(p.org ?? '', o);
     const it = items.get(p.p_name ?? '') ?? { n: 0, amt: 0 }; it.n++; it.amt += Number(p.amount ?? 0); items.set(p.p_name ?? '', it);
   }
-  // 유효 = 적합도 60%+ · 우리 투찰 금액대(지난 투찰 10~90% 구간, 없으면 추천 설정의 금액 범위) 안
-  const band = amountBand(history) ?? (profile.priceRange as [number, number] | null) ?? null;
-  const isValid = (p: OrderPlan) => (scoreOf(p) ?? 0) >= VALID_FIT && inBand(p, band);
   const months = Array.from({ length: 12 }, (_, i) => { const r = byYm.get(ymKey(year, i + 1)) ?? []; return { m: i + 1, k: ymKey(year, i + 1), n: r.length, v: r.filter(isValid).length }; });
   const maxN = Math.max(1, ...months.map((x) => x.n));
   const peaks = [...months].filter((x) => x.n > 0).sort((a, b) => b.n - a.n).slice(0, 2).sort((a, b) => a.m - b.m);
   const comp = yearPlans.filter((p) => isCompetitive(p.method)).length, sui = yearPlans.filter((p) => isSuui(p.method)).length;
-  const curRows = byYm.get(cur) ?? [];
   const toggle = (k: number) => setOpen((s) => { const t = new Set(s); if (t.has(k)) t.delete(k); else t.add(k); return t; });
   const jump = (k: number) => { setOpen((s) => new Set(s).add(k)); setTimeout(() => document.getElementById(`m-${k}`)?.scrollIntoView({ block: 'start', behavior: 'smooth' }), 30); };
   const latest = plans.reduce((m, p) => (p.posted_at && p.posted_at > m ? p.posted_at : m), '');
 
   return (
     <section className="space-y-3 lg:space-y-4">
-      {/* ① 이번 달 (맨 위, 2026-11-29 사용자 결정) */}
-      <Card title={<span className="flex items-center gap-1.5">이번 달<span className="text-[15px] font-semibold text-mute">{thisMonth}월</span></span>}
-        aside={<span className="text-[13px] tabular-nums text-mute">발주 예정 {curRows.length}건 · {won(curRows.reduce((s, p) => s + Number(p.amount ?? 0), 0))}</span>}>
-        <MonthBody k={cur} byYm={byYm} rows={curRows} scoreOf={scoreOf} />
-      </Card>
-
+      {/* 이번 달 카드는 2026-11-29 '월간 일정' 탭으로 이동 */}
       {/* ② 연간 요약 */}
       <Card title={
         <span className="flex items-center gap-2">{year} 연간 계획
@@ -241,10 +241,10 @@ export function PlanView() {
         </div>
       </Card>
 
-      {/* ④ 월별 계획 — 이번 달은 위에 있으니 제외 */}
+      {/* ④ 월별 계획 */}
       <Card title="월별 계획">
         <ul className="-my-1 divide-y divide-line">
-          {months.filter((x) => x.k !== cur).map((x) => {
+          {months.map((x) => {
             const rows = byYm.get(x.k) ?? [];
             const on = open.has(x.k);
             const past = x.k < cur;
@@ -253,6 +253,7 @@ export function PlanView() {
                 <button type="button" onClick={() => toggle(x.k)} aria-expanded={on} className="flex w-full items-center gap-2 py-2.5 text-left">
                   <span className={`w-10 shrink-0 text-[15px] font-bold tabular-nums ${past ? 'text-mute' : ''}`}>{x.m}월</span>
                   <span className="flex-1 text-[13px] tabular-nums text-sub">{rows.length ? `발주 예정 ${rows.length}건 · ${won(rows.reduce((s, p) => s + Number(p.amount ?? 0), 0))}` : '발주 예정 없음'}</span>
+                  {x.k === cur && <span className="rounded bg-brand px-1.5 py-0.5 text-[11px] font-semibold text-white">이번 달</span>}
                   {x.k === addMonth(cur, 1) && <span className="rounded bg-brand-soft px-1.5 py-0.5 text-[11px] font-semibold text-brand">다음 달</span>}
                   {past && <span className="rounded bg-fill px-1.5 py-0.5 text-[11px] text-mute">지남</span>}
                   <ChevronDown className={`h-4 w-4 shrink-0 text-mute transition ${on ? 'rotate-180' : ''}`} />

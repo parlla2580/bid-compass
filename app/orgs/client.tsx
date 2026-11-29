@@ -7,8 +7,9 @@ import { Bookmark, ChevronRight, Lock, Search } from 'lucide-react';
 import { BackHeader, Card, Header, PageTitle } from '@/components/layout';
 import { Tip } from '@/components/tip';
 import { BTN_PRIMARY } from '@/components/ui';
-import { SalesSection } from './sales';
 import { PlanView } from './plan';
+import { ScheduleView } from './schedule';
+import { TargetsView } from './targets';
 import { fetchMyReport, fetchOrgProfile, orgPeaks, recentOrgs, rememberOrg, type OrgProfile } from '@/lib/analysis';
 import { useInbox } from '@/lib/inbox';
 import { daysTo } from '@/lib/sales';
@@ -56,14 +57,17 @@ export default function OrgPage() {
           ))}
         </div>
       </div>
-      {tab === 'find' ? <OrgHome /> : tab === 'saved' ? <SavedTab /> : <SalesTab focus={q.get('org')} view={q.get('view') === 'plan' ? 'plan' : 'week'}
-        pickView={(v) => router.replace(v === 'plan' ? '/orgs?tab=sales&view=plan' : '/orgs?tab=sales', { scroll: false })} />}
+      {tab === 'find' ? <OrgHome /> : tab === 'saved' ? <SavedTab /> : <SalesTab focus={q.get('org')} chip={q.get('chip')}
+        // 알림의 기관 링크(?org=)는 영업 대상 › 수의계약 목록에서 그 기관을 펼쳐 보여 줌
+        view={q.get('view') === 'plan' ? 'plan' : q.get('view') === 'targets' || q.get('org') ? 'targets' : 'schedule'}
+        pickView={(v) => router.replace(v === 'schedule' ? '/orgs?tab=sales' : `/orgs?tab=sales&view=${v}`, { scroll: false })} />}
     </>
   );
 }
 
 /* ---------- 영업 (수의계약 기관) — 회원만 ---------- */
-function SalesTab({ focus, view, pickView }: { focus: string | null; view: 'week' | 'plan'; pickView: (v: 'week' | 'plan') => void }) {
+type SalesView = 'schedule' | 'targets' | 'plan';
+function SalesTab({ focus, chip, view, pickView }: { focus: string | null; chip: string | null; view: SalesView; pickView: (v: SalesView) => void }) {
   const { account, loaded } = useStore();
   if (!loaded) return <main className="px-5 pt-1 lg:px-0"><LoadingBox className="h-40" /></main>;
   if (!account) return (
@@ -78,14 +82,14 @@ function SalesTab({ focus, view, pickView }: { focus: string | null; view: 'week
   );
   return (
     <main className="px-5 pb-28 lg:px-0 lg:pb-0">
-      {/* 2026-11-29 확정: 영업 › [이번 주] [연간 계획] (발주계획 067) */}
+      {/* 2026-11-29 재구성(사용자 확정): 영업 › [월간 일정] [영업 대상] [연간 계획] — 질문 하나에 탭 하나 */}
       <div className="mb-3 flex gap-1.5" role="tablist">
-        {([['week', '이번 주'], ['plan', '연간 계획']] as const).map(([k, l]) => (
+        {([['schedule', '월간 일정'], ['targets', '영업 대상'], ['plan', '연간 계획']] as const).map(([k, l]) => (
           <button key={k} type="button" role="tab" aria-selected={view === k} onClick={() => pickView(k)}
             className={`h-9 rounded-full px-4 text-[14px] font-semibold transition ${view === k ? 'bg-ink text-white' : 'bg-white text-sub ring-1 ring-line'}`}>{l}</button>
         ))}
       </div>
-      {view === 'plan' ? <PlanView /> : <SalesSection focus={focus} />}
+      {view === 'plan' ? <PlanView /> : view === 'targets' ? <TargetsView focus={focus} chip={chip} /> : <ScheduleView />}
     </main>
   );
 }

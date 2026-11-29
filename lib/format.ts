@@ -3,7 +3,9 @@ export const fmtWon = (n: number) => fmtNum(n) + '원';
 
 /** 1.2억 / 8,500만 / 15억 */
 export function fmtShort(n: number) {
-  if (n >= 1e8) return parseFloat((n / 1e8).toFixed(1)) + '억';
+  // 1조 이상은 '조' (발주계획 합계 등 — '114896.1억' 대신 '11.5조', 2026-11-29)
+  if (n >= 1e12) return parseFloat((n / 1e12).toFixed(1)) + '조';
+  if (n >= 1e8) return (n >= 1e11 ? Math.round(n / 1e8).toLocaleString('ko-KR') : parseFloat((n / 1e8).toFixed(1))) + '억';
   return Math.round(n / 1e4).toLocaleString('ko-KR') + '만';
 }
 

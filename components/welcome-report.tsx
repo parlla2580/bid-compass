@@ -92,7 +92,7 @@ export function WelcomeReport() {
           </Link>
         </div>
       );
-      cta = <Link href="/orgs?tab=sales" onClick={close} className={CTA_PRIMARY}>수의계약 기관 찾기</Link>;
+      cta = <Link href="/orgs?tab=sales&view=targets&chip=sui" onClick={close} className={CTA_PRIMARY}>수의계약 기관 찾기</Link>;
     }
   }
   return (

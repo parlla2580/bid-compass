@@ -99,7 +99,7 @@ export default function AnalysisPage() {
     body = (
       <Empty title="아직 입찰한 기록이 없어요"
         text="나라장터 개찰 결과에서 우리 회사 투찰을 찾지 못했어요. 입찰보다 수의계약으로 납품하는 회사라면, 수의계약 기관부터 찾아보세요.">
-        <Link href="/orgs?tab=sales" className={BTN_PRIMARY}>수의계약 기관 보기</Link>
+        <Link href="/orgs?tab=sales&view=targets&chip=sui" className={BTN_PRIMARY}>수의계약 기관 보기</Link>
         <Link href="/bids" className="mt-3 block text-center text-[14px] font-semibold text-sub">지금 참여 가능한 공고 보기</Link>
       </Empty>
     );

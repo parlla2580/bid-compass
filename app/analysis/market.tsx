@@ -114,7 +114,7 @@ export function MarketSection() {
         </Card>
 
         {/* 2026-11-29 확정안: 목록은 영업(기관 › 영업)으로, 여기는 한 줄 + 링크 */}
-        <ToSales label="경쟁사 진출" n={m.other_markets?.length ?? 0} />
+        <ToSales label="경쟁사 진출" n={m.other_markets?.length ?? 0} chip="rival" />
 
         <Card title="새로 들어온 회사" aside={<span className="text-[13px] text-mute">최근 90일</span>}>
           {m.newcomers?.length ? (
@@ -197,7 +197,7 @@ function MissedCard({ d }: { d: Missed | null | undefined }) {
       {/* 참가율은 2026-11-29 '시장 흐름' 카드로 올림 */}
       <p className="text-[15px] text-sub">미참여 공고 <b className="text-[22px] font-bold tracking-tight text-ink">{(d.total - d.joined).toLocaleString()}</b><span className="text-[13px] text-mute">건 · 전체 {d.total.toLocaleString()}건</span></p>
 
-      {d.missed_orgs.length > 0 && <div className="mt-4"><ToSales label="미참여 기관" n={d.missed_orgs.length} plain /></div>}
+      {d.missed_orgs.length > 0 && <div className="mt-4"><ToSales label="미참여 기관" n={d.missed_orgs.length} plain chip="missed" /></div>}
 
       {d.open_now > 0 && (
         <div className="mt-4 rounded-xl bg-brand-soft px-4 py-3">
@@ -240,9 +240,9 @@ function Bars({ rows }: { rows: { label: string; value: number; sub?: string; ta
 }
 
 /** 영업 탭으로 가는 한 줄 (같은 주제의 목록은 영업에) */
-function ToSales({ label, n, plain }: { label: string; n: number; plain?: boolean }) {
+function ToSales({ label, n, plain, chip }: { label: string; n: number; plain?: boolean; chip: 'rival' | 'missed' }) {
   return (
-    <Link href="/orgs?tab=sales" className={`flex items-center gap-2 ${plain ? 'rounded-xl bg-fill px-4 py-3' : 'rounded-box bg-white px-5 py-4'} hover:opacity-80`}>
+    <Link href={`/orgs?tab=sales&view=targets&chip=${chip}`} className={`flex items-center gap-2 ${plain ? 'rounded-xl bg-fill px-4 py-3' : 'rounded-box bg-white px-5 py-4'} hover:opacity-80`}>
       <span className="flex-1 text-[15px] font-semibold">{label}</span>
       <span className="text-[15px] font-bold tabular-nums">{n.toLocaleString()}곳</span>
       <span className="flex items-center text-[13px] font-semibold text-brand">영업<ChevronRight className="h-4 w-4" /></span>
