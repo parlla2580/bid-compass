@@ -41,7 +41,7 @@ export const GATE = { rel: 0.7, relNoProduct: 0.4, hist: 0.3 };
 export const HIST_STRONG = 0.6;
 
 /** 과거 투찰 금액 중간 80% 범위 */
-function amountBand(hist: HistoryItem[]): [number, number] | null {
+export function amountBand(hist: HistoryItem[]): [number, number] | null {
   const a = hist.map((h) => h.amount).filter((x): x is number => !!x && x > 0).sort((x, y) => x - y);
   if (a.length < 3) return null;
   return [a[Math.floor(a.length * 0.1)], a[Math.min(a.length - 1, Math.ceil(a.length * 0.9) - 1)]];

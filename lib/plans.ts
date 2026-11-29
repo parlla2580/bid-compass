@@ -26,10 +26,15 @@ const noticeNos = (raw: string | null) => (raw ?? '').split(/[,\s]+/).map((t) =>
 export async function fetchPlans(codes: string[], years: number[]): Promise<OrderPlan[] | null> {
   if (!codes.length) return [];
   const sb = getSupabase();
-  const { data, error } = await sb.from('order_plans').select(FIELDS).in('p_code', codes).in('order_year', years)
-    .order('order_month', { ascending: true }).limit(3000);
-  if (error) return null; // 067 실행 전
-  const plans = (data ?? []) as OrderPlan[];
+  // 서버는 한 번에 1,000행까지만 줌 → 1,000행씩 나눠 받음 (11/29: 1,407건 중 1,000건만 와서 11·12월이 비던 문제)
+  const plans: OrderPlan[] = [];
+  for (let off = 0; off < 10000; off += 1000) {
+    const { data, error } = await sb.from('order_plans').select(FIELDS).in('p_code', codes).in('order_year', years)
+      .order('order_month', { ascending: true }).order('plan_no', { ascending: true }).range(off, off + 999);
+    if (error) return off ? plans : null; // 067 실행 전
+    plans.push(...((data ?? []) as OrderPlan[]));
+    if (!data || data.length < 1000) break;
+  }
 
   // 연결된 공고 — 번호로 찾아 가장 최근 차수
   const nos = [...new Set(plans.flatMap((p) => noticeNos(p.notice_nos)))];
@@ -98,5 +103,11 @@ export async function fetchPlanTotals(year: number): Promise<PlanTotal[] | null>
   return ((r.data ?? []) as PlanTotal[]).map((x) => ({ ...x, n: Number(x.n), amount: Number(x.amount) }));
 }
 
-/** 유효 기준 — 적합도 60% 이상 (2026-11-29 사용자 결정) */
+/** 유효 기준 — 적합도 60% 이상 (2026-11-29 사용자 결정) + 우리 투찰 금액대 안
+ *  적합도만으로는 99%가 유효로 나옴(계획은 세부품명 코드가 정확해 적합도가 높음). 5억 원 넘는 계획 7%가 금액의 64%(서버가 일부인 시스템 사업) → 금액대로 거름 */
 export const VALID_FIT = 60;
+export function inBand(p: OrderPlan, band: [number, number] | null): boolean {
+  if (!band) return true;
+  const est = Number(p.amount ?? 0) / 1.1; // 계획 금액은 부가세 포함 → 추정가격으로
+  return est > 0 && est >= band[0] * 0.5 && est <= band[1] * 1.5; // 금액대 양 끝에 여유
+}

@@ -11,12 +11,12 @@ import { BTN_PRIMARY } from '@/components/ui';
 import { fmtShort } from '@/lib/format';
 import { productCodes } from '@/lib/sales';
 import { useJudged, useStore } from '@/lib/store';
-import { fitScore } from '@/lib/fit';
+import { amountBand, fitScore } from '@/lib/fit';
 import { productMatch } from '@/lib/match';
 import { prepareHistory, similarity } from '@/lib/analysis';
 import { ScoreRing } from '@/components/notice-row';
 import { useInbox } from '@/lib/inbox';
-import { addMonth, fetchPlans, fetchPlanTotals, isCompetitive, isSuui, PLAN_JUDGMENT, planAsNotice, planStage, prepItems, VALID_FIT, ymKey, type OrderPlan, type PlanTotal } from '@/lib/plans';
+import { addMonth, fetchPlans, fetchPlanTotals, inBand, isCompetitive, isSuui, PLAN_JUDGMENT, planAsNotice, planStage, prepItems, VALID_FIT, ymKey, type OrderPlan, type PlanTotal } from '@/lib/plans';
 
 /*
  * 연간 영업 계획 (2026-11-29 사용자 확정 — 기관 › 영업 › [연간 계획], 이번 달을 맨 위로)
@@ -162,7 +162,9 @@ export function PlanView() {
     const o = orgs.get(p.org ?? '') ?? { n: 0, amt: 0 }; o.n++; o.amt += Number(p.amount ?? 0); orgs.set(p.org ?? '', o);
     const it = items.get(p.p_name ?? '') ?? { n: 0, amt: 0 }; it.n++; it.amt += Number(p.amount ?? 0); items.set(p.p_name ?? '', it);
   }
-  const isValid = (p: OrderPlan) => (scoreOf(p) ?? 0) >= VALID_FIT;
+  // 유효 = 적합도 60%+ · 우리 투찰 금액대(지난 투찰 10~90% 구간, 없으면 추천 설정의 금액 범위) 안
+  const band = amountBand(history) ?? (profile.priceRange as [number, number] | null) ?? null;
+  const isValid = (p: OrderPlan) => (scoreOf(p) ?? 0) >= VALID_FIT && inBand(p, band);
   const months = Array.from({ length: 12 }, (_, i) => { const r = byYm.get(ymKey(year, i + 1)) ?? []; return { m: i + 1, k: ymKey(year, i + 1), n: r.length, v: r.filter(isValid).length }; });
   const maxN = Math.max(1, ...months.map((x) => x.n));
   const peaks = [...months].filter((x) => x.n > 0).sort((a, b) => b.n - a.n).slice(0, 2).sort((a, b) => a.m - b.m);
@@ -213,7 +215,7 @@ export function PlanView() {
             <div className="divide-y divide-line rounded-2xl bg-fill/60 px-4">
               <Row label={`${(kinds.length ? kinds : ['물품']).join('·')} 전체`} n={totals === undefined ? null : allN} amt={totals === undefined ? null : allA} />
               <Row label="우리 품목" n={yearPlans.length} amt={total} sub={allN ? `건수 ${pc(yearPlans.length, allN)} · 금액 ${pc(total, allA)}` : undefined} />
-              <Row strong label={<span className="flex items-center gap-1">유효<span className="text-[12px] font-medium text-mute">적합도 {VALID_FIT}%+</span></span>} n={valid.length} amt={validA}
+              <Row strong label={<span className="flex items-center gap-1">유효<Tip title="유효">적합도 {VALID_FIT}% 이상이면서 우리 투찰 금액대 안의 계획이에요. 금액대는 지난 투찰 금액의 가운데 80% 구간(없으면 추천 설정의 금액 범위)이고, 양 끝에 여유를 둬요. 서버가 일부로 들어간 수십억 원짜리 시스템 사업처럼 품목만 겹치는 계획을 거르기 위해서예요.</Tip></span>} n={valid.length} amt={validA}
                 sub={yearPlans.length ? `우리 품목의 건수 ${pc(valid.length, yearPlans.length)} · 금액 ${pc(validA, total)}` : undefined} />
             </div>
           );
