@@ -12,6 +12,7 @@ import { KIND_GROUPS, daysTo, fetchSalesContracts, groupByOrg, productCodes, typ
 import { useStore } from '@/lib/store';
 import { useInbox, ORG_END_DAYS, type SavedOrg } from '@/lib/inbox';
 import { LoadingBox } from '@/components/loading';
+import { LastYearCard, PrespecOrgsCard, RivalSignals } from './sales-signals';
 
 /*
  * 입찰 분석 — 「영업」 (기획 17.1 A, 2026-11-15 개편)
@@ -191,7 +192,12 @@ export function SalesSection({ focus }: { focus?: string | null }) {
         ) : <p className="py-6 text-center text-[14px] text-mute">{base.some((o) => !isSavedOrg(o.name)) ? '아직 다시 맺는 계약이나 여러 번 산 기관이 없어요. 아래 전체 목록에서 찾아보세요' : '추천할 기관을 모두 저장했어요'}</p>}
       </Card>
 
-      {/* ② 저장한 기관의 다가오는 일정 */}
+      {/* ②~⑤ 영업 신호 (2026-11-29 확정안) — 경쟁사 시장 · 놓친 기관(회사 확인 회원) · 작년 이맘때 구매 · 사전규격 기관 */}
+      <RivalSignals />
+      <LastYearCard list={list} />
+      <PrespecOrgsCard />
+
+      {/* ⑥ 저장한 기관의 다가오는 일정 */}
       {savedOrgs.length > 0 && (
         <Card title={`저장한 기관 ${savedOrgs.length}곳`} aside={
           <button type="button" onClick={() => { setAll(true); setOnlySaved(true); setTimeout(() => document.getElementById('sales-all')?.scrollIntoView({ block: 'start' }), 50); }} className="text-[14px] font-semibold text-brand">모두 보기</button>
@@ -217,7 +223,7 @@ export function SalesSection({ focus }: { focus?: string | null }) {
         </Card>
       )}
 
-      {/* ③ 전체 목록 (접힘) */}
+      {/* ⑦ 전체 목록 (접힘) */}
       <div id="sales-all">
         {!all ? (
           <button type="button" onClick={() => setAll(true)} className="flex w-full items-center justify-between rounded-box bg-white px-5 py-4 text-left text-[15px] font-semibold hover:bg-white/70">
@@ -277,7 +283,7 @@ export function SalesSection({ focus }: { focus?: string | null }) {
       </div>
 
       <p className="flex items-start gap-1 px-1 text-[12px] leading-relaxed text-mute">
-        <span>나라장터 계약의 품목·공종 코드를 우리 품목·업종 {codes.size}개와 맞췄어요. 2026년 11월 15일부터 모으기 시작해 아직 기간이 짧아요.</span>
+        <span>나라장터 계약(2025년 4월부터)의 품목·공종 코드를 우리 품목·업종 {codes.size}개와 맞췄어요.</span>
         <Tip title="수의계약 기관">조달청이 대신 맺은 계약은 실제로 쓰는 기관으로 묶었어요. 계약 끝나는 날은 다시 발주하는 날이 아니라 연락해 볼 때예요.</Tip>
       </p>
     </section>
@@ -313,7 +319,10 @@ function Pick({ n, o, saved, onSave }: { n: number; o: SalesOrg; saved: boolean;
         <span className="mt-0.5 flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-brand-soft text-[13px] font-bold text-brand">{n}</span>
         <div className="min-w-0 flex-1">
           <p className="flex items-center gap-1.5">
-            <span className="truncate text-[16px] font-bold">{o.name}</span>
+            {/* 2026-11-29: 기관 이름을 누르면 기관 분석 (모바일에서 버튼 세 개가 두 줄로 꺾이던 것) */}
+            <Link href={`/orgs?name=${encodeURIComponent(o.name)}`} className="flex min-w-0 items-center hover:opacity-80">
+              <span className="truncate text-[16px] font-bold">{o.name}</span><ChevronRight className="h-4 w-4 shrink-0 text-mute" />
+            </Link>
             {o.kind && <span className="shrink-0 rounded bg-fill px-1.5 py-0.5 text-[11px] text-mute">{o.kind}</span>}
           </p>
           <p className="mt-1.5 flex min-w-0 items-center gap-1.5">
@@ -327,7 +336,7 @@ function Pick({ n, o, saved, onSave }: { n: number; o: SalesOrg; saved: boolean;
             <button type="button" onClick={() => setOpen((v) => !v)} aria-expanded={open} className="inline-flex h-9 shrink-0 items-center gap-1 whitespace-nowrap rounded-btn bg-fill px-2.5 text-[13px] font-semibold text-sub sm:px-3 sm:text-[14px]">
               계약 보기<ChevronDown className={`h-4 w-4 transition ${open ? 'rotate-180' : ''}`} />
             </button>
-            <OrgLink org={o.name} />
+            <OrgLink org={o.name} className="hidden sm:inline-flex" />
           </div>
           {open && <Contracts o={o} />}
         </div>
@@ -375,9 +384,9 @@ function OrgRow({ o, open, onToggle, saved, onSave }: { o: SalesOrg; open: boole
 }
 
 /** 발주기관 분석으로 (2026-11-22 진입로 ⑤) — 계약 기관 이름이 공고 기관 이름과 다르면 분석 화면에 '수집된 공고·개찰 없음'이 나올 수 있음 */
-function OrgLink({ org }: { org: string }) {
+function OrgLink({ org, className = 'inline-flex' }: { org: string; className?: string }) {
   return (
-    <Link href={`/orgs?name=${encodeURIComponent(org)}`} className="inline-flex h-9 shrink-0 items-center gap-0.5 whitespace-nowrap rounded-btn bg-fill px-2.5 text-[13px] font-semibold text-sub sm:px-3 sm:text-[14px]">
+    <Link href={`/orgs?name=${encodeURIComponent(org)}`} className={`${className} h-9 shrink-0 items-center gap-0.5 whitespace-nowrap rounded-btn bg-fill px-2.5 text-[13px] font-semibold text-sub sm:px-3 sm:text-[14px]`}>
       기관 분석<ChevronRight className="h-4 w-4" />
     </Link>
   );

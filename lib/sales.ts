@@ -116,8 +116,21 @@ export function productCodes(products: Product[] | null, muted: MuteItem[] = [],
 /** 계약일 상한 — 내일(한국시간). 원본에 미래 날짜로 잘못 입력된 계약이 있음 */
 export const futureLimit = () => new Date(Date.now() + 33 * 3600e3).toISOString().slice(0, 10);
 
+/** 영업 계약 목록 — 061 미리 계산된 결과 우선, 없으면(처음 보는 품목 묶음) 예전처럼 브라우저에서 직접 읽음 */
 export async function fetchSalesContracts(codes: Map<string, string>): Promise<SalesContract[]> {
   if (!codes.size) return [];
+  const cached = await getSupabase().rpc('my_sales', { p_codes: [...codes.keys()] });
+  if (!cached.error && cached.data && Array.isArray((cached.data as { rows?: unknown }).rows)) {
+    const rows = new Map<string, { row: Row; matched: Set<string>; items: SalesItem[] }>();
+    for (const r of (cached.data as { rows: (Row & { codes: string[]; items: SalesItem[] })[] }).rows) {
+      rows.set(r.id, { row: r, matched: new Set((r.codes ?? []).map((c) => codes.get(c) ?? '')), items: r.items ?? [] });
+    }
+    return toContracts(rows);
+  }
+  return fetchSalesLive(codes);
+}
+
+async function fetchSalesLive(codes: Map<string, string>): Promise<SalesContract[]> {
   const sb = getSupabase();
   const list = [...codes.keys()];
 
@@ -161,7 +174,11 @@ export async function fetchSalesContracts(codes: Map<string, string>): Promise<S
     }
   }
 
-  // 3) 실제 구매기관, 단가계약 제외 / 계약일이 미래인 잘못 입력된 계약 제외 (2026-11-15 점검 375건)
+  return toContracts(rows);
+}
+
+/** 실제 구매기관, 단가계약 제외 / 계약일이 미래인 잘못 입력된 계약 제외 (2026-11-15 점검 375건) */
+function toContracts(rows: Map<string, { row: Row; matched: Set<string>; items: SalesItem[] }>): SalesContract[] {
   const out: SalesContract[] = [];
   const maxDate = futureLimit();
   for (const { row: r, matched, items } of rows.values()) {

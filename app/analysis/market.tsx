@@ -105,12 +105,8 @@ export function MarketSection() {
           <Share market={m.market} />
         </Card>
 
-        <Card title="경쟁사가 가는 다른 시장" aside={<Tip title="경쟁사가 가는 다른 시장">숫자는 자주 만나는 경쟁사 중 그 기관에 들어간 회사 수예요(최근 1년). 우리가 아직 안 가 본 기관만 보여요.</Tip>}>
-          {m.other_markets?.length
-            ? <Bars rows={m.other_markets.map((o) => { const open = openByOrg.get(o.org) ?? 0; return { label: `${o.org}`, tag: o.type, value: o.firms, sub: `공고 ${o.openings}건`, unit: '곳',
-                link: open ? { href: `/bids?tab=all&org=${encodeURIComponent(o.org)}`, label: `지금 낸 공고 ${open}건 보기` } : undefined }; })} />
-            : <Empty text="찾은 다른 시장 없음" />}
-        </Card>
+        {/* 2026-11-29 확정안: 목록은 영업(기관 › 영업)으로, 여기는 한 줄 + 링크 */}
+        <ToSales label="경쟁사 시장" n={m.other_markets?.length ?? 0} />
 
         <Card title="새로 들어온 회사" aside={<span className="text-[13px] text-mute">최근 90일</span>}>
           {m.newcomers?.length ? (
@@ -198,21 +194,7 @@ function MissedCard({ d }: { d: Missed | null | undefined }) {
       </div>
 
 
-      {d.missed_orgs.length > 0 && (
-        <>
-          <p className="mb-1.5 mt-4 text-[13px] font-semibold text-sub">많이 놓친 기관</p>
-          <ul className="divide-y divide-line">
-            {d.missed_orgs.slice(0, 3).map((o) => (
-              <li key={o.org}>
-                <Link href={`/orgs?name=${encodeURIComponent(o.org)}`} className="flex items-center justify-between gap-3 py-2 text-[14px] hover:opacity-80">
-                  <span className="min-w-0 truncate font-medium">{o.org}</span>
-                  <span className="flex shrink-0 items-center text-[13px] text-mute">{o.n}건{o.avg_participants != null ? ` · 평균 ${o.avg_participants}곳` : ''}<ChevronRight className="h-4 w-4" /></span>
-                </Link>
-              </li>
-            ))}
-          </ul>
-        </>
-      )}
+      {d.missed_orgs.length > 0 && <div className="mt-4"><ToSales label="놓친 기관" n={d.missed_orgs.length} plain /></div>}
 
       {d.open_now > 0 && (
         <div className="mt-4 rounded-xl bg-brand-soft px-4 py-3">
@@ -251,6 +233,17 @@ function Bars({ rows }: { rows: { label: string; value: number; sub?: string; ta
         </li>
       ))}
     </ul>
+  );
+}
+
+/** 영업 탭으로 가는 한 줄 (같은 주제의 목록은 영업에) */
+function ToSales({ label, n, plain }: { label: string; n: number; plain?: boolean }) {
+  return (
+    <Link href="/orgs?tab=sales" className={`flex items-center gap-2 ${plain ? 'rounded-xl bg-fill px-4 py-3' : 'rounded-box bg-white px-5 py-4'} hover:opacity-80`}>
+      <span className="flex-1 text-[15px] font-semibold">{label}</span>
+      <span className="text-[15px] font-bold tabular-nums">{n.toLocaleString()}곳</span>
+      <span className="flex items-center text-[13px] font-semibold text-brand">영업<ChevronRight className="h-4 w-4" /></span>
+    </Link>
   );
 }
 

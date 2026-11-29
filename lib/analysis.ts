@@ -133,7 +133,8 @@ export interface MyMarket {
   my_openings?: number;
   competitors?: MarketCompetitor[];
   market?: { openings_with_winner: number; total_amount: number; mine: number; leaders: { name: string; amount: number; wins: number; me: boolean }[] };
-  other_markets?: { org: string; type: string; firms: number; openings: number }[];
+  /** wins = 그 기관에서 경쟁사가 낙찰한 수 (061 부터) */
+  other_markets?: { org: string; type: string; firms: number; openings: number; wins?: number }[];
   newcomers?: { name: string; shared: number; first_seen: string }[];
 }
 
