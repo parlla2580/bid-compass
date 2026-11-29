@@ -67,7 +67,7 @@ export default function OpeningView({ id }: { id: number }) {
         {/* 2026-11-29 PPT 피드백 6: 낙찰금액은 브랜드색 테두리로 강조 + ⓘ 금액 흐름 (빨강은 나쁜 신호 전용) */}
         <Stat k="낙찰금액" hl tip={<Tip title="낙찰금액">{TERMS['낙찰금액']}<PriceFlow now="낙찰금액" /></Tip>}
           v={o.winner_amount ? `${fmtShort(o.winner_amount)}원` : '–'} sub={o.winner_rate ? `낙찰률 ${fmtRate(o.winner_rate)}` : undefined} />
-        <Stat k="사정률" tip={<Tip title="사정률">{TERMS['사정률']}<PriceFlow now="예정가격" /></Tip>}
+        <Stat k="사정률" tip={<Tip title="사정률">{TERMS['사정률']}<PriceFlow now="사정률" /></Tip>}
           v={o.sajeong ? `${o.sajeong}%` : '–'} sub={o.planned_price ? `예정가격 ${fmtShort(o.planned_price)}원` : undefined} />
         <Stat k="참가업체" v={o.participants ? `${o.participants.toLocaleString()}곳` : '–'} sub={o.base_amount ? `기초금액 ${fmtShort(o.base_amount)}원` : undefined} />
       </section>

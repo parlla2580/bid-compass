@@ -2,6 +2,7 @@
 
 import { useEffect, useId, useRef, useState, type ReactNode } from 'react';
 import { TERMS, TERM_EXAMPLES, type TermKey } from '@/lib/terms';
+import { FLOW_STEPS, PriceFlow, type FlowStep } from './price-flow';
 
 /** 용어 툴팁 (F2-5) — 점선 밑줄, 탭하면 한 줄 설명 */
 export function Term({ k, children }: { k: TermKey; children?: ReactNode }) {
@@ -36,6 +37,7 @@ export function Term({ k, children }: { k: TermKey; children?: ReactNode }) {
           <b className="mb-0.5 block text-[13px]">{k}</b>
           {TERMS[k]}
           {TERM_EXAMPLES[k] && <span className="mt-1.5 block rounded-md bg-white/10 px-2 py-1.5 tabular-nums text-white/90">예) {TERM_EXAMPLES[k]}</span>}
+          {FLOW_STEPS.includes(k) && <PriceFlow now={k as FlowStep} />}
         </span>
       )}
     </span>

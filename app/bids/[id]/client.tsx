@@ -194,11 +194,11 @@ function SignupGate({ onSignup }: { onSignup: () => void }) {
 }
 
 /* ---------- 상단 요약: 제목 + 큰 숫자 ---------- */
-// 2026-11-29 PPT 피드백 4·6: 금액 카드마다 ⓘ — 용어 한 줄 + 금액 흐름(기초금액 → 예정가격 → 투찰금액 → 낙찰금액)
+// 2026-11-29 PPT 피드백 4·6: 금액 카드마다 ⓘ — 금액 흐름 그림은 네 용어(기초금액·예정가격·투찰금액·낙찰금액)에만, 해당 항목 강조
 const HERO_TIPS: Record<string, React.ReactNode> = {
-  '추정가격': <Tip title="추정가격">{TERMS['추정가격']}<PriceFlow /></Tip>,
+  '추정가격': <Tip title="추정가격">{TERMS['추정가격']}</Tip>,
   '기초금액': <Tip title="기초금액">{TERMS['기초금액']}<PriceFlow now="기초금액" /></Tip>,
-  '낙찰하한율': <Tip title="낙찰하한율">{TERMS['낙찰하한선']}<PriceFlow now="낙찰금액" /></Tip>,
+  '낙찰하한율': <Tip title="낙찰하한율">{TERMS['낙찰하한율']}</Tip>,
 };
 
 function Hero({ n }: { n: Notice }) {
