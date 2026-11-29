@@ -581,9 +581,11 @@ async function collectPrespecs(from, to) {
 
 /** 최근 30일 사전규격 + 연결된 공고 → 공개 저장소 (화면은 CDN에서 파일 하나로) */
 async function writePrespecSnapshot(sb) {
-  // 함수 결과도 한 번에 1,000행까지라 나눠 받음
-  const data = [];
-  for (let i = 0; i < 50; i++) {
+  // 060(2026-11-29): 한 번에 받기 — 1,000행씩 나눠 받으면 페이지마다 같은 계산·정렬을 반복해 디스크 I/O 를 많이 씀
+  let data = [];
+  const one = await sb.rpc('prespec_snapshot', { p_days: 30 });
+  if (!one.error && Array.isArray(one.data)) data = one.data;
+  else for (let i = 0; i < 50; i++) { // 060 실행 전: 예전처럼 나눠 받음
     const { data: part, error } = await sb.rpc('recent_prespecs', { p_days: 30 }).range(i * 1000, i * 1000 + 999);
     if (error) throw new Error(`recent_prespecs: ${error.message}`);
     data.push(...(part ?? []));
@@ -826,17 +828,8 @@ async function main() {
     try { result.bidRows = await collectBidDetails(sb); } catch (e) { result.errors.push(`투찰 순위: ${e.message}`); }
   }
 
-  // 업계 비교 미리 계산 (038, U11) — 회사 확인 회원 중 20시간 넘은 회사만. 실패해도 수집 결과에는 영향 없음
-  if (sb && MODE !== 'snapshot') {
-    try {
-      const { data, error } = await sb.rpc('refresh_peer_cache', { p_max: 20 });
-      if (error) throw error;
-      console.log(`업계 비교 미리 계산: ${data}곳`);
-    } catch (e) {
-      if (/refresh_peer_cache/.test(e.message ?? '')) console.log('  업계 비교 미리 계산 건너뜀 — SQL 038 실행 필요');
-      else console.log(`  업계 비교 미리 계산 실패(무시): ${e.message}`);
-    }
-  }
+  // 업계 비교 미리 계산은 2026-11-29(059·060)부터 DB 예약 'analysis-cache'(3시간마다, 최근 로그인 회사만)가 맡음
+  //  — 수집기가 매시간 따로 돌리던 refresh_peer_cache 가 11/7 이후 디스크 87GB 를 읽어 I/O 경고의 원인 중 하나
 
   // 과거분 이어 받기 (043) — 평소 수집(예약·수동)일 때만. 거슬러 받기·스냅샷 실행에서는 안 함
   if (sb && !RANGE_FROM && MODE === 'full') {
