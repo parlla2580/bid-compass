@@ -10,13 +10,15 @@ import { fetchRivalActivity, type RivalActivity, type RivalItem } from '@/lib/an
 import { fmtRate, plain } from '@/lib/format';
 
 /*
- * 경쟁사 동향 (2026-11-29, 065) — 주요 경쟁사 10곳이 최근 7일 개찰에서 어디에 투찰했고 무엇을 낙찰했는지
+ * 경쟁사 동향 (2026-11-29, 065) — 주요 경쟁사 10곳이 최근 30일 개찰에서 어디에 투찰했고 무엇을 낙찰했는지
  *  · 투찰은 개찰 때 공개 → '개찰 기준'. 수집 지연은 개찰 후 대개 1~2시간
  *  · compact(홈): 숫자 세 개 + 3건 · 전체(시장 분석): 경쟁사 고르기 + 목록
  *  · 회사 확인 전이거나 시장 분석이 아직 없으면 그리지 않음
  */
 
-const TIP = '시장 분석의 주요 경쟁사 10곳이 최근 7일 개찰에서 투찰한 공고예요. 투찰은 개찰 때 공개돼서 개찰 기준이고, 개찰 후 대개 1~2시간 안에 반영돼요. 맞대결은 같은 공고에 우리도 투찰한 경우예요.';
+// 7일은 너무 적음(테스트 회사: 주요 경쟁사 10곳 7일 2건 · 30일 27건) → 30일. 계산 1초 미만, 1시간 저장
+const DAYS = 30;
+const TIP = '시장 분석의 주요 경쟁사 10곳이 최근 30일 개찰에서 투찰한 공고예요. 투찰은 개찰 때 공개돼서 개찰 기준이고, 개찰 후 대개 1~2시간 안에 반영돼요. 맞대결은 같은 공고에 우리도 투찰한 경우예요.';
 const md = (iso: string) => { const d = new Date(new Date(iso).getTime() + 9 * 3600e3); return `${d.getUTCMonth() + 1}.${d.getUTCDate()}`; };
 
 function Result({ i }: { i: RivalItem }) {
@@ -61,12 +63,12 @@ function Stats({ a }: { a: RivalActivity }) {
 
 function useRivals() {
   const [a, setA] = useState<RivalActivity | null | undefined>(undefined);
-  useEffect(() => { fetchRivalActivity(7).then(setA).catch(() => setA(null)); }, []);
+  useEffect(() => { fetchRivalActivity(DAYS).then(setA).catch(() => setA(null)); }, []);
   return a;
 }
 
 const Head = () => <span className="flex items-center gap-1">경쟁사 동향<Tip title="경쟁사 동향">{TIP}</Tip></span>;
-const Aside = () => <span className="whitespace-nowrap text-[12px] text-mute">개찰 기준 · 최근 7일</span>;
+const Aside = () => <span className="whitespace-nowrap text-[12px] text-mute">개찰 기준 · 최근 {DAYS}일</span>;
 
 /** 홈 — 숫자 세 개 + 최근 3건 (낙찰·맞대결 먼저) */
 export function RivalFeedCompact({ className = '' }: { className?: string }) {
@@ -81,7 +83,7 @@ export function RivalFeedCompact({ className = '' }: { className?: string }) {
     <Card title={<Head />} aside={<Aside />} className={className}>
       <Stats a={a} />
       {top.length ? <ul className="mt-1 divide-y divide-line">{top.map((i) => <Row key={`${i.opening_id}-${i.bizno}`} i={i} />)}</ul>
-        : <p className="py-4 text-center text-[14px] text-mute">최근 7일 경쟁사 투찰 없음</p>}
+        : <p className="py-4 text-center text-[14px] text-mute">최근 30일 경쟁사 투찰 없음</p>}
       <Link href="/analysis?tab=market" className="mt-1 flex items-center justify-center gap-0.5 text-[14px] font-semibold text-brand">경쟁사 동향 전체<ChevronRight className="h-4 w-4" /></Link>
     </Card>
   );
@@ -112,7 +114,7 @@ export function RivalFeed() {
           <ul className="mt-1 divide-y divide-line">{items.slice(0, n).map((i) => <Row key={`${i.opening_id}-${i.bizno}`} i={i} showName={who === null} />)}</ul>
           {items.length > n && <button type="button" onClick={() => setN((v) => v + 10)} className="mt-1 h-10 w-full rounded-btn bg-fill text-[14px] font-semibold text-sub">{items.length - n}건 더 보기</button>}
         </>
-      ) : <p className="py-6 text-center text-[14px] text-mute">최근 7일 투찰 없음</p>}
+      ) : <p className="py-6 text-center text-[14px] text-mute">최근 30일 투찰 없음</p>}
     </Card>
   );
 }
