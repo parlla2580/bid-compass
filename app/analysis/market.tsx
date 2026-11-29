@@ -93,7 +93,7 @@ export function MarketSection() {
       </div>
 
       <div className="grid gap-3 lg:grid-cols-2 lg:items-start lg:gap-4">
-        <Card title="자주 만나는 회사와의 전적" aside={<Tip title="경쟁사 비교">같이 들어간 공고에서 누가 더 앞 순위였는지예요. 회사를 누르면 그 회사가 낙찰한 공고를 볼 수 있어요.</Tip>}>
+        <Card title="주요 경쟁사 전적" aside={<Tip title="주요 경쟁사 전적">같이 들어간 공고에서 누가 더 앞 순위였는지예요. 회사를 누르면 그 회사가 낙찰한 공고를 볼 수 있어요.</Tip>}>
           {comps.length ? <Rivals comps={comps} market={seg} h2h={h2h} /> : <Empty text={`함께 ${n >= 10 ? 3 : 2}건 이상 들어간 회사 없음`} />}
         </Card>
         <MissedCard d={missed} />
@@ -106,7 +106,7 @@ export function MarketSection() {
         </Card>
 
         {/* 2026-11-29 확정안: 목록은 영업(기관 › 영업)으로, 여기는 한 줄 + 링크 */}
-        <ToSales label="경쟁사 시장" n={m.other_markets?.length ?? 0} />
+        <ToSales label="경쟁사 진출" n={m.other_markets?.length ?? 0} />
 
         <Card title="새로 들어온 회사" aside={<span className="text-[13px] text-mute">최근 90일</span>}>
           {m.newcomers?.length ? (
@@ -194,7 +194,7 @@ function MissedCard({ d }: { d: Missed | null | undefined }) {
       </div>
 
 
-      {d.missed_orgs.length > 0 && <div className="mt-4"><ToSales label="놓친 기관" n={d.missed_orgs.length} plain /></div>}
+      {d.missed_orgs.length > 0 && <div className="mt-4"><ToSales label="미참여 기관" n={d.missed_orgs.length} plain /></div>}
 
       {d.open_now > 0 && (
         <div className="mt-4 rounded-xl bg-brand-soft px-4 py-3">
@@ -285,7 +285,7 @@ function Rivals({ comps, market, h2h }: { comps: MarketCompetitor[]; market: str
             <button type="button" onClick={() => toggle(c)} aria-expanded={on} className="-mx-2 block w-[calc(100%+1rem)] rounded-xl px-2 py-2 text-left hover:bg-fill">
               <div className="flex items-baseline justify-between gap-3 text-[14px]">
                 <span className="flex min-w-0 items-center gap-1 font-medium"><span className="truncate">{c.name}</span><ChevronDown className={`h-3.5 w-3.5 shrink-0 text-mute transition ${on ? 'rotate-180' : ''}`} /></span>
-                <span className="shrink-0 text-[12px] tabular-nums text-mute">{c.shared.toLocaleString()}번 만남{c.wins ? ` · 그쪽 낙찰 ${c.wins}` : ''}</span>
+                <span className="shrink-0 text-[12px] tabular-nums text-mute">대결 {c.shared.toLocaleString()}회{c.wins ? ` · 상대 낙찰 ${c.wins}` : ''}</span>
               </div>
               {h === undefined && h2h === undefined ? <div className="mt-1.5 h-2 animate-pulse rounded-full bg-fill" />
                 : cmp > 0 ? (
@@ -295,8 +295,8 @@ function Rivals({ comps, market, h2h }: { comps: MarketCompetitor[]; market: str
                       <div className="flex-1 bg-[#E4E7EC]" />
                     </div>
                     <div className="mt-1 flex justify-between text-[12px] tabular-nums">
-                      <span className="text-brand">우리가 앞섬 {h!.i_ahead}</span>
-                      <span className="text-mute">그쪽이 앞섬 {h!.they_ahead}</span>
+                      <span className="text-brand">우리 우위 {h!.i_ahead}</span>
+                      <span className="text-mute">상대 우위 {h!.they_ahead}</span>
                     </div>
                   </>
                 ) : <p className="mt-1 text-[12px] text-mute">순위 비교 가능한 공고 없음</p>}

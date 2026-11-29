@@ -12,7 +12,7 @@ import { KIND_GROUPS, daysTo, fetchSalesContracts, groupByOrg, productCodes, typ
 import { useStore } from '@/lib/store';
 import { useInbox, ORG_END_DAYS, type SavedOrg } from '@/lib/inbox';
 import { LoadingBox } from '@/components/loading';
-import { LastYearCard, PrespecOrgsCard, RivalSignals } from './sales-signals';
+import { OpportunityCard } from './sales-signals';
 
 /*
  * 입찰 분석 — 「영업」 (기획 17.1 A, 2026-11-15 개편)
@@ -183,21 +183,19 @@ export function SalesSection({ focus }: { focus?: string | null }) {
     <section className="space-y-3 lg:space-y-4">
       {head(`수의계약 기관 ${base.length.toLocaleString()}곳`)}
 
-      {/* ① 이번 주 연락해 볼 기관 */}
-      <Card title="이번 주 연락해 볼 기관" aside={<Tip title="추천 기준">우리 {term}을 수의계약으로 산 기관 중 계약이 곧 끝나거나(유지보수·임차 등) 여러 번 산 곳이에요. 우리 지역·소액 계약이 많은 곳이 위에 있어요.</Tip>}>
+      {/* ① 이번 주 추천 기관 */}
+      <Card title="이번 주 추천 기관" aside={<Tip title="추천 기준">우리 {term}을 수의계약으로 산 기관 중 계약이 곧 끝나거나(유지보수·임차 등) 여러 번 산 곳이에요. 우리 지역·소액 계약이 많은 곳이 위에 있어요.</Tip>}>
         {picks.length ? (
           <ol className="-my-1 divide-y divide-line">
             {picks.map((o, i) => <Pick key={o.name} n={i + 1} o={o} saved={isSavedOrg(o.name)} onSave={() => toggleSave(o)} />)}
           </ol>
-        ) : <p className="py-6 text-center text-[14px] text-mute">{base.some((o) => !isSavedOrg(o.name)) ? '아직 다시 맺는 계약이나 여러 번 산 기관이 없어요. 아래 전체 목록에서 찾아보세요' : '추천할 기관을 모두 저장했어요'}</p>}
+        ) : <p className="py-6 text-center text-[14px] text-mute">{base.some((o) => !isSavedOrg(o.name)) ? '반복 계약·다회 구매 기관 없음 · 아래 전체 목록에서 찾아보세요' : '추천할 기관을 모두 저장했어요'}</p>}
       </Card>
 
-      {/* ②~⑤ 영업 신호 (2026-11-29 확정안) — 경쟁사 시장 · 놓친 기관(회사 확인 회원) · 전년 동기 구매 · 사전규격 기관 */}
-      <RivalSignals />
-      <LastYearCard list={list} />
-      <PrespecOrgsCard />
+      {/* ② 영업 기회 — 경쟁사 진출 · 미참여(회사 확인 회원) · 전년 동기 · 사전규격을 탭 하나로 (2026-11-29 확정) */}
+      <OpportunityCard list={list} />
 
-      {/* ⑥ 저장한 기관의 다가오는 일정 */}
+      {/* ③ 저장한 기관의 다가오는 일정 */}
       {savedOrgs.length > 0 && (
         <Card title={`저장한 기관 ${savedOrgs.length}곳`} aside={
           <button type="button" onClick={() => { setAll(true); setOnlySaved(true); setTimeout(() => document.getElementById('sales-all')?.scrollIntoView({ block: 'start' }), 50); }} className="text-[14px] font-semibold text-brand">모두 보기</button>
@@ -223,11 +221,11 @@ export function SalesSection({ focus }: { focus?: string | null }) {
         </Card>
       )}
 
-      {/* ⑦ 전체 목록 (접힘) */}
+      {/* ④ 전체 목록 (접힘) */}
       <div id="sales-all">
         {!all ? (
           <button type="button" onClick={() => setAll(true)} className="flex w-full items-center justify-between rounded-box bg-white px-5 py-4 text-left text-[15px] font-semibold hover:bg-white/70">
-            <span>우리 품목을 산 기관 전체 보기 <span className="text-mute">{base.length.toLocaleString()}곳</span></span>
+            <span>수의계약 기관 전체 <span className="text-mute">{base.length.toLocaleString()}곳</span></span>
             <ChevronDown className="h-5 w-5 text-mute" />
           </button>
         ) : (
@@ -327,7 +325,7 @@ function Pick({ n, o, saved, onSave }: { n: number; o: SalesOrg; saved: boolean;
           </p>
           <p className="mt-1.5 flex min-w-0 items-center gap-1.5">
             <span className={`shrink-0 rounded px-1.5 py-0.5 text-[12px] font-semibold ${r.tone === 'warn' ? 'bg-warn/10 text-warn' : 'bg-brand-soft text-brand'}`}>{r.badge}</span>
-            {r.recur && <span className="shrink-0 rounded bg-fill px-1.5 py-0.5 text-[11px] font-medium text-sub">다시 맺는 계약</span>}
+            {r.recur && <span className="shrink-0 rounded bg-fill px-1.5 py-0.5 text-[11px] font-medium text-sub">반복 계약</span>}
           </p>
           {r.title && <p className="mt-1 truncate text-[14px] text-ink">{r.title}</p>}
           <p className="mt-0.5 truncate text-[13px] tabular-nums text-mute">{facts}</p>
