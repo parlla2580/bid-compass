@@ -15,7 +15,7 @@ import { LoadingBox } from '@/components/loading';
 
 /*
  * 개찰 결과 요약 — 기초금액·예정가격·사정률·낙찰자, 참가업체 투찰률 분포(밀도 곡선 + 점)
- * 우리 회사가 참여한 개찰만 (011 my_opening_detail)
+ * 011 my_opening_detail — 066 부터 참여하지 않은 개찰도 (회사 확인 회원, 하루 300건)
  */
 export default function OpeningView({ id }: { id: number }) {
   const { account, loaded } = useStore();
@@ -23,10 +23,10 @@ export default function OpeningView({ id }: { id: number }) {
   useEffect(() => { if (account) fetchOpeningDetail(id).then(setD).catch(() => setD(null)); }, [id, account]);
 
   if (!loaded || (account && d === undefined)) return <main className="space-y-3 px-5 pt-4 lg:px-0">{[0, 1].map((i) => <LoadingBox key={i} className="h-40" spin={i === 0} />)}</main>;
-  if (!account || !d || !d.verified || !d.found || !d.opening) {
+  if (!account || !d || !d.verified || !d.found || !d.opening || d.limited) {
     return (
       <main className="px-5 pt-16 text-center lg:px-0">
-        <p className="text-[15px] text-sub">{!account ? '로그인이 필요해요' : d && !d.verified ? '회사 확인을 마친 회원만 볼 수 있어요' : '우리 회사가 참여한 개찰만 볼 수 있어요'}</p>
+        <p className="text-[15px] text-sub">{!account ? '로그인이 필요해요' : d && !d.verified ? '회사 확인을 마친 회원만 볼 수 있어요' : d?.limited ? '오늘 열람 한도(300건) 초과 · 내일 다시 볼 수 있어요' : '개찰 결과 없음'}</p>
         <Link href="/analysis" className="mt-3 inline-block text-[15px] font-semibold text-brand">입찰 분석으로</Link>
       </main>
     );
@@ -42,7 +42,8 @@ export default function OpeningView({ id }: { id: number }) {
   // 결과는 문장 대신 짧은 이름표로 (2026-11-18 사용자: '~어요'는 자리만 차지)
   const verdict = o.winner_is_me ? { t: '낙찰', c: 'bg-brand text-white' }
     : me?.note === 1 ? { t: '하한 미달', c: 'bg-[#FEE2E2] text-bad' }
-      : me?.rank ? { t: `${me.rank}위`, c: 'bg-ink text-white' } : { t: '결과 확인 중', c: 'bg-fill text-sub' };
+      : me?.rank ? { t: `${me.rank}위`, c: 'bg-ink text-white' }
+        : d.mine === false ? { t: '미참여', c: 'bg-fill text-sub' } : { t: '결과 확인 중', c: 'bg-fill text-sub' };
 
   return (
     <main className="space-y-3 px-5 pb-28 lg:space-y-4 lg:px-0 lg:pb-0">

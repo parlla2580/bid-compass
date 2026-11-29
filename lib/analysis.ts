@@ -204,6 +204,9 @@ export interface OpeningBidder { rank: number | null; rate: number | null; amoun
 export interface OpeningDetail {
   verified: boolean;
   found?: boolean;
+  /** 066: 우리가 참여(또는 낙찰)한 개찰인지 · 하루 열람 한도 초과 */
+  mine?: boolean;
+  limited?: boolean;
   opening?: {
     id: number; bid_no: string; bid_ord: string; title: string; org: string | null; demand_org: string | null; type: string;
     opened_at: string; participants: number | null; base_amount: number | null; planned_price: number | null;
