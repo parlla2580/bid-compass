@@ -3,7 +3,7 @@
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { ChevronDown, ChevronRight, Search, SlidersHorizontal } from 'lucide-react';
+import { Check, ChevronDown, ChevronRight, Search, SlidersHorizontal } from 'lucide-react';
 import { Sheet, useToast } from '@/components/feedback';
 import { MuteSheet } from '@/components/mute';
 import { NoticeRow, RowList } from '@/components/notice-row';
@@ -100,7 +100,7 @@ export default function BidList() {
   });
   const [selected, setSelected] = useState<Notice | null>(null);
   const [mute, setMute] = useState<Notice | null>(null);
-  // 참여·낙찰 이력과 비슷한 공고만 (입찰 분석에서 넘어오면 켜짐)
+  // 실적 기반(참여·낙찰 이력과 가까운) 공고만 (입찰 분석에서 넘어오면 켜짐)
   const [histOnly, setHistOnly] = useState(params.get('hist') === '1');
   // 기관 한정 (입찰 분석 '어디서 잘하나'에서 넘어오면 켜짐)
   const [orgOnly, setOrgOnly] = useState<string | null>(params.get('org'));
@@ -222,20 +222,23 @@ export default function BidList() {
                 className="shrink-0 rounded-full bg-white px-3 py-1 text-[13px] font-medium text-sub">전체 보기 ×</button>
             </div>
           )}
-          {/* 칩 한 줄: [맞춤 전체 · 이력과 비슷한] | [새 공고 · 안 본 공고] — 어느 칩을 눌러도 다른 칩이 사라지지 않음 */}
+          {/* 2026-11-29 PPT 피드백 7: 두 단 — [맞춤 전체 · 실적 기반] 아래에 그 안에서 거르는 [신규 · 미열람] 작은 체크
+              ('이력과 비슷한' 말투 지양 · 신규·미열람 숫자는 위에서 고른 범위 기준) */}
           {(tab === 'match' || tab === 'all') && judged && (
-            <div className="no-scrollbar -mx-5 mb-3 flex items-center gap-1.5 overflow-x-auto px-5 lg:mx-0 lg:px-0">
+            <div className="mb-3 space-y-2">
               {tab === 'match' && histCount > 0 && (
-                <>
-                  {([[false, '맞춤 전체', matchedBase.length], [true, '이력과 비슷한', histCount]] as const).map(([v, label, n]) => (
+                <div className="no-scrollbar -mx-5 flex items-center gap-1.5 overflow-x-auto px-5 lg:mx-0 lg:px-0">
+                  {([[false, '맞춤 전체', matchedBase.length], [true, '실적 기반', histCount]] as const).map(([v, label, n]) => (
                     <button key={String(v)} type="button" aria-pressed={histOnly === v} onClick={() => setHistOnly(v)} className={chipCls(histOnly === v)}>
                       {label} <span className="tabular-nums opacity-70">{n.toLocaleString()}</span>
                     </button>
                   ))}
-                  <span className="mx-1 h-4 w-px shrink-0 bg-line" aria-hidden />
-                </>
+                  <Tip title="실적 기반">우리 회사가 참여·낙찰한 공고와 품목·기관·금액이 가까운 공고예요.</Tip>
+                </div>
               )}
-              <SeenChips rows={tab === 'match' ? matchedBase : base} on={unseenOnly} setOn={setUnseenOnly} fresh={freshOnly} setFresh={setFreshOnly} />
+              <div className="flex items-center gap-3">
+                <SeenChips rows={tab === 'match' ? (histOnly ? matchedBase.filter(isHist) : matchedBase) : base} on={unseenOnly} setOn={setUnseenOnly} fresh={freshOnly} setFresh={setFreshOnly} />
+              </div>
             </div>
           )}
           {/* 공사 면허만 있는 회사는 업종으로 이미 맞추므로 품목 안내를 띄우지 않음
@@ -253,7 +256,7 @@ export default function BidList() {
             <NoticesState notices={notices} error={noticesError}>
               <div className="mb-2 flex items-center justify-between lg:hidden">
                 <p className="flex items-center gap-1 text-[13px] text-mute">{tab === 'match' ? '적합도 높은 순' : `총 ${all.length.toLocaleString()}건`}
-                  <Tip title="목록 보는 법">왼쪽 원은 적합도예요. 진한 파랑일수록 우리 회사와 잘 맞아요. 제목 앞 파란 점은 새 공고, 회색 제목은 이미 본 공고예요.</Tip>
+                  <Tip title="목록 보는 법">왼쪽 원은 적합도예요. 진한 파랑일수록 우리 회사와 잘 맞아요. 제목 앞 파란 점은 신규 공고, 회색 제목은 열람한 공고예요.</Tip>
                 </p>
                 <label className="relative flex items-center">
                   <span className="sr-only">정렬</span>
@@ -435,20 +438,24 @@ function Preview({ item, onMute }: { item: Judged | { notice: Notice; judgment?:
 
 const chipCls = (on: boolean) => `h-9 shrink-0 whitespace-nowrap rounded-full border px-3.5 text-[14px] font-medium transition ${chipClass(on)}`;
 
-/** 새 공고 · 안 본 공고 칩 — 숫자는 봤음 필터를 켜도 그대로 (하루에도 공고가 많아 본 것과 안 본 것을 가르기, 2026-11-18) */
+/** 신규 · 미열람 — 작은 체크 (위 칩 범위 안에서 거름). 숫자는 봤음 필터를 켜도 그대로 (2026-11-18 · 2026-11-29) */
 function SeenChips({ rows, on, setOn, fresh: freshOn, setFresh }: { rows: Judged[]; on: boolean; setOn: (v: boolean) => void; fresh: boolean; setFresh: (v: boolean) => void }) {
   const { isSeen, isFresh, prevMark } = useSeen();
   const fresh = prevMark === null ? 0 : rows.filter((j) => isFresh(j.notice.id) && !isSeen(j.notice.id)).length;
   const unseen = rows.filter((j) => !isSeen(j.notice.id)).length;
+  const box = (v: boolean) => `flex h-4 w-4 items-center justify-center rounded border ${v ? 'border-brand bg-brand text-white' : 'border-line bg-white'}`;
+  const cls = (v: boolean) => `flex h-8 shrink-0 items-center gap-1.5 text-[13px] font-medium ${v ? 'text-ink' : 'text-sub'}`;
   return (
     <>
       {prevMark !== null && (
-        <button type="button" aria-pressed={freshOn} onClick={() => setFresh(!freshOn)} className={chipCls(freshOn)}>
-          <i className={`mr-1.5 inline-block h-1.5 w-1.5 rounded-full align-middle ${freshOn ? 'bg-white' : 'bg-brand'}`} />새 공고 <span className="tabular-nums opacity-70">{fresh.toLocaleString()}</span>
+        <button type="button" aria-pressed={freshOn} onClick={() => setFresh(!freshOn)} className={cls(freshOn)}>
+          <span className={box(freshOn)}>{freshOn && <Check className="h-3 w-3" strokeWidth={3} />}</span>
+          <i className="inline-block h-1.5 w-1.5 rounded-full bg-brand" />신규 <span className="tabular-nums text-mute">{fresh.toLocaleString()}</span>
         </button>
       )}
-      <button type="button" aria-pressed={on} onClick={() => setOn(!on)} className={chipCls(on)}>
-        안 본 공고 <span className="tabular-nums opacity-70">{unseen.toLocaleString()}</span>
+      <button type="button" aria-pressed={on} onClick={() => setOn(!on)} className={cls(on)}>
+        <span className={box(on)}>{on && <Check className="h-3 w-3" strokeWidth={3} />}</span>
+        미열람 <span className="tabular-nums text-mute">{unseen.toLocaleString()}</span>
       </button>
     </>
   );

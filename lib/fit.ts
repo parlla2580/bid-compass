@@ -5,7 +5,6 @@ import type { ProductMatch } from './match';
 import { words, type Competition } from './notices';
 import { keywordHit } from './data';
 import { licCode, specificity, titleDf, type Stats } from './stats';
-import { waGwa } from './format';
 
 /* =========================================================
  * 맞춤 점수 v4 — '우리 회사와 맞는 정도' (판정과 별개, 낙찰 확률 아님)
@@ -24,7 +23,8 @@ import { waGwa } from './format';
  * ========================================================= */
 
 export type FitMark = 'good' | 'mid' | 'low';
-export interface FitFactor { key: string; label: string; mark: FitMark; text: string; weight: number; value: number }
+/** text = 이름표(짧게), tags = 덧붙는 값(작은 배지) — 2026-11-29 PPT 피드백 4: 문장형 근거 → 이름표 + 숫자 */
+export interface FitFactor { key: string; label: string; mark: FitMark; text: string; tags?: string[]; weight: number; value: number }
 export interface Fit {
   score: number;
   factors: FitFactor[];
@@ -61,9 +61,10 @@ export function fitScore(n: Notice, p: Profile, j: Judgment, similar: Similarity
   if (j.status === 'ineligible') return null;
   const f: FitFactor[] = [];
   const mark = (v: number): FitMark => (v >= 0.75 ? 'good' : v >= 0.45 ? 'mid' : 'low');
-  const push = (key: string, label: string, value: number, text: string, weight = 1) => f.push({ key, label, value, text, weight, mark: mark(value) });
+  const push = (key: string, label: string, value: number, text: string, weight = 1, tags: (string | null | false | undefined)[] = []) =>
+    f.push({ key, label, value, text, weight, mark: mark(value), tags: tags.filter((t): t is string => !!t) });
   const spec = (df: number | undefined) => (stats ? specificity(stats, df ?? 0) : 0.6);
-  const rarity = (sp: number, df?: number) => (!stats || df === undefined ? '' : sp >= 0.75 ? ' · 드문 일치' : sp < 0.4 ? ` · 흔한 품목(공고 ${df.toLocaleString()}건)` : '');
+  const rarity = (sp: number, df?: number) => (!stats || df === undefined ? null : sp >= 0.75 ? '드문 품목' : sp < 0.4 ? `흔한 품목 · 공고 ${df.toLocaleString()}건` : null);
 
   /* ---------- ① 관련도 R — 근거별 특이도로 차등 ---------- */
   const ev: number[] = [];
@@ -94,8 +95,9 @@ export function fitScore(n: Notice, p: Profile, j: Judgment, similar: Similarity
     exactItem = best >= 1 && bestLen === 10;
     if (prodV > 0) ev.push(prodV);
     push('product', '품목', prodV, pm && prodV > 0
-      ? `주요 품목 '${pm.mine.name}'${waGwa(pm.mine.name)} ${best >= 1 ? '같은 품목' : best >= 0.85 ? '같은 품명' : '비슷한 분류'}${per.length > 1 ? ` (공고 품목 ${per.length}개 중 ${per.filter((x) => x >= 0.6).length}개)` : ''}${rarity(sp, df)}`
-      : '주요 품목과 다른 품목', 3);
+      ? (best >= 1 ? '주요 품목 일치' : best >= 0.85 ? '주요 품명 일치' : '유사 분류')
+      : '주요 품목 불일치', 3,
+      pm && prodV > 0 ? [pm.mine.name, per.length > 1 ? `${per.filter((x) => x >= 0.6).length}/${per.length}개 품목` : null, rarity(sp, df)] : []);
   }
 
   // 단어 — 회사 품목명·업종명 핵심어. 낱말마다 특이도로 가중 (흔한 'AI'·'소프트웨어'는 작게)
@@ -118,12 +120,12 @@ export function fitScore(n: Notice, p: Profile, j: Judgment, similar: Similarity
   if (kwV > 0.02) {
     ev.push(kwV);
     const top = hits.sort((a, b) => b.sp - a.sp).slice(0, 3);
-    push('keyword', '핵심어', kwV, `공고에 '${top.map((h) => h.w).join("', '")}' 포함${top.every((h) => h.sp < 0.4) ? ' · 흔한 낱말' : ''}`, 2);
+    push('keyword', '핵심어', kwV, top.every((h) => h.sp < 0.4) ? '흔한 핵심어 일치' : '핵심어 일치', 2, top.map((h) => h.w));
   }
 
   // 꼭 볼 단어 — 사용자가 직접 지정한 단어는 강한 근거
   const plus = keywordHit(n, p.keywords?.plus);
-  if (plus) { ev.push(0.9); push('plus', '꼭 볼 단어', 0.9, `'${plus}'이(가) 들어간 공고`, 3); }
+  if (plus) { ev.push(0.9); push('plus', '꼭 볼 단어', 0.9, '꼭 볼 단어', 3, [plus]); }
 
   // 면허 — 우리(켜 둔) 업종을 요구. 흔한 업종(소프트웨어사업자 등)일수록, 허용 업종이 많을수록 약함
   const ind = j.reasons.find((r) => r.rule === 'industry');
@@ -140,7 +142,9 @@ export function fitScore(n: Notice, p: Profile, j: Judgment, similar: Similarity
       const reg = j.reasons.find((r) => r.rule === 'region');
       if (n.regionLimit && reg?.result === 'pass') v += (1 - v) * (n.regionLimit.every((r) => r.trim().includes(' ')) ? 0.5 : 0.3);
       ev.push(v);
-      push('license', '면허', v, `${options <= 1 ? '우리 업종만 요구' : `우리 업종 포함 ${options}개 업종 허용`}${stats && sp < 0.4 ? ` · 흔한 업종(공고 ${df.toLocaleString()}건)` : ''}`, 2);
+      const common = !!stats && sp < 0.4;
+      push('license', '면허', v, options <= 1 ? (common ? '흔한 업종 제한' : '업종 제한 일치') : '허용 업종 포함', 2,
+        [options > 1 ? `${options}개 업종 허용` : null, common ? `공고 ${df.toLocaleString()}건` : null]);
     }
   }
 
@@ -151,8 +155,9 @@ export function fitScore(n: Notice, p: Profile, j: Judgment, similar: Similarity
   const H = hist.length ? clamp(similar?.score ?? 0) : 0;
   if (hist.length) {
     push('history', '참여 이력', H, similar?.best && H > 0.05
-      ? `${similar.best.won ? '낙찰했던' : '참여했던'} '${similar.best.title.slice(0, 18)}${similar.best.title.length > 18 ? '…' : ''}'와 비슷`
-      : '비슷한 참여 이력 없음', H > 0.05 ? 4 : 0.5);
+      ? (similar.best.won ? '낙찰 이력 유사' : '참여 이력 유사')
+      : '유사 이력 없음', H > 0.05 ? 4 : 0.5,
+      similar?.best && H > 0.05 ? [`${similar.best.title.slice(0, 18)}${similar.best.title.length > 18 ? '…' : ''}`] : []);
   }
 
   // 근거가 하나도 없는 회사(품목·이력 모두 없음)는 판단 정보 부족 → 중간 아래
@@ -169,11 +174,11 @@ export function fitScore(n: Notice, p: Profile, j: Judgment, similar: Similarity
     const [lo, hi] = range;
     const dist = n.estPrice < lo ? Math.log10(lo / n.estPrice) : n.estPrice > hi ? Math.log10(n.estPrice / hi) : 0;
     cond += dist === 0 ? 10 : Math.max(-10, 6 - dist * 20);
-    push('price', '금액대', dist === 0 ? 1 : clamp(1 - dist * 0.5), `${amountBand(hist) ? '평소 투찰' : '선호'} 금액대(${short(lo)}~${short(hi)}원) ${dist === 0 ? '안' : '밖'}`);
+    push('price', '금액대', dist === 0 ? 1 : clamp(1 - dist * 0.5), `${amountBand(hist) ? '투찰' : '선호'} 금액대 ${dist === 0 ? '일치' : '벗어남'}`, 1, [`${short(lo)}~${short(hi)}원`]);
   } else cond += 4;
 
   // 마감 여유 — 오늘·내일 마감은 준비가 빠듯
-  if (n.d >= 0 && n.d <= 1) { cond -= 10; push('deadline', '마감', 0.3, n.d === 0 ? '오늘 마감 · 준비 기간 짧음' : '내일 마감 · 준비 기간 짧음'); }
+  if (n.d >= 0 && n.d <= 1) { cond -= 10; push('deadline', '마감', 0.3, '준비 기간 부족', 1, [n.d === 0 ? '오늘 마감' : '내일 마감']); }
   else if (n.d === 2) cond -= 4;
   else if (n.d > 30) cond -= 2;
 
@@ -182,7 +187,7 @@ export function fitScore(n: Notice, p: Profile, j: Judgment, similar: Similarity
   if (n.regionLimit && reg?.result === 'pass') {
     const narrow = n.regionLimit.every((r) => r.trim().includes(' ')); // 시군구 단위 제한
     cond += narrow ? 8 : 4;
-    push('region', '지역', 1, narrow ? '우리 시군구 업체만 참여' : '우리 시도 업체만 참여');
+    push('region', '지역', 1, narrow ? '시군구 제한 · 우리 지역' : '시도 제한 · 우리 지역');
   }
 
   // 기업규모 — 소기업·소상공인(또는 중소기업)끼리만 겨루는 공고로 추정되고 우리가 해당하면 경쟁 범위가 좁음
@@ -195,18 +200,18 @@ export function fitScore(n: Notice, p: Profile, j: Judgment, similar: Similarity
   const typical = comp?.byType.get(n.type);
   if (c && typical) {
     const ratio = c.median / typical;
-    if (ratio <= 0.5) { cond += 6; push('competition', '경쟁', 1, `경쟁 적은 편 · 평균 ${c.median}곳`); }
-    else if (ratio <= 0.8) { cond += 3; push('competition', '경쟁', 0.8, `경쟁 조금 적은 편 · 평균 ${c.median}곳`); }
-    else if (ratio >= 2) { cond -= 4; push('competition', '경쟁', 0.3, `경쟁 많은 편 · 평균 ${c.median}곳`); }
+    if (ratio <= 0.5) { cond += 6; push('competition', '경쟁', 1, '경쟁 적음', 1, [`평균 ${c.median}곳`]); }
+    else if (ratio <= 0.8) { cond += 3; push('competition', '경쟁', 0.8, '경쟁 다소 적음', 1, [`평균 ${c.median}곳`]); }
+    else if (ratio >= 2) { cond -= 4; push('competition', '경쟁', 0.3, '경쟁 많음', 1, [`평균 ${c.median}곳`]); }
   }
 
   // 기관 — 선호하거나 참여해 본 기관
   const orgHit = p.preferredOrgs.some((o) => n.org.includes(o) || n.demandOrg?.includes(o))
     || hist.some((h) => h.org === n.org || (!!n.demandOrg && h.demand_org === n.demandOrg));
-  if (orgHit) { cond += 6; push('org', '기관', 1, '참여해 봤거나 선호하는 기관'); }
+  if (orgHit) { cond += 6; push('org', '기관', 1, p.preferredOrgs.some((o) => n.org.includes(o) || n.demandOrg?.includes(o)) ? '선호 기관' : '참여 기관'); }
 
   // 관심 유형 — 사용자가 직접 좁힌 경우에만 반영 (기본값 '전체'는 점수에 영향 없음)
-  if (p.types.length && p.types.length < 3 && !p.types.includes(n.type)) { cond -= 15; push('type', '사업유형', 0.2, `관심 유형 아님(${n.type})`); }
+  if (p.types.length && p.types.length < 3 && !p.types.includes(n.type)) { cond -= 15; push('type', '사업유형', 0.2, '관심 유형 외', 1, [n.type]); }
 
   // 최종 = 기본 20 + 관련도(≤55) + 이력(≤30) + 조건(대략 -25~+40)
   // 2026-11-23: 합이 100을 넘는 공고가 모두 99%로 몰림(맞춤 상위 10%) → 85점 위는 완만하게 눌러 85~99에 펼침

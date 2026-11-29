@@ -34,9 +34,10 @@ export default function HomePage() {
     // A11(2026-11-23): 제목의 '맞춤 공고 N건'과 겹쳐서 → 적합도 80% 이상
     { href: '/bids', label: '적합도 80% 이상', value: judged ? matched.filter((j) => (j.fit?.score ?? 0) >= 80).length : null, tone: 'text-brand' },
     freshMatched !== null
-      ? { href: '/bids?new=1', label: '지난번 이후 새로', value: judged ? freshMatched : null, tone: freshMatched ? 'text-brand' : 'text-ink' }
-      : { href: '/bids?sort=latest', label: '오늘 새로 나온', value: judged ? newMatched : null, tone: 'text-ink' },
-    { href: '/bids?tab=saved', label: '저장·마감 임박', value: judged ? soon.length : null, tone: soon.length ? 'text-bad' : 'text-ink' },
+      // 2026-11-29 PPT 피드백: '지난번 이후 새로' 같은 말투 지양 · 파란 배너 삭제(이 카드와 중복) · 숫자 색은 하나만 강조
+      ? { href: '/bids?new=1', label: '신규 공고', value: judged ? freshMatched : null, tone: 'text-ink' }
+      : { href: '/bids?sort=latest', label: '오늘 신규', value: judged ? newMatched : null, tone: 'text-ink' },
+    { href: '/bids?tab=saved', label: '마감 임박 · 저장', value: judged ? soon.length : null, tone: 'text-ink' },
   ];
 
   return (
@@ -59,14 +60,6 @@ export default function HomePage() {
         {/* 기한 2일 이하 '해야 할 일'만 한 줄 — 전체는 알림함(🔔) (기획 16장 A1) */}
         <UrgentStrip />
 
-        {/* 지난번 확인 이후 새 맞춤 공고 — 한 번 눌러 새 것만 보기 (2026-11-18) */}
-        {!!freshMatched && (
-          <Link href="/bids?new=1" className="mt-4 flex items-center gap-3 rounded-box bg-brand px-5 py-4 text-white transition hover:bg-brand/90">
-            <span className="min-w-0 flex-1 text-[15px]"><b className="font-bold">새 맞춤 공고 {freshMatched.toLocaleString()}건</b><span className="ml-1.5 text-white/80">지난번 확인 이후</span></span>
-            <span className="flex shrink-0 items-center text-[14px] font-semibold">이어서 보기<ChevronRight className="h-4 w-4" /></span>
-          </Link>
-        )}
-
         <section aria-label="요약" className="mt-5 grid grid-cols-3 gap-2 lg:gap-3">
           {stats.map((s) => (
             <Link key={s.label} href={s.href} className="rounded-box bg-white px-4 py-4 transition hover:bg-white/70 lg:px-6 lg:py-5">
@@ -79,12 +72,12 @@ export default function HomePage() {
         {/* 오늘 가장 잘 맞는 공고 3건 — 전체 목록은 공고 탭에서 */}
         {matched.length > 0 && (
           <section className="mt-8">
-            <h2 className="mb-3 text-[18px] font-bold">오늘 가장 잘 맞는 공고</h2>
+            <h2 className="mb-3 text-[18px] font-bold">적합도 상위 공고</h2>
             <RowList>
               {[...matched].sort((x, y) => (y.fit?.score ?? -1) - (x.fit?.score ?? -1) || y.relevance - x.relevance).slice(0, 3)
                 .map((j) => <NoticeRow key={j.notice.id} item={j} lead="score" />)}
               <Link href="/bids" className="flex items-center justify-center gap-1 py-3.5 text-[15px] font-semibold text-brand hover:bg-fill/70">
-                맞춤 공고 {matched.length.toLocaleString()}건 모두 보기<ChevronRight className="h-4 w-4" />
+                맞춤 공고 {matched.length.toLocaleString()}건 전체<ChevronRight className="h-4 w-4" />
               </Link>
             </RowList>
           </section>
@@ -99,7 +92,7 @@ export default function HomePage() {
 
         {soon.length > 0 && (
           <section className="mt-8">
-            <h2 className="mb-3 text-[18px] font-bold">곧 마감되는 저장 공고</h2>
+            <h2 className="mb-3 text-[18px] font-bold">마감 임박 · 저장 공고</h2>
             <RowList>{soon.slice(0, 3).map((j) => <NoticeRow key={j.notice.id} item={j} lead="none" />)}</RowList>
           </section>
         )}

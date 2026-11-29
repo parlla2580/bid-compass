@@ -55,6 +55,11 @@ export default function AnalysisPage() {
     if (q.get('tab') === 'sales') window.location.replace(`/orgs?tab=sales${q.get('org') ? `&org=${encodeURIComponent(q.get('org')!)}` : ''}`);
     else if (q.get('tab') === 'market') setTab('market');
   }, []);
+  // 2026-11-29 PPT 피드백 7: 탭을 주소에 남김 — 시장 분석에서 공고를 열었다가 뒤로 오면 시장 분석으로 (예전엔 입찰 성과로 돌아감)
+  const pickTab = (t: 'me' | 'market') => {
+    setTab(t);
+    try { window.history.replaceState(window.history.state, '', t === 'market' ? '/analysis?tab=market' : '/analysis'); } catch { /* 무시 */ }
+  };
   // 기관별 지금 열린 공고 수 (어디서 잘하나 → 공고로 바로 이어짐)
   const openOf = useMemo(() => {
     const m = new Map<string, { all: number; matched: number }>();
@@ -147,7 +152,7 @@ export default function AnalysisPage() {
 
             {fromHistory.length > 0 && (
               <Link href="/bids?hist=1" className="flex items-center gap-3 rounded-box bg-white px-5 py-4 text-[15px] hover:bg-white/70">
-                <span className="flex-1 text-sub">이력과 비슷한 공고 <b className="font-semibold tabular-nums text-brand">{fromHistory.length.toLocaleString()}</b> <span className="text-mute">· 추천 <span className="tabular-nums">{matched.length.toLocaleString()}</span></span></span>
+                <span className="flex-1 text-sub">실적 기반 공고 <b className="font-semibold tabular-nums text-brand">{fromHistory.length.toLocaleString()}</b> <span className="text-mute">· 추천 <span className="tabular-nums">{matched.length.toLocaleString()}</span></span></span>
                 <ChevronRight className="h-5 w-5 text-mute" />
               </Link>
             )}
@@ -207,7 +212,7 @@ export default function AnalysisPage() {
           <div className="flex items-center gap-2">
             <div className="flex flex-1 rounded-btn bg-line/60 p-1 lg:flex-none" role="tablist">
               {([['me', '입찰 성과'], ['market', '시장 분석']] as const).map(([t, label]) => (
-                <button key={t} type="button" role="tab" aria-selected={tab === t} onClick={() => setTab(t)}
+                <button key={t} type="button" role="tab" aria-selected={tab === t} onClick={() => pickTab(t)}
                   className={`flex-1 whitespace-nowrap rounded-[10px] px-2 py-2 text-[15px] font-semibold transition sm:px-3 lg:px-5 ${tab === t ? 'bg-white text-ink shadow-sm' : 'text-mute'}`}>{label}</button>
               ))}
             </div>

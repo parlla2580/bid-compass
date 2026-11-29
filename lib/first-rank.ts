@@ -68,9 +68,9 @@ export const QUAL_CHECKLIST = [
   { key: 'notice', label: '나라장터에서 적격심사 대상 통보 확인', hint: '기한은 통보일부터 세요' },
   { key: 'form', label: '적격심사신청서·자기평가표', hint: '공고 첨부 서식 사용' },
   { key: 'record', label: '납품·수행 실적 증명서', hint: '발주기관·조달청 발급' },
-  { key: 'credit', label: '신용평가등급확인서', hint: '등급일자가 공고일 이전이어야 해요' },
+  { key: 'credit', label: '신용평가등급확인서', hint: '유효기간·평가일 기준은 공고문 확인' },
   { key: 'tech', label: '기술능력·신인도(가점) 증빙', hint: '해당하는 것만' },
-  { key: 'fix', label: '보완 요청 오면 기한 안에 다시 제출', hint: '보완은 1번뿐, 보통 3~7일' },
+  { key: 'fix', label: '보완 요청 오면 기한 안에 다시 제출', hint: '기한은 보완 요청서 기준' },
 ] as const;
 
 export const QUOTE_CHECKLIST = [

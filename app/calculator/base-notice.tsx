@@ -77,7 +77,7 @@ function Pending({ notice, range, rate }: { notice: Notice; range: number; rate:
         <Bell className="mt-0.5 h-5 w-5 shrink-0 text-brand" />
         <div className="min-w-0 flex-1">
           <p className="flex items-center gap-1"><b className="font-semibold text-ink"><Term k="기초금액" /> 공개 전</b>
-            <Tip title="기초금액 공개 전">기초금액은 보통 마감 며칠 전에 공개돼요. 공고를 저장해 두면 공개될 때 알려 드려요.</Tip></p>
+            <Tip title="기초금액 공개 전">기초금액은 대개 마감 며칠 전에 공개돼요. 공고를 저장해 두면 공개될 때 알려 드려요.</Tip></p>
           <p className="mt-1">공개 시 알림함으로 알림</p>
           {on ? (
             <p className="mt-2 inline-flex items-center gap-1 font-semibold text-ok"><BellRing className="h-4 w-4" />저장됨 · 공개 시 알림</p>
@@ -140,7 +140,7 @@ function Single({ notice, budget, onEstimate }: { notice: Notice; budget: number
       <Info className="mt-0.5 h-5 w-5 shrink-0 text-mute" />
       <div className="min-w-0 flex-1">
         <p className="flex items-center gap-1"><b className="font-semibold text-ink"><Term k="단일예가">단일예가</Term> · 기초금액·사정률 없음</b>
-          <Tip title="단일예가">예정가격을 추첨하지 않고 하나로 정하는 공고예요. 예정가격은 보통 개찰 때 공개돼요.</Tip></p>
+          <Tip title="단일예가">예정가격을 추첨하지 않고 하나로 정하는 공고예요. 예정가격은 대개 개찰 때 공개돼요.</Tip></p>
         {rate ? (
           <>
             <p className="mt-1"><Term k="낙찰하한율" /> {rate}% · 예산 기준 하한선 약 <b className="tabular-nums text-ink">{ref ? fmtWon(Math.ceil(ref * rate / 100)) : '—'}</b> <span className="text-mute">(추정)</span></p>

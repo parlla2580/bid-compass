@@ -20,6 +20,8 @@ import { fitScore, type Fit } from '@/lib/fit';
 import { productMatch } from '@/lib/match';
 import { useSeen } from '@/lib/seen';
 import { ItemPrices } from '@/components/item-prices';
+import { PriceFlow } from '@/components/price-flow';
+import { TERMS } from '@/lib/terms';
 import { QualifyCard } from '@/components/qualify-card';
 import { noticeAward, awardTone } from '@/lib/award';
 import { useStore } from '@/lib/store';
@@ -183,7 +185,7 @@ function SignupGate({ onSignup }: { onSignup: () => void }) {
   return (
     <section className="rounded-box bg-white px-6 py-7 text-center">
       <span className="mx-auto flex h-11 w-11 items-center justify-center rounded-full bg-brand-soft text-brand"><Lock className="h-5 w-5" /></span>
-      <h2 className="mt-3 text-[18px] font-bold">지난번엔 누가 얼마에 계약했을까요?</h2>
+      <h2 className="mt-3 text-[18px] font-bold">이 기관 이전 계약 · 낙찰률</h2>
       <p className="mt-1.5 text-[15px] leading-relaxed text-sub">가입하면 이 기관의 지난 계약·경쟁·낙찰률을 보고<br />공고를 저장해 마감 알림을 받을 수 있어요</p>
       <button type="button" onClick={onSignup} className={`${CTA_PRIMARY} mx-auto mt-5 max-w-[360px]`}>1분 만에 가입하기</button>
       <Link href="/login" className="mt-3 inline-block text-[14px] text-mute">이미 가입했어요 · 로그인</Link>
@@ -192,6 +194,13 @@ function SignupGate({ onSignup }: { onSignup: () => void }) {
 }
 
 /* ---------- 상단 요약: 제목 + 큰 숫자 ---------- */
+// 2026-11-29 PPT 피드백 4·6: 금액 카드마다 ⓘ — 용어 한 줄 + 금액 흐름(기초금액 → 예정가격 → 투찰금액 → 낙찰금액)
+const HERO_TIPS: Record<string, React.ReactNode> = {
+  '추정가격': <Tip title="추정가격">{TERMS['추정가격']}<PriceFlow /></Tip>,
+  '기초금액': <Tip title="기초금액">{TERMS['기초금액']}<PriceFlow now="기초금액" /></Tip>,
+  '낙찰하한율': <Tip title="낙찰하한율">{TERMS['낙찰하한선']}<PriceFlow now="낙찰금액" /></Tip>,
+};
+
 function Hero({ n }: { n: Notice }) {
   const award = noticeAward(n);
   const stats = [
@@ -203,7 +212,7 @@ function Hero({ n }: { n: Notice }) {
   ];
   return (
     <section className="pt-1">
-      <p className="text-[14px] text-mute">{n.type} · <Link href={`/orgs?name=${encodeURIComponent(orgOf(n))}`} className="underline decoration-line underline-offset-2 hover:text-ink">{n.demandOrg && n.demandOrg !== n.org ? n.demandOrg : n.org}</Link>{n.isNew && <span className="ml-1.5 font-semibold text-brand">새 공고</span>}</p>
+      <p className="text-[14px] text-mute">{n.type} · <Link href={`/orgs?name=${encodeURIComponent(orgOf(n))}`} className="underline decoration-line underline-offset-2 hover:text-ink">{n.demandOrg && n.demandOrg !== n.org ? n.demandOrg : n.org}</Link>{n.isNew && <span className="ml-1.5 font-semibold text-brand">신규</span>}</p>
       <h1 className="mt-1.5 text-[22px] font-bold leading-[1.4] tracking-[-0.01em] lg:text-[28px]">{n.title}</h1>
       {award && (
         <p className="mt-2 flex items-start gap-2 text-[14px] text-sub">
@@ -215,7 +224,7 @@ function Hero({ n }: { n: Notice }) {
       <div className="mt-5 grid grid-cols-2 gap-2 lg:mt-6 lg:grid-cols-4 lg:gap-3">
         {stats.map((s) => (
           <div key={s.k} className={`rounded-box bg-white px-4 py-4 lg:px-5 ${s.desk ? 'hidden lg:block' : ''}`}>
-            <p className="text-[13px] text-mute">{s.k}</p>
+            <p className="flex items-center gap-1 text-[13px] text-mute">{s.k}{HERO_TIPS[s.k]}</p>
             <p className={`mt-1 text-[22px] font-bold tracking-tight lg:text-[26px] ${s.tone}`}>{s.v}</p>
             <p className="mt-0.5 hidden truncate text-[13px] text-mute lg:block">{s.sub}</p>
           </div>
@@ -270,7 +279,7 @@ function FitBlock({ fit }: { fit: Fit }) {
   return (
     <div className="mt-5 rounded-2xl bg-fill p-4">
       <div className="flex items-center justify-between">
-        <p className="flex items-center gap-1 text-[14px] text-sub">적합도<Tip title="적합도">우리 업종·품목·지역·지난 입찰과 얼마나 맞는지예요. 참여 자격이나 낙찰 가능성과는 달라요.</Tip></p>
+        <p className="flex items-center gap-1 text-[14px] text-sub">적합도<Tip title="적합도">우리 업종·품목·지역·지난 입찰과 얼마나 맞는지예요. 참여 자격이나 낙찰 가능성과는 달라요.<span className="mt-1.5 block">✓ 점수를 올린 근거 · ! 점수를 낮춘 근거</span></Tip></p>
         <p className="text-[24px] font-bold text-brand">{fit.score}<span className="text-[15px]">%</span></p>
       </div>
       <div className="mt-2 h-2 rounded-full bg-white"><div className="h-2 rounded-full bg-brand" style={{ width: `${fit.score}%` }} /></div>
@@ -280,7 +289,10 @@ function FitBlock({ fit }: { fit: Fit }) {
           return (
             <li key={f.key} className="flex gap-2">
               <span className={`w-4 shrink-0 text-center font-bold ${neg ? 'text-warn' : 'text-ok'}`}>{neg ? '!' : '✓'}</span>
-              <span className="text-sub">{f.text}</span>
+              <span className="flex min-w-0 flex-wrap items-center gap-x-1.5 gap-y-1">
+                <span className="text-ink">{f.text}</span>
+                {f.tags?.map((t) => <span key={t} className="max-w-full truncate rounded bg-white px-1.5 py-px text-[12px] text-sub">{t}</span>)}
+              </span>
             </li>
           );
         })}

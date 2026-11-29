@@ -60,7 +60,10 @@ export function BidTracker({ openingId, bidNo, openedAt, rank, won, decided }: {
           {!submitted ? (
             <>
               <div className="flex items-center justify-between text-[13px]">
-                <span className="font-semibold text-sub">{kind === 'qual' ? '적격심사 서류' : '확인할 일'}</span>
+                <span className="flex items-center gap-1.5 font-semibold text-sub">{kind === 'qual' ? '적격심사 서류' : '확인할 일'}
+                  {/* 2026-11-29: 공고별 목록이 아니라 공통 목록 — 공고마다 세부기준(조달청·지자체 등)이 달라 확정하지 않음 */}
+                  {kind === 'qual' && <span className="rounded bg-fill px-1.5 py-px text-[11px] font-normal text-mute">공통 목록 · 공고문 확인</span>}
+                </span>
                 <span className="tabular-nums text-mute">{list.filter((c) => s.checks.includes(c.key)).length}/{list.length}</span>
               </div>
               <ul className="mt-2 divide-y divide-line rounded-2xl bg-fill/60">

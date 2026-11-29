@@ -9,6 +9,8 @@ import { fmtDateTime, fmtShort, fmtWon, fmtRate } from '@/lib/format';
 import { fetchOpeningDetail, type OpeningBidder, type OpeningDetail } from '@/lib/analysis';
 import { useStore } from '@/lib/store';
 import { Tip } from '@/components/tip';
+import { PriceFlow } from '@/components/price-flow';
+import { TERMS } from '@/lib/terms';
 import { LoadingBox } from '@/components/loading';
 
 /*
@@ -62,8 +64,11 @@ export default function OpeningView({ id }: { id: number }) {
       {/* 핵심 숫자 */}
       <section className="grid grid-cols-2 gap-2 lg:grid-cols-4 lg:gap-3">
         <Stat k="낙찰자" v={o.winner_is_me ? '우리 회사' : o.winner ?? '결정 전'} sub={pending ? `1순위 ${bidders.find((b) => b.rank === 1)?.name ?? '-'}` : undefined} small />
-        <Stat k="낙찰금액" v={o.winner_amount ? `${fmtShort(o.winner_amount)}원` : '–'} sub={o.winner_rate ? `낙찰률 ${fmtRate(o.winner_rate)}` : undefined} />
-        <Stat k="사정률" v={o.sajeong ? `${o.sajeong}%` : '–'} sub={o.planned_price ? `예정가격 ${fmtShort(o.planned_price)}원` : undefined} />
+        {/* 2026-11-29 PPT 피드백 6: 낙찰금액은 브랜드색 테두리로 강조 + ⓘ 금액 흐름 (빨강은 나쁜 신호 전용) */}
+        <Stat k="낙찰금액" hl tip={<Tip title="낙찰금액">{TERMS['낙찰금액']}<PriceFlow now="낙찰금액" /></Tip>}
+          v={o.winner_amount ? `${fmtShort(o.winner_amount)}원` : '–'} sub={o.winner_rate ? `낙찰률 ${fmtRate(o.winner_rate)}` : undefined} />
+        <Stat k="사정률" tip={<Tip title="사정률">{TERMS['사정률']}<PriceFlow now="예정가격" /></Tip>}
+          v={o.sajeong ? `${o.sajeong}%` : '–'} sub={o.planned_price ? `예정가격 ${fmtShort(o.planned_price)}원` : undefined} />
         <Stat k="참가업체" v={o.participants ? `${o.participants.toLocaleString()}곳` : '–'} sub={o.base_amount ? `기초금액 ${fmtShort(o.base_amount)}원` : undefined} />
       </section>
 
@@ -82,11 +87,11 @@ export default function OpeningView({ id }: { id: number }) {
   );
 }
 
-function Stat({ k, v, sub, small }: { k: string; v: string; sub?: string; small?: boolean }) {
+function Stat({ k, v, sub, small, hl, tip }: { k: string; v: string; sub?: string; small?: boolean; hl?: boolean; tip?: React.ReactNode }) {
   return (
-    <div className="rounded-box bg-white px-4 py-4 lg:px-5">
-      <p className="text-[13px] text-mute">{k}</p>
-      <p className={`mt-1 truncate font-bold ${small ? 'text-[17px]' : 'text-[22px]'}`} title={v}>{v}</p>
+    <div className={`rounded-box bg-white px-4 py-4 lg:px-5 ${hl ? 'ring-2 ring-brand' : ''}`}>
+      <p className={`flex items-center gap-1 text-[13px] ${hl ? 'font-semibold text-brand' : 'text-mute'}`}>{k}{tip}</p>
+      <p className={`mt-1 truncate font-bold ${small ? 'text-[17px]' : 'text-[22px]'} ${hl ? 'text-brand' : ''}`} title={v}>{v}</p>
       {sub && <p className="mt-0.5 truncate text-[12px] text-mute">{sub}</p>}
     </div>
   );

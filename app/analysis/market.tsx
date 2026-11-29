@@ -254,6 +254,7 @@ function Bars({ rows }: { rows: { label: string; value: number; sub?: string; ta
   );
 }
 
+const RIVAL_OPEN = 'bc.rivalOpen';
 /** 자주 만나는 회사와의 전적 — 순위 비교 막대(우리 앞섬 | 그쪽 앞섬), 누르면 이 시장에서 그 회사가 낙찰한 공고 (025·030) */
 function Rivals({ comps, market, h2h }: { comps: MarketCompetitor[]; market: string | null; h2h?: H2H[] | null }) {
   const hmap = new Map((h2h ?? []).map((h) => [h.bizno, h]));
@@ -263,11 +264,22 @@ function Rivals({ comps, market, h2h }: { comps: MarketCompetitor[]; market: str
   const toggle = (c: MarketCompetitor) => {
     const next = open === c.bizno ? null : c.bizno;
     setOpen(next);
+    try { if (next === null) sessionStorage.removeItem(RIVAL_OPEN); else sessionStorage.setItem(RIVAL_OPEN, `${next}:${market ?? ''}`); } catch { /* 무시 */ }
     const k = key(c.bizno);
     if (next === null || !c.wins || (k in wins && wins[k] !== null)) return; // 실패(null)면 다시 누를 때 다시 받음
     setWins((w) => ({ ...w, [k]: undefined }));
     fetchRivalWins(c.bizno, 3, market).then((r) => setWins((w) => ({ ...w, [k]: r }))).catch(() => setWins((w) => ({ ...w, [k]: null })));
   };
+  // 2026-11-29 PPT 피드백 7: 회사 → 공고 → 뒤로 오면 펼친 회사 그대로 + 그 자리로 스크롤
+  useEffect(() => {
+    let saved: string | null = null;
+    try { saved = sessionStorage.getItem(RIVAL_OPEN); } catch { /* 무시 */ }
+    const [b, mk] = (saved ?? '').split(':');
+    const c = comps.find((x) => String(x.bizno) === b);
+    if (!c || (mk || null) !== (market ?? null) || open === c.bizno) return;
+    toggle(c);
+    requestAnimationFrame(() => document.getElementById(`rival-${c.bizno}`)?.scrollIntoView({ block: 'center' }));
+  }, [comps, market]); // eslint-disable-line react-hooks/exhaustive-deps
   return (
     <ul className="space-y-1">
       {comps.map((c, i) => {
@@ -276,7 +288,7 @@ function Rivals({ comps, market, h2h }: { comps: MarketCompetitor[]; market: str
         const h = hmap.get(c.bizno);
         const cmp = h ? h.i_ahead + h.they_ahead : 0;
         return (
-          <li key={`${c.bizno}-${i}`}>
+          <li key={`${c.bizno}-${i}`} id={`rival-${c.bizno}`}>
             <button type="button" onClick={() => toggle(c)} aria-expanded={on} className="-mx-2 block w-[calc(100%+1rem)] rounded-xl px-2 py-2 text-left hover:bg-fill">
               <div className="flex items-baseline justify-between gap-3 text-[14px]">
                 <span className="flex min-w-0 items-center gap-1 font-medium"><span className="truncate">{c.name}</span><ChevronDown className={`h-3.5 w-3.5 shrink-0 text-mute transition ${on ? 'rotate-180' : ''}`} /></span>
