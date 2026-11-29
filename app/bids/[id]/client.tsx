@@ -1,5 +1,6 @@
 'use client';
 
+import { ExtLink } from '@/components/ext-link';
 import Link from 'next/link';
 import { useEffect, useState } from 'react';
 import { ArrowUpRight, Bookmark, Check, ChevronDown, ChevronRight, CircleAlert, CircleHelp, Lock, X } from 'lucide-react';
@@ -94,7 +95,7 @@ function Detail({ n }: { n: Notice }) {
   const primary = order.cancelled
     ? <span className={`${CTA_PRIMARY} pointer-events-none !bg-fill !text-mute`}>취소된 공고</span>
     : bst === 'noDraw' || bst === 'catalog'
-    ? (n.url ? <a href={n.url} target="_blank" rel="noopener noreferrer" className={CTA_PRIMARY}>{bst === 'catalog' ? '공고문에서 계약 조건 보기' : '공고문에서 가격 평가 보기'}</a> : null)
+    ? (n.url ? <ExtLink href={n.url} name="g2b" className={CTA_PRIMARY}>{bst === 'catalog' ? '공고문에서 계약 조건 보기' : '공고문에서 가격 평가 보기'}</ExtLink> : null)
     : <Link href={calc} className={CTA_PRIMARY}>{calcLabel}</Link>;
 
   return (
@@ -511,18 +512,10 @@ function Info({ n }: { n: Notice }) {
 function OriginalLink({ n }: { n: Notice }) {
   if (!n.url) return <p className="text-center text-[14px] text-mute">원문 링크 없음</p>;
   return (
-    <a href={n.url} target="_blank" rel="noopener noreferrer"
-      onClick={(e) => {
-        // 데스크탑은 팝업 창으로 (나라장터는 화면 안 삽입을 막아 팝업이 최선). 모바일·팝업 차단 시에는 새 탭
-        if (!window.matchMedia('(min-width: 1024px)').matches) return;
-        const w = Math.min(1280, window.screen.availWidth - 80), h = Math.min(960, window.screen.availHeight - 80);
-        const left = Math.round((window.screen.availWidth - w) / 2), top = Math.round((window.screen.availHeight - h) / 2);
-        const pop = window.open(n.url!, 'g2b-notice', `popup=yes,width=${w},height=${h},left=${left},top=${top},resizable=yes,scrollbars=yes`);
-        if (pop) { e.preventDefault(); pop.focus(); }
-      }}
+    <ExtLink href={n.url} name="g2b"
       className="flex h-12 w-full items-center justify-center gap-1 rounded-cta bg-fill text-[15px] font-semibold text-sub hover:bg-line">
       나라장터 원문 보기<ArrowUpRight className="h-4 w-4" />
-    </a>
+    </ExtLink>
   );
 }
 

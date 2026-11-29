@@ -1,5 +1,6 @@
 'use client';
 
+import { ExtLink } from '@/components/ext-link';
 import Link from 'next/link';
 import { useEffect, useMemo, useState } from 'react';
 import { CheckCircle2, ChevronDown, ChevronRight, Circle, ExternalLink } from 'lucide-react';
@@ -45,7 +46,7 @@ function PlanRow({ p, score }: { p: OrderPlan; score: number | null }) {
   return (
     <li>
       {p.notice ? <Link href={`/bids/${p.notice.id}`} className="flex items-start gap-2 py-2.5 hover:opacity-80">{body}</Link>
-        : p.url ? <a href={p.url} target="_blank" rel="noopener noreferrer" className="flex items-start gap-2 py-2.5 hover:opacity-80">{body}</a>
+        : p.url ? <ExtLink href={p.url} name="g2b" className="flex items-start gap-2 py-2.5 hover:opacity-80">{body}</ExtLink>
           : <div className="flex items-start gap-2 py-2.5">{body}</div>}
     </li>
   );
@@ -290,7 +291,7 @@ export function PlanView() {
       )}
 
       <p className="flex items-center gap-1 px-1 text-[12px] text-mute">
-        나라장터 발주계획 · 물품분류 기준<a href="https://www.g2b.go.kr" target="_blank" rel="noopener noreferrer" className="inline-flex items-center text-mute"><ExternalLink className="h-3 w-3" /></a>
+        나라장터 발주계획 · 물품분류 기준<ExtLink href="https://www.g2b.go.kr" name="g2b" className="inline-flex items-center text-mute"><ExternalLink className="h-3 w-3" /></ExtLink>
       </p>
     </section>
   );

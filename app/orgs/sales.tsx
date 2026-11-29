@@ -1,5 +1,6 @@
 'use client';
 
+import { ExtLink } from '@/components/ext-link';
 import Link from 'next/link';
 import { useEffect, useMemo, useState } from 'react';
 import { Bookmark, ChevronDown, ChevronRight, ExternalLink, SlidersHorizontal } from 'lucide-react';
@@ -406,7 +407,7 @@ function Contracts({ o }: { o: SalesOrg }) {
           ))}
           <div className="mt-1.5 flex flex-wrap items-center gap-2 text-[12px]">
             {c.basis && <span className="rounded bg-white px-1.5 py-0.5 text-sub">{short(c.basis, 28)}</span>}
-            {c.url && <a href={c.url} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-0.5 font-semibold text-sub underline">나라장터<ExternalLink className="h-3 w-3" /></a>}
+            {c.url && <ExtLink href={c.url} name="g2b" className="inline-flex items-center gap-0.5 font-semibold text-sub underline">나라장터<ExternalLink className="h-3 w-3" /></ExtLink>}
           </div>
         </li>
       ))}

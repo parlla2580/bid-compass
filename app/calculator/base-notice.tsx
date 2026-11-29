@@ -1,5 +1,6 @@
 'use client';
 
+import { ExtLink } from '@/components/ext-link';
 import Link from 'next/link';
 import { Bell, BellRing, Calculator, FileSearch, Info } from 'lucide-react';
 import { Term } from '@/components/term';
@@ -107,7 +108,7 @@ function Pending({ notice, range, rate }: { notice: Notice; range: number; rate:
 }
 
 const DocLink = ({ url }: { url: string | null }) => url
-  ? <a href={url} target="_blank" rel="noopener noreferrer" className="mt-2 inline-flex items-center gap-1 font-semibold text-brand"><FileSearch className="h-4 w-4" />공고문 보기</a>
+  ? <ExtLink href={url} name="g2b" className="mt-2 inline-flex items-center gap-1 font-semibold text-brand"><FileSearch className="h-4 w-4" />공고문 보기</ExtLink>
   : null;
 
 /** 예정가격을 가늠할 참고 금액 — 배정예산(공고 원본), 없으면 추정가격 + 부가세 */

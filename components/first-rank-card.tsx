@@ -1,5 +1,6 @@
 'use client';
 
+import { ExtLink } from '@/components/ext-link';
 import { useEffect, useState } from 'react';
 import { Check, CheckCircle2, Circle, ExternalLink } from 'lucide-react';
 import { QUAL_CHECKLIST, QUAL_DAYS, QUOTE_CHECKLIST, fetchNoticeMeta, kindOf } from '@/lib/first-rank';
@@ -101,9 +102,9 @@ export function BidTracker({ openingId, bidNo, openedAt, rank, won, decided }: {
       )}
 
       {meta?.url && !decided && (
-        <a href={meta.url} target="_blank" rel="noopener noreferrer" className="mt-3 inline-flex h-10 items-center gap-1 whitespace-nowrap rounded-btn bg-ink px-4 text-[14px] font-semibold text-white">
+        <ExtLink href={meta.url} name="g2b" className="mt-3 inline-flex h-10 items-center gap-1 whitespace-nowrap rounded-btn bg-ink px-4 text-[14px] font-semibold text-white">
           나라장터에서 확인<ExternalLink className="h-4 w-4" />
-        </a>
+        </ExtLink>
       )}
     </section>
   );
