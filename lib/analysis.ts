@@ -246,6 +246,25 @@ export async function fetchMissed(market: string | null = null, days = 90): Prom
   return { missed_orgs: [], recent: [], open_list: [], open_now: 0, joined: 0, missed: 0, total: 0, days, missed_avg_participants: null, joined_avg_participants: null, ...r.data } as Missed;
 }
 
+/* ---------- 경쟁사 동향 (065) — 주요 경쟁사 10곳의 최근 개찰 투찰·낙찰 ---------- */
+export interface RivalItem {
+  opening_id: number; title: string; org: string | null; type: string; opened_at: string; participants: number | null;
+  bizno: number; name: string | null; rank: number | null; rate: number | null; below: boolean | null;
+  won: boolean | null; decided: boolean; my_rank: number | null; met: boolean;
+}
+export interface RivalActivity {
+  verified: boolean; ready?: boolean; days?: number; at?: string;
+  bids?: number; wins?: number; met?: number;
+  rivals?: { bizno: number; name: string; bids: number; wins: number; met: number }[];
+  items?: RivalItem[];
+}
+/** 실행 전(065)·회사 확인 전이면 null */
+export async function fetchRivalActivity(days = 7): Promise<RivalActivity | null> {
+  const r = await getSupabase().rpc('rival_activity', { p_days: days });
+  if (r.error || !r.data?.verified || !r.data?.ready) return null;
+  return r.data as RivalActivity;
+}
+
 /* ---------- 익명 업계 비교 (033) ---------- */
 export interface Peers {
   verified: boolean; months: number; n: number; enough: boolean;

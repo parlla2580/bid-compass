@@ -1,5 +1,6 @@
 'use client';
 
+import { RivalFeed } from '@/components/rival-feed';
 import Link from 'next/link';
 import { useEffect, useMemo, useState } from 'react';
 import { ChevronDown, ChevronRight, Lightbulb } from 'lucide-react';
@@ -85,6 +86,9 @@ export function MarketSection() {
       </div>
 
       <WinPatternCard wp={wp} />
+
+      {/* 경쟁사 동향 (2026-11-29, 065) — 시장 고르기와 상관없이 주요 경쟁사 10곳 */}
+      <RivalFeed />
 
       <div className="px-1 pt-2">
         <h3 className="text-[17px] font-bold">{segName ? `'${segName}' 시장` : '우리 시장'}</h3>
