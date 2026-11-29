@@ -128,7 +128,8 @@ export async function fetchSalesContracts(codes: Map<string, string>): Promise<S
   const PER_CODE = Math.max(150, Math.floor(LIMIT / Math.max(list.length, 1)));
   const lines = await Promise.all(list.map(async (code) => {
     const { data, error } = await sb.from('contract_lines').select('contract_id,code,item_name,name,unit_price,qty')
-      .eq('code', code).lte('contract_date', futureLimit()).order('contract_date', { ascending: false, nullsFirst: false }).limit(PER_CODE);
+      .eq('code', code).lte('contract_date', futureLimit()).order('contract_date', { ascending: false }).limit(PER_CODE);
+    // ↑ nullsFirst:false(= NULLS LAST)를 붙이면 색인(contract_date desc = NULLS FIRST)을 못 써 전체 정렬 — 날짜 조건이 빈 날짜를 이미 걸러 주므로 뺌 (2026-11-29)
     if (error) throw new Error(error.message);
     return data ?? [];
   }));
