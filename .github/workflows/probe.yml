@@ -1,0 +1,27 @@
+name: API 시험 호출
+
+# 새 API(발주계획현황 등)의 작업 이름·응답 항목 확인용 — 수동 실행만. 인증키 값은 출력하지 않음
+on:
+  workflow_dispatch:
+    inputs:
+      script:
+        description: '실행할 scripts/ 파일'
+        required: true
+        default: 'probe-orderplan.mjs'
+
+permissions:
+  contents: read
+
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: 시험 호출
+        env:
+          NARA_API_KEY: ${{ secrets.NARA_API_KEY }}
+        run: node "scripts/${{ github.event.inputs.script }}"
