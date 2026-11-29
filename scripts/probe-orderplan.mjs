@@ -8,12 +8,20 @@ const HIDE = /tel|email|ofcl|nm$|faxno/i;
 const now = new Date(); const ym = (d) => `${d.getFullYear()}${String(d.getMonth() + 1).padStart(2, '0')}`;
 const dt = (d) => `${ym(d)}${String(d.getDate()).padStart(2, '0')}`;
 const from = new Date(now.getTime() - 7 * 86400e3);
-for (const op of OPS) {
-  for (const extra of [
-    { inqryDiv: '1', inqryBgnDt: `${dt(from)}0000`, inqryEndDt: `${dt(now)}2359` },
-    { inqryDiv: '2', orderBgnYm: ym(now), orderEndYm: ym(new Date(now.getFullYear(), now.getMonth() + 2, 1)) },
-    { orderBgnYm: ym(now), orderEndYm: ym(new Date(now.getFullYear(), now.getMonth() + 2, 1)), inqryBgnDt: `${dt(from)}0000`, inqryEndDt: `${dt(now)}2359` },
-  ]) {
+const d1 = new Date(now.getTime() - 1 * 86400e3);
+const nm = ym(new Date(now.getFullYear(), now.getMonth() + 1, 1));
+const VARIANTS = [
+  // 1~3 (목록): 조회구분 + 발주년월 + 게시일시 모두
+  { inqryDiv: '1', orderBgnYm: ym(now), orderEndYm: ym(now), inqryBgnDt: `${dt(d1)}0000`, inqryEndDt: `${dt(now)}2359` },
+  { inqryDiv: '2', orderBgnYm: ym(now), orderEndYm: ym(now), inqryBgnDt: `${dt(d1)}0000`, inqryEndDt: `${dt(now)}2359` },
+  { inqryDiv: '1', orderBgnYm: nm, orderEndYm: nm },
+  { inqryDiv: '2', orderBgnYm: nm, orderEndYm: nm },
+  // 5~7 (나라장터 검색): 범위 좁게
+  { orderBgnYm: ym(now), orderEndYm: ym(now), inqryBgnDt: `${dt(d1)}0000`, inqryEndDt: `${dt(now)}2359` },
+  { orderBgnYm: nm, orderEndYm: nm, inqryBgnDt: `${dt(now)}0000`, inqryEndDt: `${dt(now)}2359` },
+];
+for (const op of OPS.filter((o) => /Thng/.test(o))) {
+  for (const extra of VARIANTS) {
     if (op.endsWith('PPSSrch') !== !('inqryDiv' in extra)) continue;
     const qs = new URLSearchParams({ serviceKey: KEY, pageNo: '1', numOfRows: '3', type: 'json', ...extra });
     try {
