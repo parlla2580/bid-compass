@@ -13,6 +13,7 @@ import { Tip } from '@/components/tip';
 import { bidOutcome, outcomeLabel, fetchMyBidList, fetchMyReport, type BidOutcome, type BidReport, type MyBidItem, type NearMiss } from '@/lib/analysis';
 import { MarketSection } from './market';
 import { PeersCard } from './peers';
+import { RateCompareCard } from './rate-compare';
 import { fmtDate, fmtRate } from '@/lib/format';
 import { useJudged, useStore } from '@/lib/store';
 import { HIST_STRONG } from '@/lib/fit';
@@ -146,6 +147,9 @@ export default function AnalysisPage() {
                 <Coverage total={total} detailed={r.detailed} />
               </div>
             </section>
+
+            {/* 투찰률 비교 (2026-11-29, 068) — 우리 vs 낙찰자 */}
+            <RateCompareCard />
 
             {/* 익명 업계 비교 (로드맵 3, 033) */}
             <PeersCard />

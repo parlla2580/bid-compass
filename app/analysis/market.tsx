@@ -1,6 +1,7 @@
 'use client';
 
 import { RivalFeed } from '@/components/rival-feed';
+import { fetchMarketTrend } from '@/lib/analysis';
 import Link from 'next/link';
 import { useEffect, useMemo, useState } from 'react';
 import { ChevronDown, ChevronRight, Lightbulb } from 'lucide-react';
@@ -96,6 +97,9 @@ export function MarketSection() {
         <p className="mt-1 text-[13px] text-mute">우리가 투찰한 개찰 {n.toLocaleString()}건 기준{thin ? ' · 근거 적음' : ''}</p>
       </div>
 
+      {/* 시장 흐름 (2026-11-29 확정) — 참가율(우리 시장 공고 중 들어간 비율) + 월별 공고 추세 (068) */}
+      <MarketFlowCard d={missed} seg={seg} />
+
       <div className="grid gap-3 lg:grid-cols-2 lg:items-start lg:gap-4">
         <Card title="주요 경쟁사 전적" aside={<Tip title="주요 경쟁사 전적">같이 들어간 공고에서 누가 더 앞 순위였는지예요. 회사를 누르면 그 회사가 낙찰한 공고를 볼 수 있어요.</Tip>}>
           {comps.length ? <Rivals comps={comps} market={seg} h2h={h2h} /> : <Empty text={`함께 ${n >= 10 ? 3 : 2}건 이상 들어간 회사 없음`} />}
@@ -188,15 +192,10 @@ function WinPatternCard({ wp }: { wp: WinPattern | null | undefined }) {
 function MissedCard({ d }: { d: Missed | null | undefined }) {
   if (d === undefined) return <LoadingBox className="h-48" />;
   if (!d || !d.total) return null;
-  const share = d.joined / d.total;
   return (
     <Card title="우리 시장인데 놓친 공고" aside={<span className="text-[13px] text-mute">최근 {d.days}일</span>}>
-      <p className="text-[15px] text-sub">들어간 공고 <b className="text-[22px] font-bold tracking-tight text-ink">{pct(share)}</b> <span className="text-[13px] text-mute">{d.joined.toLocaleString()} / {d.total.toLocaleString()}건</span></p>
-      <div className="mt-2 flex h-2.5 gap-0.5 overflow-hidden rounded-full">
-        <div className="bg-brand" style={{ width: `${share * 100}%` }} />
-        <div className="flex-1 bg-fill" />
-      </div>
-
+      {/* 참가율은 2026-11-29 '시장 흐름' 카드로 올림 */}
+      <p className="text-[15px] text-sub">미참여 공고 <b className="text-[22px] font-bold tracking-tight text-ink">{(d.total - d.joined).toLocaleString()}</b><span className="text-[13px] text-mute">건 · 전체 {d.total.toLocaleString()}건</span></p>
 
       {d.missed_orgs.length > 0 && <div className="mt-4"><ToSales label="미참여 기관" n={d.missed_orgs.length} plain /></div>}
 
@@ -248,6 +247,45 @@ function ToSales({ label, n, plain }: { label: string; n: number; plain?: boolea
       <span className="text-[15px] font-bold tabular-nums">{n.toLocaleString()}곳</span>
       <span className="flex items-center text-[13px] font-semibold text-brand">영업<ChevronRight className="h-4 w-4" /></span>
     </Link>
+  );
+}
+
+/** 시장 흐름 — 참가율 + 최근 12개월 우리 시장 공고 수 */
+function MarketFlowCard({ d, seg }: { d: Missed | null | undefined; seg: string | null }) {
+  const [t, setT] = useState<{ ready: boolean; months: { ym: string; n: number }[] } | null | undefined>(undefined);
+  useEffect(() => { setT(undefined); fetchMarketTrend(seg).then(setT).catch(() => setT(null)); }, [seg]);
+  if (d === undefined && t === undefined) return <LoadingBox className="h-40" />;
+  const share = d && d.total ? d.joined / d.total : null;
+  // 이번 달은 아직 덜 찬 달이라 빼고 마지막 12개월 (막대가 낮아 보이는 착시 방지)
+  const thisYm = new Date(Date.now() + 9 * 3600e3).toISOString().slice(0, 7);
+  const months = t?.ready ? t.months.filter((x) => x.ym < thisYm).slice(-12) : [];
+  const max = Math.max(1, ...months.map((x) => x.n));
+  const last = months.at(-1), prev = months[0];
+  return (
+    <Card title={<span className="flex items-center gap-1">시장 흐름<Tip title="시장 흐름">우리 시장은 최근 3년 우리가 투찰한 공고의 품목·분류·업종이에요(추천 설정이 아니라 투찰 이력 기준). 참가율은 최근 {d?.days ?? 90}일 개찰된 우리 시장 공고 중 우리가 투찰한 비율, 막대는 월별 공고 수예요(하루 한 번 집계).</Tip></span>}>
+      <div className="grid grid-cols-2 gap-2">
+        <div className="rounded-xl bg-fill px-3 py-2.5">
+          <p className="text-[12px] text-mute">참가율 · 최근 {d?.days ?? 90}일</p>
+          <p className="text-[20px] font-bold tabular-nums">{share === null ? '–' : pct(share)}</p>
+          {d && d.total > 0 && <p className="text-[12px] tabular-nums text-mute">{d.joined.toLocaleString()} / {d.total.toLocaleString()}건</p>}
+        </div>
+        <div className="rounded-xl bg-fill px-3 py-2.5">
+          <p className="text-[12px] text-mute">월 공고 · {last ? `${Number(last.ym.slice(5))}월` : '최근 달'}</p>
+          <p className="text-[20px] font-bold tabular-nums">{last ? `${last.n.toLocaleString()}건` : '–'}</p>
+          {last && months.length > 1 && <p className="text-[12px] tabular-nums text-mute">{Number(prev.ym.slice(5))}월 {prev.n.toLocaleString()}건 대비</p>}
+        </div>
+      </div>
+      {t === undefined ? <LoadingBox className="mt-3 h-20" tone="fill" /> : months.length > 1 ? (
+        <div className="mt-4 flex h-20 items-end gap-1">
+          {months.map((x, i) => (
+            <div key={x.ym} className="flex min-w-0 flex-1 flex-col items-center gap-1">
+              <div className={`w-full rounded-t ${i === months.length - 1 ? 'bg-brand' : 'bg-[#C9D7F9]'}`} style={{ height: `${Math.max(2, (x.n / max) * 56)}px` }} />
+              <span className="text-[10px] tabular-nums text-mute">{Number(x.ym.slice(5))}</span>
+            </div>
+          ))}
+        </div>
+      ) : <p className="mt-3 text-[13px] text-mute">월별 공고 집계 중 · 매일 04:30 갱신</p>}
+    </Card>
   );
 }
 

@@ -268,6 +268,21 @@ export async function fetchRivalActivity(days = 7): Promise<RivalActivity | null
   return r.data as RivalActivity;
 }
 
+/* ---------- 투찰률 비교 · 우리 시장 월별 추세 (068) ---------- */
+export interface RateGroup { type: string; n: number; n_win: number; mine: [number, number, number]; win: [number, number, number] | null }
+/** 경쟁 입찰에서 우리 투찰률 vs 낙찰자 투찰률 [주요 구간 아래, 평균(가운데 값), 주요 구간 위]. 068 실행 전·회사 확인 전이면 null */
+export async function fetchRateCompare(years = 3): Promise<RateGroup[] | null> {
+  const r = await getSupabase().rpc('my_rate_compare', { p_years: years });
+  if (r.error || !r.data?.verified) return null;
+  return (r.data.groups ?? []) as RateGroup[];
+}
+/** 우리 시장 최근 12개월 공고 수 (시장 분석과 같은 시장 키). 집계 전이면 ready=false */
+export async function fetchMarketTrend(market: string | null = null): Promise<{ ready: boolean; months: { ym: string; n: number }[] } | null> {
+  const r = await getSupabase().rpc('my_market_trend', { p_market: market });
+  if (r.error || !r.data?.verified) return null;
+  return { ready: !!r.data.ready, months: r.data.months ?? [] };
+}
+
 /* ---------- 익명 업계 비교 (033) ---------- */
 export interface Peers {
   verified: boolean; months: number; n: number; enough: boolean;
