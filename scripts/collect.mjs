@@ -691,6 +691,58 @@ const PAST_BUDGET = Number(process.env.PAST_BUDGET_MIN ?? 30) * 60e3;
 // 2026-11-29 사용자 결정: 개찰·계약(+계약 세부·투찰 순위)도 2024-01 까지 — 064 로 backfill_state 를 2025-03-31 → 2024-01-01 로 다시 엶
 const OLD_FROM = '2025-04-01';
 const OLD_MAX_DAYS = Number(process.env.OLD_MAX_DAYS ?? 2);
+/* ---------- 발주계획 (067, 2026-11-29) ----------
+ * 조달청_나라장터 발주계획현황서비스 — 게시일시 구간으로 받음(inqryDiv=1). 발주년월 범위는 12개월씩(시험 호출로 확인)
+ * 담당 부서·담당자·전화·설계도서 열람 장소는 저장하지 않음
+ */
+const OPL = 'https://apis.data.go.kr/1230000/ao/OrderPlanSttusService';
+const PLAN_KINDS = [['물품', 'Thng'], ['용역', 'Servc'], ['공사', 'Cnstwk']];
+const kstYear = (d) => Number(kst(d).slice(0, 4));
+function planRow(r, kind) {
+  const str = (v) => (v === undefined || v === null || String(v).trim() === '' ? null : String(v).trim());
+  return {
+    plan_no: str(r.orderPlanUntyNo), sno: Number(r.orderPlanSno ?? 0) || 0, kind,
+    order_year: num(r.orderYear), order_month: num(r.orderMnth),
+    org: str(r.orderInsttNm), org_code: str(r.orderInsttCd), top_org: str(r.totlmngInsttNm), org_kind: str(r.jrsdctnDivNm),
+    procure: str(r.prcrmntMethd), method: str(r.cntrctMthdNm), biz_name: str(r.bizNm), amount: won(r.sumOrderAmt),
+    p_code: str(r.prdctClsfcNo)?.slice(0, 8) ?? null, p_dtl_code: str(r.dtilPrdctClsfcNo), p_name: str(r.dtilPrdctClsfcNoNm ?? r.prdctClsfcNoNm),
+    qty: str(r.qtyCntnts), unit: str(r.unit), usage: str(r.usgCntnts), biz_type: str(r.bsnsTyNm), cnstty: str(r.cnsttyDivNm),
+    region: str(r.cnstwkRgnNm), notice_nos: str(r.bidNtceNoList),
+    posted_at: kstIso(str(r.nticeDt)), changed_at: kstIso(str(r.chgDt)), url: str(r.orderPlanDtlUrl),
+  };
+}
+async function collectOrderPlans(sb, from, to) {
+  const years = [...new Set([kstYear(from), kstYear(to), kstYear(to) + 1])];
+  const rows = new Map();
+  for (const [kind, op] of PLAN_KINDS) {
+    for (const y of years) {
+      const list = await fetchAllSplit(`${OPL}/getOrderPlanSttusList${op}`, { inqryDiv: '1', orderBgnYm: `${y}01`, orderEndYm: `${y}12` }, from, to);
+      for (const r of list) { const row = planRow(r, kind); if (row.plan_no) rows.set(`${row.plan_no}|${row.sno}`, row); }
+    }
+  }
+  if (sb && rows.size) await upsert(sb, 'order_plans', [...rows.values()], 'plan_no,sno');
+  return rows.size;
+}
+
+/** 발주계획 과거분 — 게시일 기준 거꾸로 (067 order_plan_backfill). 한 실행에 최대 PLAN_MAX_DAYS 일 */
+const PLAN_MAX_DAYS = Number(process.env.PLAN_MAX_DAYS ?? 15);
+async function collectPlanDays(sb, t0) {
+  const { data: st, error } = await sb.from('order_plan_backfill').select('next_day,stop_day,fails').eq('id', 1).maybeSingle();
+  if (error) { if (/order_plan_backfill/.test(error.message)) return null; throw new Error(error.message); }
+  if (!st || st.next_day < st.stop_day) return null;
+  let day = st.next_day, fails = st.fails ?? 0, n = 0, rows = 0;
+  for (; n < PLAN_MAX_DAYS && day >= st.stop_day && Date.now() - t0 < LITE_BUDGET; n++) {
+    const a = new Date(`${day}T00:00:00+09:00`), b = new Date(a.getTime() + 86400e3 - 60e3);
+    try { rows += await collectOrderPlans(sb, a, b); fails = 0; day = prevDay(day); }
+    catch (e) { fails += 1; console.log(`  발주계획 과거분 ${day} 실패: ${e.message}`); if (fails >= 3) { fails = 0; day = prevDay(day); } else break; }
+    const { error: ue } = await sb.from('order_plan_backfill').update({ next_day: day, fails, updated_at: new Date().toISOString() }).eq('id', 1);
+    if (ue) throw new Error(`발주계획 과거분 진행 위치 저장 실패: ${ue.message}`);
+  }
+  const msg = `발주계획 과거분 ${rows.toLocaleString()}건 · 다음 ${day}`;
+  console.log(msg);
+  return msg;
+}
+
 const prevDay = (d) => new Date(Date.parse(`${d}T00:00:00Z`) - 86400e3).toISOString().slice(0, 10);
 async function collectPastDays(sb, t0) {
   const { data: st, error } = await sb.from('backfill_state').select('next_day,stop_day,fails,skipped').eq('id', 1).maybeSingle();
@@ -829,6 +881,12 @@ async function main() {
     catch (e) { if (/recent_prespecs/.test(e.message)) console.log('  사전규격 스냅샷 건너뜀 — SQL 022 실행 필요'); else result.errors.push(`사전규격 스냅샷: ${e.message}`); }
   }
 
+  // 발주계획 (067) — 이번 구간에 게시된 계획. 표가 없으면(067 실행 전) 건너뜀
+  if (sb && MODE !== 'snapshot') {
+    try { result.plans = await collectOrderPlans(sb, from, to); console.log(`발주계획: ${result.plans}건`); }
+    catch (e) { if (/order_plans/.test(e.message)) console.log('  발주계획 건너뜀 — SQL 067 실행 필요'); else result.errors.push(`발주계획: ${e.message}`); }
+  }
+
   // 투찰업체 순위 — 구간과 상관없이 아직 받지 않은 개찰완료 공고를 최근 것부터
   if (sb) {
     try { result.bidRows = await collectBidDetails(sb); } catch (e) { result.errors.push(`투찰 순위: ${e.message}`); }
@@ -842,6 +900,8 @@ async function main() {
     try { result.past = await collectPastDays(sb, T0); } catch (e) { result.past = `과거분 실패: ${e.message.replace('(', ' ')}`; console.log(result.past); }
     try { const lite = await collectLiteDays(sb, T0); if (lite) result.past = [result.past, lite].filter(Boolean).join(' / '); }
     catch (e) { console.log(`공고 과거분 실패: ${e.message}`); }
+    try { const pl = await collectPlanDays(sb, T0); if (pl) result.past = [result.past, pl].filter(Boolean).join(' / '); }
+    catch (e) { console.log(`발주계획 과거분 실패: ${e.message}`); }
   }
 
   // 수집 예약 토큰 만료일 (044) — 30일 전부터 alert.mjs 가 GitHub 이슈로 알림. 실패해도 수집 결과에는 영향 없음
