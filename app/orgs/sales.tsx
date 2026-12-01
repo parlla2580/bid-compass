@@ -394,7 +394,7 @@ function OrgLink({ org, className = 'inline-flex' }: { org: string; className?: 
   );
 }
 
-function Contracts({ o }: { o: SalesOrg }) {
+export function Contracts({ o }: { o: SalesOrg }) {
   return (
     <ul className="mt-2.5 space-y-2">
       {o.contracts.slice(0, 10).map((c) => (

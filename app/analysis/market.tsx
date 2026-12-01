@@ -3,14 +3,13 @@
 import { RivalFeed } from '@/components/rival-feed';
 import { fetchMarketTrend } from '@/lib/analysis';
 import Link from 'next/link';
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { ChevronDown, ChevronRight, Lightbulb } from 'lucide-react';
 import { Card } from '@/components/layout';
 import { Tip } from '@/components/tip';
 import { fmtDate, fmtShort } from '@/lib/format';
 import { fetchH2H, fetchMissed, fetchMyBidList, fetchMyMarket, fetchRivalWins, type H2H, type MarketCompetitor, type Missed, type MyMarket, type RivalWin } from '@/lib/analysis';
 import { bucketPhrase, winPattern, type WinPattern } from '@/lib/win-pattern';
-import { useStore } from '@/lib/store';
 import { LoadingBox } from '@/components/loading';
 
 /*
@@ -33,13 +32,6 @@ export function MarketSection() {
   // 시장 목록은 처음(전체) 결과의 것을 계속 씀
   const [segs, setSegs] = useState<MyMarket['markets']>(undefined);
   const [allN, setAllN] = useState(0);
-  // 다른 시장(기관)마다 지금 마감 전 공고 수 — 바로 공고로 넘어가게
-  const { notices } = useStore();
-  const openByOrg = useMemo(() => {
-    const m = new Map<string, number>();
-    for (const n of notices ?? []) { const o = n.demandOrg ?? n.org; if (n.d >= 0 && o) m.set(o, (m.get(o) ?? 0) + 1); }
-    return m;
-  }, [notices]);
   useEffect(() => {
     setM(undefined);
     fetchMyMarket(3, seg).then((r) => { setM(r); if (!seg && r?.markets) { setSegs(r.markets); setAllN(r.my_openings ?? 0); } }).catch(() => setM(null));
@@ -218,31 +210,11 @@ function MissedCard({ d }: { d: Missed | null | undefined }) {
   );
 }
 
-/** 가로 막대 — 값이 클수록 진한 파랑 */
-function Bars({ rows }: { rows: { label: string; value: number; sub?: string; tag?: string; unit?: string; link?: { href: string; label: string } }[] }) {
-  const max = Math.max(1, ...rows.map((r) => r.value));
-  return (
-    <ul className="space-y-3">
-      {rows.map((r, i) => (
-        <li key={`${r.label}-${i}`}>
-          <div className="mb-1 flex items-baseline justify-between gap-3 text-[14px]">
-            <span className="min-w-0 truncate font-medium">{r.label}{r.tag && <span className="ml-1.5 text-[12px] font-normal text-mute">{r.tag}</span>}</span>
-            <span className="shrink-0 tabular-nums text-sub"><b className="font-semibold text-ink">{r.value.toLocaleString()}</b>{r.unit ?? '건'}{r.sub && <span className="ml-1.5 text-[12px] text-mute">{r.sub}</span>}</span>
-          </div>
-          <div className="h-2.5 rounded-full bg-fill">
-            <div className="h-2.5 rounded-full" style={{ width: `${(r.value / max) * 100}%`, background: SHADES[Math.min(SHADES.length - 1, Math.floor((1 - r.value / max) * SHADES.length))] }} />
-          </div>
-          {r.link && <Link href={r.link.href} className="mt-1 inline-block text-[13px] font-semibold text-brand">{r.link.label} →</Link>}
-        </li>
-      ))}
-    </ul>
-  );
-}
 
 /** 영업 탭으로 가는 한 줄 (같은 주제의 목록은 영업에) */
 function ToSales({ label, n, plain, chip }: { label: string; n: number; plain?: boolean; chip: 'rival' | 'missed' }) {
   return (
-    <Link href={`/orgs?tab=sales&view=targets&chip=${chip}`} className={`flex items-center gap-2 ${plain ? 'rounded-xl bg-fill px-4 py-3' : 'rounded-box bg-white px-5 py-4'} hover:opacity-80`}>
+    <Link href={`/orgs?tab=sales&view=prospects&chip=${chip}`} className={`flex items-center gap-2 ${plain ? 'rounded-xl bg-fill px-4 py-3' : 'rounded-box bg-white px-5 py-4'} hover:opacity-80`}>
       <span className="flex-1 text-[15px] font-semibold">{label}</span>
       <span className="text-[15px] font-bold tabular-nums">{n.toLocaleString()}곳</span>
       <span className="flex items-center text-[13px] font-semibold text-brand">영업<ChevronRight className="h-4 w-4" /></span>

@@ -9,7 +9,8 @@ import { Tip } from '@/components/tip';
 import { BTN_PRIMARY } from '@/components/ui';
 import { PlanView } from './plan';
 import { ScheduleView } from './schedule';
-import { TargetsView } from './targets';
+import { ExpiryView } from './expiry';
+import { ProspectsView } from './prospects';
 import { fetchMyReport, fetchOrgProfile, orgPeaks, recentOrgs, rememberOrg, type OrgProfile } from '@/lib/analysis';
 import { useInbox } from '@/lib/inbox';
 import { daysTo } from '@/lib/sales';
@@ -59,14 +60,18 @@ export default function OrgPage() {
       </div>
       {tab === 'find' ? <OrgHome /> : tab === 'saved' ? <SavedTab /> : <SalesTab focus={q.get('org')} chip={q.get('chip')}
         // 알림의 기관 링크(?org=)는 영업 대상 › 수의계약 목록에서 그 기관을 펼쳐 보여 줌
-        view={q.get('view') === 'plan' ? 'plan' : q.get('view') === 'targets' || q.get('org') ? 'targets' : 'schedule'}
-        pickView={(v) => router.replace(v === 'schedule' ? '/orgs?tab=sales' : `/orgs?tab=sales&view=${v}`, { scroll: false })} />}
+        // 2026-12-01: 영업 = [계약 만료 예정] [신규 발주처] [월간 일정] [연간 계획] · 예전 주소(view=targets, chip=sui, org=) 도 맞는 곳으로
+        view={(() => { const v = q.get('view'), c = q.get('chip');
+          if (v === 'plan' || v === 'schedule' || v === 'prospects') return v;
+          if (v === 'targets') return c === 'sui' || c === 'repeat' || !c || c === 'all' ? (c === 'all' || !c ? 'prospects' : 'expiry') : 'prospects';
+          return 'expiry'; })()}
+        pickView={(v) => router.replace(v === 'expiry' ? '/orgs?tab=sales' : `/orgs?tab=sales&view=${v}`, { scroll: false })} />}
     </>
   );
 }
 
 /* ---------- 영업 (수의계약 기관) — 회원만 ---------- */
-type SalesView = 'schedule' | 'targets' | 'plan';
+type SalesView = 'expiry' | 'prospects' | 'schedule' | 'plan';
 function SalesTab({ focus, chip, view, pickView }: { focus: string | null; chip: string | null; view: SalesView; pickView: (v: SalesView) => void }) {
   const { account, loaded } = useStore();
   if (!loaded) return <main className="px-5 pt-1 lg:px-0"><LoadingBox className="h-40" /></main>;
@@ -82,14 +87,14 @@ function SalesTab({ focus, chip, view, pickView }: { focus: string | null; chip:
   );
   return (
     <main className="px-5 pb-28 lg:px-0 lg:pb-0">
-      {/* 2026-11-29 재구성(사용자 확정): 영업 › [월간 일정] [영업 대상] [연간 계획] — 질문 하나에 탭 하나 */}
-      <div className="mb-3 flex gap-1.5" role="tablist">
-        {([['schedule', '월간 일정'], ['targets', '영업 대상'], ['plan', '연간 계획']] as const).map(([k, l]) => (
+      {/* 2026-12-01 2차(사용자 확정): 영업 › [계약 만료 예정] [신규 발주처] [월간 일정] [연간 계획] */}
+      <div className="no-scrollbar -mx-5 mb-3 flex gap-1.5 overflow-x-auto px-5 lg:mx-0 lg:px-0" role="tablist">
+        {([['expiry', '계약 만료 예정'], ['prospects', '신규 발주처'], ['schedule', '월간 일정'], ['plan', '연간 계획']] as const).map(([k, l]) => (
           <button key={k} type="button" role="tab" aria-selected={view === k} onClick={() => pickView(k)}
-            className={`h-9 rounded-full px-4 text-[14px] font-semibold transition ${view === k ? 'bg-ink text-white' : 'bg-white text-sub ring-1 ring-line'}`}>{l}</button>
+            className={`h-9 shrink-0 whitespace-nowrap rounded-full px-3.5 text-[14px] font-semibold transition ${view === k ? 'bg-ink text-white' : 'bg-white text-sub ring-1 ring-line'}`}>{l}</button>
         ))}
       </div>
-      {view === 'plan' ? <PlanView /> : view === 'targets' ? <TargetsView focus={focus} chip={chip} /> : <ScheduleView />}
+      {view === 'plan' ? <PlanView /> : view === 'schedule' ? <ScheduleView /> : view === 'prospects' ? <ProspectsView chip={chip} /> : <ExpiryView focus={focus} showAll={chip === 'sui'} />}
     </main>
   );
 }
