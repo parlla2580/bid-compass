@@ -2,7 +2,7 @@
 
 import Link from 'next/link';
 import { ToolTabs } from '@/components/tool-tabs';
-import { useSearchParams } from 'next/navigation';
+import { useRouter, useSearchParams } from 'next/navigation';
 import { useEffect, useState } from 'react';
 import { CircleAlert, CircleCheck, CircleX, ChevronDown, ChevronRight, TriangleAlert } from 'lucide-react';
 import { PageTitle } from '@/components/layout';
@@ -73,9 +73,11 @@ export default function CalculatorTabs() {
   const [tab, setTab] = useState<Tab>(params.get('tab') === 'score' ? 'score' : 'bid');
   const fromId = Number(params.get('from')) || null;
   const { notices, profile, loaded } = useStore();
-  const [from, setFrom] = useState<Notice | null>(null);
+  const router = useRouter();
+  // undefined = 공고 불러오는 중 (사업유형 선택을 잠깐 감춤 — 공고 유형으로 고정되기 전 깜빡임 방지)
+  const [from, setFrom] = useState<Notice | null | undefined>(fromId ? undefined : null);
   useEffect(() => {
-    if (!fromId) return;
+    if (!fromId) { setFrom(null); return; }
     const hit = notices?.find((n) => n.id === fromId);
     if (hit) setFrom(hit);
     else fetchNotice(fromId).then(setFrom).catch(() => setFrom(null));
@@ -99,6 +101,13 @@ export default function CalculatorTabs() {
   const [rateOverride, setRateOverride] = useState<number | null>(null);
   const applyRate = (v: number) => { setRateOverride(v); selectTab('bid'); window.scrollTo({ top: 0, behavior: 'smooth' }); };
 
+  // 공고 해제 — 주소의 공고 값(from·base·range·rate·type)을 지우고 직접 입력으로
+  const clearFrom = () => {
+    const q = new URLSearchParams({ tab });
+    setFrom(null); setRateOverride(null);
+    router.replace(`/calculator?${q}`, { scroll: false });
+  };
+
   const selectTab = (t: Tab) => {
     setTab(t);
     const u = new URL(window.location.href);
@@ -112,21 +121,28 @@ export default function CalculatorTabs() {
       <ToolTabs active={tab} onSelect={selectTab} />
 
       <main className="space-y-3 px-5 pb-28 pt-1 lg:px-0 lg:pb-0">
-        {from && (
-          <Link href={`/bids/${from.id}`} className="flex items-center gap-2 rounded-box bg-white px-5 py-4 text-[15px] hover:bg-white/70">
-            <span className="min-w-0 flex-1 truncate text-sub"><b className="font-semibold text-ink">{from.title}</b> · 공고 값 적용</span>
-            <ChevronRight className="h-5 w-5 shrink-0 text-mute" />
-          </Link>
+        {/* 공고에서 온 경우 사업유형은 공고 값으로 고정 (2026-12-01 사용자 요청) — 바꾸려면 '공고 해제' */}
+        {from ? (
+          <div className="flex items-center gap-2 rounded-box bg-white py-3 pl-5 pr-3 text-[15px]">
+            <Link href={`/bids/${from.id}`} className="flex min-w-0 flex-1 items-center gap-2 hover:opacity-80">
+              <span className="shrink-0 rounded bg-fill px-1.5 py-0.5 text-[12px] font-semibold text-sub">{from.type}</span>
+              <b className="min-w-0 flex-1 truncate font-semibold text-ink">{from.title}</b>
+              <span className="hidden shrink-0 text-[13px] text-mute sm:inline">공고 값 적용</span>
+              <ChevronRight className="h-5 w-5 shrink-0 text-mute" />
+            </Link>
+            <button type="button" onClick={clearFrom} className="h-8 shrink-0 whitespace-nowrap rounded-btn bg-fill px-2.5 text-[13px] font-semibold text-sub">공고 해제</button>
+          </div>
+        ) : from === null && (
+          <div className="rounded-box bg-white p-5 lg:max-w-[480px]">
+            <p className="mb-2.5 text-[14px] text-sub">사업유형</p>
+            <Segment label="사업유형" options={TYPES} value={type} onChange={setType} />
+          </div>
         )}
-        <div className="rounded-box bg-white p-5 lg:max-w-[480px]">
-          <p className="mb-2.5 text-[14px] text-sub">사업유형</p>
-          <Segment label="사업유형" options={TYPES} value={type} onChange={setType} />
-        </div>
         {tab === 'bid'
           ? <BidPanel key={`bid-${type}-${rateOverride ?? ''}-${from?.id ?? ''}`} type={type} estPrice={from?.estPrice}
               // U1(2026-11-22): 예시 기초금액(1억 3,200만)을 채우지 않음 — 내 공고 값으로 오해. 빈 상태에서 공고 불러오기 안내
               initialBase={Number(params.get('base')) || from?.basePrice || null}
-              notice={from}
+              notice={from ?? null}
               initialRange={params.get('range') ? Number(params.get('range')) : null}
               initialRate={rateOverride ?? (params.get('rate') && type === params.get('type') ? Number(params.get('rate')) : null)}
               rateNote={rateOverride ? `우리 회사 점수 기준 최저 투찰률 ${rateOverride.toFixed(3)}% 적용` : null}
@@ -134,7 +150,7 @@ export default function CalculatorTabs() {
               fromNotice={(fromParams && type === params.get('type')) || (!!from && from.type === type)}
               org={from?.org} demandOrg={from?.demandOrg} />
           : type === '공사'
-            ? <QualifyPanel notice={from} onUseRate={applyRate} />
+            ? <QualifyPanel notice={from ?? null} onUseRate={applyRate} />
             : <ScorePanel key={`score-${type}`} type={type} />}
       </main>
     </>
