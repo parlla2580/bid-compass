@@ -8,7 +8,9 @@ import { CircleAlert, CircleCheck, CircleX, ChevronDown, ChevronRight, TriangleA
 import { PageTitle } from '@/components/layout';
 import { Term } from '@/components/term';
 import { Tip } from '@/components/tip';
-import { isCatalog, type BidType, type Notice } from '@/lib/data';
+import { isCatalog, previewBase, type BidType, type Notice } from '@/lib/data';
+import { fetchCompetition, type Competition } from '@/lib/reserve';
+import { CompetitionCard } from './competition';
 import { fetchNotice, fetchNoticeCost, type NoticeCost } from '@/lib/notices';
 import { useStore } from '@/lib/store';
 import { fmtKorean, fmtNum, fmtShort, fmtWon, round1 } from '@/lib/format';
@@ -197,6 +199,16 @@ function BidPanel({ type, initialBase, estPrice, initialRange, initialRate, from
     }).catch(() => setCostInfo(null));
   }, [type, notice?.id]);
   const A = type === '공사' ? a ?? 0 : 0;
+  // 경쟁 규모(A) · 기관 사정률 검정(D) — 072. 기관 = 수요기관 우선
+  const [comp, setComp] = useState<Competition | null | undefined>(undefined);
+  const orgKey = notice ? (notice.demandOrg || notice.org || null) : null;
+  const compBase = notice ? (notice.basePrice || previewBase(notice)) : null;
+  useEffect(() => {
+    if (!notice) { setComp(null); return; }
+    let on = true;
+    fetchCompetition(type, orgKey, compBase).then((c) => on && setComp(c));
+    return () => { on = false; };
+  }, [type, notice, orgKey, compBase]);
   const [costIn, setCost] = useState<{ material: number | null; labor: number | null; expense: number | null; vat: number | null }>(
     { material: null, labor: null, expense: null, vat: null },
   );
@@ -225,6 +237,7 @@ function BidPanel({ type, initialBase, estPrice, initialRange, initialRate, from
       {notice && <BaseNotice notice={notice} range={range ?? EXAMPLE_RESERVE_RANGE * 100} rate={rate ?? EXAMPLE_FLOOR_RATE[type]}
         budget={cost?.budget ?? null}
         onEstimate={(v) => { setBase(v); setRange(0); if (notice.floorRate) setRate(notice.floorRate); setBid(null); }} />}
+      {!noCalc && !noDraw && notice && <CompetitionCard c={comp} type={type} />}
       {!noCalc && <>
       <div className="space-y-5 rounded-box bg-white p-5 lg:p-6">
         <NumField id="base" label={<Term k="기초금액" />} value={base} onChange={setBase} unit="원" hint={base ? fmtKorean(base) : undefined} />
@@ -328,7 +341,7 @@ function BidPanel({ type, initialBase, estPrice, initialRange, initialRate, from
       </div>
 
       {B > 0 && rate && !noDraw ? (
-        <SajeongPanel type={type} base={B} floor={rate} range={range ?? 2} org={org} demandOrg={demandOrg} a={A}
+        <SajeongPanel type={type} base={B} floor={rate} range={range ?? 2} org={org} demandOrg={demandOrg} a={A} orgRates={comp?.org_sajeong ?? null}
           onUse={(v) => { setBid(v); document.getElementById('bid')?.scrollIntoView({ behavior: 'smooth', block: 'center' }); }} />
       ) : null}
 

@@ -8,12 +8,14 @@ import type { BidType } from '@/lib/data';
 import { fmtWon } from '@/lib/format';
 import { bidAmount } from './rules';
 import { BacktestCurveChart } from './backtest-curve';
-import { cdf, fetchBacktest, fetchSajeongDist, quantile, type Backtest, type SajeongDist } from '@/lib/reserve';
+import { cdf, fetchBacktest, fetchSajeongDist, orgTrend, quantile, type Backtest, type SajeongDist } from '@/lib/reserve';
 import { LoadingBox } from '@/components/loading';
 
 /*
  * 사정률 분포로 투찰금액 정하기
- * - 과거 사정률 분포(같은 유형 전체) + 같은 기관 건은 점으로 겹쳐 표시
+ * - 과거 사정률 분포(같은 유형 전체)
+ * - (D, 2026-12-01) 같은 기관 점은 '기관 경향 있음'(평균 차이 1% 유의)일 때만 — 12/1 측정상 대부분 기관은 경향이 우연 수준
+ *   경향 없음이면 `기관 경향 없음` 배지만 (점이 패턴처럼 보이는 오해 방지)
  * - 슬라이더로 사정률을 고르면 투찰금액 = 기초금액 × 사정률 × 낙찰하한율
  * - 이 사정률로 썼을 때 실제 사정률이 더 높게 나오면 하한 미달 → 과거 분포로 그 비율을 보여줌
  */
@@ -26,7 +28,9 @@ const STRATEGIES = [
 
 const BIN = 0.25;
 
-export function SajeongPanel({ type, base, floor, range, org, demandOrg, onUse, a = 0 }: {
+export function SajeongPanel({ type, base, floor, range, org, demandOrg, onUse, a = 0, orgRates = null }: {
+  /** 같은 기관 최근 3년 사정률 (072) — null 이면 기관 판단 숨김 */
+  orgRates?: number[] | null;
   /** 공사 A값 — 있으면 투찰금액 = (기초금액 × 사정률 − A) × 낙찰하한율 + A */
   a?: number;
   type: BidType;
@@ -64,14 +68,17 @@ export function SajeongPanel({ type, base, floor, range, org, demandOrg, onUse, 
       const i = Math.floor((p.rate - lo) / BIN);
       if (i < 0 || i >= n) continue;
       all[i]++;
-      if (p.sameOrg) mine[i]++;
+    }
+    for (const r of orgRates ?? []) {
+      const i = Math.floor((r - lo) / BIN);
+      if (i >= 0 && i < n) mine[i]++;
     }
     return { all, mine, max: Math.max(1, ...all) };
-  }, [dist, lo, hi]);
+  }, [dist, orgRates, lo, hi]);
+  const trend = useMemo(() => (orgRates && dist ? orgTrend(orgRates, dist.sorted) : null), [orgRates, dist]);
 
   if (failed) return null;
   const sorted = dist?.sorted ?? [];
-  const sameOrgCount = dist?.points.filter((p) => p.sameOrg).length ?? 0;
   const cur = s ?? 100;
   const amount = bidAmount(base, cur, floor, a);
   const ok = cdf(sorted, cur);
@@ -98,7 +105,7 @@ export function SajeongPanel({ type, base, floor, range, org, demandOrg, onUse, 
                 const left = lo + (i + 1) * BIN <= cur;
                 return <rect key={i} x={bx + 1} y={H - h} width={W / bins.all.length - 2} height={h} rx={2} fill={left ? '#2563EB' : '#C9CED6'} />;
               })}
-              {bins.mine.map((c, i) => c > 0 && (
+              {trend?.sig && bins.mine.map((c, i) => c > 0 && (
                 <circle key={`m${i}`} cx={(i + 0.5) * (W / bins.all.length)} cy={H - (bins.all[i] / bins.max) * (H - 10) - 8} r={4} fill="#191C21" />
               ))}
               <line x1={x(cur)} x2={x(cur)} y1={0} y2={H} stroke="#191C21" strokeWidth={2} />
@@ -108,8 +115,23 @@ export function SajeongPanel({ type, base, floor, range, org, demandOrg, onUse, 
             </svg>
             <div className="mt-1 flex flex-wrap gap-x-4 gap-y-1 text-[12px] text-mute">
               <span><i className="mr-1 inline-block h-2.5 w-2.5 rounded-sm bg-brand align-middle" />이 사정률 이하로 정해진 개찰</span>
-              {sameOrgCount > 0 && <span><i className="mr-1 inline-block h-2.5 w-2.5 rounded-full bg-ink align-middle" />같은 기관 {sameOrgCount}건</span>}
+              {trend?.sig && <span><i className="mr-1 inline-block h-2.5 w-2.5 rounded-full bg-ink align-middle" />같은 기관 {trend.n}건</span>}
             </div>
+            {orgRates && orgRates.length > 0 && (
+              <div className="mt-2 flex flex-wrap items-center gap-1 text-[12px] tabular-nums">
+                {!trend ? <span className="rounded bg-fill px-1.5 py-0.5 text-sub">기관 개찰 {orgRates.length}건 · 판단 보류</span>
+                  : trend.sig ? <>
+                    <span className="rounded bg-brand-soft px-1.5 py-0.5 font-semibold text-brand">기관 경향 있음</span>
+                    <span className="rounded bg-fill px-1.5 py-0.5 text-sub">기관 평균 {trend.mean.toFixed(2)}%</span>
+                  </> : <span className="rounded bg-fill px-1.5 py-0.5 font-semibold text-sub">기관 경향 없음</span>}
+                {trend && <span className="rounded bg-fill px-1.5 py-0.5 text-sub">기관 {trend.n}건</span>}
+                <Tip title="기관 사정률 경향">
+                  같은 기관의 지난 개찰(최근 3년) 사정률 평균이 {type} 전체와 다른지 통계 검정(유의수준 1%)한 결과예요.
+                  5건 미만이면 판단하지 않아요. 2026-12-01 측정에서 10건 이상 낸 기관 540곳 중 차이가 있는 곳은 9곳으로,
+                  우연히 나올 수 있는 수(약 5곳)와 비슷했어요. 사정률은 추첨이라 대부분 기관에 경향이 없어요.
+                </Tip>
+              </div>
+            )}
 
             <input type="range" className="range mt-4" min={lo + 0.5} max={hi - 0.5} step={0.01} value={cur}
               aria-label="내가 걸 사정률" style={{ '--p': `${((cur - (lo + 0.5)) / (hi - lo - 1)) * 100}%` } as React.CSSProperties}

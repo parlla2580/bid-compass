@@ -69,3 +69,30 @@ export async function fetchBacktest(type: BidType, sajeong: number, floor: numbe
   if (error) return null; // 006 실행 전이거나 오류 — 화면에서 숨김
   return data as Backtest;
 }
+
+/* ---------- 경쟁 규모 (072 bid_competition) — 투찰 금액 계산 A·D (2026-12-01) ---------- */
+export interface PartStat { n: number; p25: number | null; p50: number | null; p75: number | null; win: number | null }
+export interface Competition { org: PartStat; band: PartStat; type: PartStat; org_sajeong: number[] }
+
+const compCache = new Map<string, Promise<Competition | null>>();
+/** 기관 = 수요기관 우선 (화면 전체와 같은 기준). 072 실행 전이면 null */
+export function fetchCompetition(type: BidType, org: string | null, base: number | null): Promise<Competition | null> {
+  const k = `${type}|${org ?? ''}|${base ?? ''}`;
+  if (!compCache.has(k)) {
+    compCache.set(k, Promise.resolve(getSupabase().rpc('bid_competition', { p_type: type, p_org: org, p_base: base && base > 0 ? base : null }))
+      .then(({ data, error }) => (error ? null : (data as Competition)))
+      .catch(() => null));
+  }
+  return compCache.get(k)!;
+}
+
+/** 기관 사정률 경향 검정 — 기관 평균이 전체 분포 평균과 다른지 (z, 유의수준 1%) */
+export function orgTrend(orgRates: number[], all: number[]): { n: number; mean: number; z: number; sig: boolean } | null {
+  const n = orgRates.length;
+  if (n < 5 || all.length < 100) return null;
+  const mu = all.reduce((a, b) => a + b, 0) / all.length;
+  const sd = Math.sqrt(all.reduce((a, b) => a + (b - mu) ** 2, 0) / all.length);
+  const mean = orgRates.reduce((a, b) => a + b, 0) / n;
+  const z = (mean - mu) / (sd / Math.sqrt(n));
+  return { n, mean, z, sig: Math.abs(z) >= 2.58 };
+}
