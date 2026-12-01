@@ -1,13 +1,13 @@
 -- =========================================================
 -- 063: [점검] 디스크 I/O — 059 이후 '하루 동안' 무엇이 디스크를 썼나 (2026-11-30 확인용)
---  · 059 에서 저장한 쿼리 통계(ops_io_snapshot)와 지금 통계의 차이
+--  · 059 에서 저장한 쿼리 통계(ops_io_snapshot)와 지금 통계의 차이 — 070 이후로는 통계를 0으로 맞춘 시각부터 그대로
 --  · 예약 작업 실패 여부(지난 24시간) — 분석·영업 미리 계산이 2분 제한에 다시 걸리지 않는지
 --  · 읽기 전용 (아무것도 바꾸지 않음)
 -- 실행: Supabase 대시보드 > SQL Editor 에 전체를 붙여 넣고 Run. 여러 번 실행해도 됩니다.
 -- =========================================================
 
 with
-base as (select min(taken_at) as at from public.ops_io_snapshot),
+base as (select coalesce(min(taken_at), (select stats_reset from extensions.pg_stat_statements_info)) as at from public.ops_io_snapshot),  -- 070 이후엔 스냅숏 대신 통계 초기화 시각
 d as (
   select s.queryid, s.query,
          s.calls - coalesce(o.calls, 0) as calls,
@@ -27,7 +27,7 @@ top as (
 ),
 summary as (
   select '1 합계' as section,
-         '059 이후 ' || round(extract(epoch from now() - (select at from base)) / 3600) || '시간' as name,
+         '기준 이후 ' || round(extract(epoch from now() - (select at from base)) / 3600) || '시간' as name,
          '읽기 ' || pg_size_pretty(rd * 8192) || ' · 임시 ' || pg_size_pretty(tmp * 8192) || ' · 쓰기 ' || pg_size_pretty(wr * 8192) as detail,
          0::numeric as ord
   from tot
