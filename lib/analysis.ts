@@ -191,6 +191,39 @@ export async function fetchMyBidList(): Promise<MyBidItem[] | null> {
   return p;
 }
 
+/* ---------- 연도별 투찰 (075, 2026-12-06 입찰 성과 연도 탭) ---------- */
+export interface YearBidItem extends MyBidItem {
+  /** 075 이후: 기초금액 · 같은 개찰 1순위 투찰률 · 최종 낙찰 투찰률·금액 */
+  base?: number | null; first_rate?: number | null; win_rate?: number | null; win_amount?: number | null;
+}
+export interface YearBids { year: number; items: YearBidItem[]; dataFrom: string | null; /** 075 칸(기초금액·1순위)이 있는지 */ full: boolean }
+/** 한국시간 기준 연도 */
+export const kstYear = (d: Date | string | number = Date.now()) => new Date(new Date(d).getTime() + 9 * 3600e3).getUTCFullYear();
+export const kstMonth = (d: Date | string | number) => new Date(new Date(d).getTime() + 9 * 3600e3).getUTCMonth() + 1;
+const yearCache = new Map<string, { at: number; p: Promise<YearBids | null> }>();
+export async function fetchMyBidYear(year: number): Promise<YearBids | null> {
+  const sb = getSupabase();
+  const key = `${(await sb.auth.getSession()).data.session?.user.id ?? ''}|${year}`;
+  const hit = yearCache.get(key);
+  if (hit && Date.now() - hit.at < 60_000) return hit.p;
+  const p = (async (): Promise<YearBids | null> => {
+    const r = await sb.rpc('my_bid_year', { p_year: year });
+    if (!r.error) {
+      if (!r.data?.verified) return null;
+      return { year, items: (r.data.items ?? []) as YearBidItem[], dataFrom: r.data.data_from ?? null, full: true };
+    }
+    // 075 실행 전: 예전 목록(그 해까지 덮는 기간)에서 연도만 걸러 씀 — 기초금액·1순위 칸 없음
+    const years = Math.max(1, kstYear() - year + 1);
+    const old = await sb.rpc('my_bid_list', { p_years: years, p_limit: 5000 });
+    if (old.error || !old.data?.verified) return null;
+    const items = ((old.data.items ?? []) as YearBidItem[]).filter((i) => kstYear(i.opened_at) === year);
+    return { year, items, dataFrom: null, full: false };
+  })();
+  yearCache.set(key, { at: Date.now(), p });
+  p.catch(() => yearCache.delete(key));
+  return p;
+}
+
 export interface OpeningBidder { rank: number | null; rate: number | null; amount: number | null; note: number | null; name: string; me: boolean; winner: boolean }
 export interface OpeningDetail {
   verified: boolean;
