@@ -138,15 +138,6 @@ export interface MyMarket {
   newcomers?: { name: string; shared: number; first_seen: string }[];
 }
 
-export interface RivalWin { id: number; title: string; org: string | null; type: string; opened_at: string; amount: number | null }
-
-/** 자주 만나는 회사가 이 시장(우리 투찰 개찰)에서 낙찰한 공고 (025). 실행 전이면 null */
-export async function fetchRivalWins(bizno: number, years = 3, market: string | null = null): Promise<RivalWin[] | null> {
-  const r = await getSupabase().rpc('rival_wins', { p_bizno: bizno, p_years: years, p_market: market });
-  if (r.error || !r.data?.verified) return null;
-  return (r.data.wins ?? []) as RivalWin[];
-}
-
 export async function fetchMyMarket(years = 3, market: string | null = null): Promise<MyMarket | null> {
   const sb = getSupabase();
   // 023: 시장 나누기 — 실행 전이면 예전 함수(전체 시장)로
@@ -223,16 +214,6 @@ export async function fetchOpeningDetail(id: number): Promise<OpeningDetail | nu
 }
 
 /* ---------- 시장 분석 개편 (030) ---------- */
-export interface H2H { bizno: number; name: string; met: number; i_ahead: number; they_ahead: number; their_wins: number; my_wins: number }
-
-/** 맞대결 전적 — 자주 만나는 회사(my_market 순위)마다. 030 실행 전이면 null */
-export async function fetchH2H(bizs: number[], market: string | null = null): Promise<H2H[] | null> {
-  if (!bizs.length) return [];
-  const r = await getSupabase().rpc('my_h2h', { p_bizs: bizs.slice(0, 10), p_years: 3, p_market: market });
-  if (r.error || !r.data?.verified) return null;
-  return (r.data.rivals ?? []) as H2H[];
-}
-
 export interface Missed {
   days: number; total: number; joined: number; missed: number;
   missed_avg_participants: number | null; joined_avg_participants: number | null;
@@ -249,23 +230,62 @@ export async function fetchMissed(market: string | null = null, days = 90): Prom
   return { missed_orgs: [], recent: [], open_list: [], open_now: 0, joined: 0, missed: 0, total: 0, days, missed_avg_participants: null, joined_avg_participants: null, ...r.data } as Missed;
 }
 
-/* ---------- 경쟁사 동향 (065) — 주요 경쟁사 10곳의 최근 개찰 투찰·낙찰 ---------- */
-export interface RivalItem {
-  opening_id: number; title: string; org: string | null; type: string; opened_at: string; participants: number | null;
-  bizno: number; name: string | null; rank: number | null; rate: number | null; below: boolean | null;
-  won: boolean | null; decided: boolean; my_rank: number | null; met: boolean;
+/* ---------- 경쟁사 (074, 2026-12-06) — 주요 경쟁사 12개월 통계 · 회사 상세 · 신규 진입 업체 · 최근 30일 변화 ---------- */
+export interface RivalStats {
+  bids: number; wins: number; amount: number;
+  /** 최근 6개월 · 그 전 6개월 투찰 */
+  bids6: number; prev6: number;
+  /** 최근 30일 전까지 11개월 낙찰 (낙찰 증가 판단) */
+  wins_prior: number; last: string | null;
 }
-export interface RivalActivity {
-  verified: boolean; ready?: boolean; days?: number; at?: string;
-  bids?: number; wins?: number; met?: number;
-  rivals?: { bizno: number; name: string; bids: number; wins: number; met: number }[];
-  items?: RivalItem[];
+export interface BoardRival { bizno: number; name: string; shared: number; stats: RivalStats | null; bids30: number; wins30: number }
+export interface RivalOrgEvent { bizno: number; org: string; bids: number; wins: number; last: string }
+export interface RivalBoard {
+  verified: boolean; ready?: boolean; stats_at?: string | null;
+  rivals?: BoardRival[];
+  new_orgs?: RivalOrgEvent[];
+  saved_wins?: RivalOrgEvent[];
 }
-/** 실행 전(065)·회사 확인 전이면 null */
-export async function fetchRivalActivity(days = 7): Promise<RivalActivity | null> {
-  const r = await getSupabase().rpc('rival_activity', { p_days: days });
+/** 실행 전(074)·회사 확인 전·시장 분석 전이면 null */
+export async function fetchRivalBoard(): Promise<RivalBoard | null> {
+  const r = await getSupabase().rpc('rival_board');
   if (r.error || !r.data?.verified || !r.data?.ready) return null;
-  return r.data as RivalActivity;
+  return r.data as RivalBoard;
+}
+
+export interface ProfileMarket { key: string; name: string | null; type: string; bids: number; wins: number; first?: string }
+export interface RivalProfile {
+  bizno: number; name: string | null; at: string;
+  bids: number; wins: number; amount: number;
+  markets: ProfileMarket[];
+  new_markets: ProfileMarket[];
+  new_orgs: { org: string; bids: number; wins: number; first: string }[];
+  top_orgs: { org: string; wins: number; amount: number }[];
+  sui: { org: string; n: number; amount: number; last: string }[];
+  sui_n: number; sui_amount: number;
+}
+const profiles = new Map<number, Promise<RivalProfile | null>>();
+export function fetchRivalProfile(bizno: number): Promise<RivalProfile | null> {
+  if (!profiles.has(bizno)) {
+    profiles.set(bizno, (async () => {
+      const r = await getSupabase().rpc('rival_profile', { p_bizno: bizno });
+      if (r.error || !r.data?.verified) { profiles.delete(bizno); return null; }
+      return r.data as RivalProfile;
+    })());
+  }
+  return profiles.get(bizno)!;
+}
+
+export interface Newcomers {
+  at: string; openings: number; firms: number; new: number;
+  items: { bizno: number; name: string; first: string; bids: number; wins: number }[];
+}
+/** 미리 계산 전이면 ready=false → undefined 대신 'pending' */
+export async function fetchNewcomers(): Promise<Newcomers | 'pending' | null> {
+  const r = await getSupabase().rpc('market_newcomers');
+  if (r.error || !r.data?.verified) return null;
+  if (!r.data.ready) return 'pending';
+  return r.data as Newcomers;
 }
 
 /* ---------- 투찰률 비교 · 우리 시장 월별 추세 (068) ---------- */

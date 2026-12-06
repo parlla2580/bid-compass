@@ -1,6 +1,6 @@
 'use client';
 
-import { RivalFeedCompact } from '@/components/rival-feed';
+import { RivalChangesCompact } from '@/components/rivals';
 import Link from 'next/link';
 import { ChevronRight } from 'lucide-react';
 import { AccountBanner, Header, Shell, useRequireStart } from '@/components/layout';
@@ -92,7 +92,7 @@ export default function HomePage() {
         )}
 
         {/* 경쟁사 동향 (2026-11-29, 065) — 회사 확인 회원만, 없으면 자리 없음 */}
-        <RivalFeedCompact className="mt-8" />
+        <RivalChangesCompact className="mt-8" />
 
         {soon.length > 0 && (
           <section className="mt-8">

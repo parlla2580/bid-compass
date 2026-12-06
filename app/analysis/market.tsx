@@ -1,14 +1,14 @@
 'use client';
 
-import { RivalFeed } from '@/components/rival-feed';
+import { RivalSection } from '@/components/rivals';
 import { fetchMarketTrend } from '@/lib/analysis';
 import Link from 'next/link';
 import { useEffect, useState } from 'react';
-import { ChevronDown, ChevronRight, Lightbulb } from 'lucide-react';
+import { ChevronRight, Lightbulb } from 'lucide-react';
 import { Card } from '@/components/layout';
 import { Tip } from '@/components/tip';
-import { fmtDate, fmtShort } from '@/lib/format';
-import { fetchH2H, fetchMissed, fetchMyBidList, fetchMyMarket, fetchRivalWins, type H2H, type MarketCompetitor, type Missed, type MyMarket, type RivalWin } from '@/lib/analysis';
+import { fmtDate } from '@/lib/format';
+import { fetchMissed, fetchMyBidList, fetchMyMarket, type Missed, type MyMarket } from '@/lib/analysis';
 import { bucketPhrase, winPattern, type WinPattern } from '@/lib/win-pattern';
 import { LoadingBox } from '@/components/loading';
 
@@ -16,13 +16,12 @@ import { LoadingBox } from '@/components/loading';
  * 입찰 분석 — 「시장 분석」 (010 my_market · 030 my_h2h · my_missed)
  * 2026-11-18 개편: 묘사(누가 있나) 대신 질문 셋에 답하고, 답마다 다음 행동(공고)으로 잇기
  *  Q1 우리는 어떤 판에서 이기나 — 내 투찰 기록을 조건별로 나눈 낙찰률 (lib/win-pattern)
- *  Q2 누구와 싸우고, 앞서고 있나 — 자주 만나는 회사와의 순위 비교 (030 my_h2h)
+ *  Q2 경쟁사 — 주요 경쟁사(겹침·12개월 투찰·낙찰·상세) · 신규 진입 · 최근 30일 변화 (074, components/rivals.tsx)
+ *     2026-12-06: '우위' 전적·시장 지도(우리 투찰 공고만으로 계산해 시장 점유로 읽히지 않음)·경쟁사 동향 목록을 대체
  *  Q3 우리 시장인데 놓친 공고 — 들어간 비율, 놓친 기관, 지금 열린 공고 (030 my_missed)
- *  그 밖(낙찰 금액 비중·다른 시장·새 회사)은 아래 '시장 지도'로
  * 근거 건수를 항상 함께 보여 주고, 표본이 적으면 숨기거나 '참고'로
  */
 
-const SHADES = ['#1D4ED8', '#3B6FE6', '#6B93EE', '#9DB7F4', '#C9D7F9'];
 const MIN_RELIABLE = 10;
 const chip = (on: boolean) => `h-9 shrink-0 rounded-full px-3.5 text-[14px] font-semibold transition ${on ? 'bg-ink text-white' : 'bg-white text-sub ring-1 ring-line'}`; // 우리 시장 개찰이 이보다 적으면 '데이터가 쌓이는 중' 표시
 
@@ -32,21 +31,14 @@ export function MarketSection() {
   // 시장 목록은 처음(전체) 결과의 것을 계속 씀
   const [segs, setSegs] = useState<MyMarket['markets']>(undefined);
   const [allN, setAllN] = useState(0);
+  const [rivalOrgs, setRivalOrgs] = useState(0); // 경쟁사 진출 기관 (전체 시장 기준)
   useEffect(() => {
     setM(undefined);
-    fetchMyMarket(3, seg).then((r) => { setM(r); if (!seg && r?.markets) { setSegs(r.markets); setAllN(r.my_openings ?? 0); } }).catch(() => setM(null));
+    fetchMyMarket(3, seg).then((r) => { setM(r); if (!seg && r?.markets) { setSegs(r.markets); setAllN(r.my_openings ?? 0); setRivalOrgs(r.other_markets?.length ?? 0); } }).catch(() => setM(null));
   }, [seg]);
   // Q1 — 전체 투찰 기준 (시장을 골라도 그대로)
   const [wp, setWp] = useState<WinPattern | null | undefined>(undefined);
   useEffect(() => { fetchMyBidList().then((l) => setWp(l ? winPattern(l) : null)).catch(() => setWp(null)); }, []);
-  // Q2 — 자주 만나는 회사 순위가 나온 뒤
-  const [h2h, setH2h] = useState<H2H[] | null | undefined>(undefined);
-  const compKey = (m?.competitors ?? []).map((c) => c.bizno).join(',');
-  useEffect(() => {
-    if (!m?.competitors) return;
-    setH2h(undefined);
-    fetchH2H(m.competitors.map((c) => c.bizno), seg).then(setH2h).catch(() => setH2h(null));
-  }, [compKey, seg]); // eslint-disable-line react-hooks/exhaustive-deps
   // Q3
   const [missed, setMissed] = useState<Missed | null | undefined>(undefined);
   useEffect(() => { setMissed(undefined); fetchMissed(seg).then(setMissed).catch(() => setMissed(null)); }, [seg]);
@@ -68,7 +60,6 @@ export function MarketSection() {
   if (!m || !m.verified) return null; // 010 실행 전이거나 회사 확인 전
 
   const n = m.my_openings ?? 0;
-  const comps = m.competitors ?? [];
   const thin = n < MIN_RELIABLE;
 
   return (
@@ -80,8 +71,8 @@ export function MarketSection() {
 
       <WinPatternCard wp={wp} />
 
-      {/* 경쟁사 동향 (2026-11-29, 065) — 시장 고르기와 상관없이 주요 경쟁사 10곳 */}
-      <RivalFeed />
+      {/* 경쟁사 (2026-12-06, 074) — 시장 고르기와 상관없이 전체 시장 기준 주요 경쟁사 10곳 */}
+      <RivalSection mySegs={(segs ?? []).map((x) => x.key)} footer={rivalOrgs > 0 ? <div className="mt-3"><ToSales label="경쟁사 진출 기관" n={rivalOrgs} plain chip="rival" /></div> : null} />
 
       <div className="px-1 pt-2">
         <h3 className="text-[17px] font-bold">{segName ? `'${segName}' 시장` : '우리 시장'}</h3>
@@ -92,35 +83,7 @@ export function MarketSection() {
       {/* 시장 흐름 (2026-11-29 확정) — 참가율(우리 시장 공고 중 들어간 비율) + 월별 공고 추세 (068) */}
       <MarketFlowCard d={missed} seg={seg} />
 
-      <div className="grid gap-3 lg:grid-cols-2 lg:items-start lg:gap-4">
-        <Card title="주요 경쟁사 전적" aside={<Tip title="주요 경쟁사 전적">같이 들어간 공고에서 누가 더 앞 순위였는지예요. 회사를 누르면 그 회사가 낙찰한 공고를 볼 수 있어요.</Tip>}>
-          {comps.length ? <Rivals comps={comps} market={seg} h2h={h2h} /> : <Empty text={`함께 ${n >= 10 ? 3 : 2}건 이상 들어간 회사 없음`} />}
-        </Card>
-        <MissedCard d={missed} />
-      </div>
-
-      <div className="px-1 pt-2"><h3 className="text-[17px] font-bold">시장 지도</h3></div>
-      <div className="grid gap-3 lg:grid-cols-2 lg:items-start lg:gap-4">
-        <Card title="이 시장 낙찰 금액" aside={m.market?.openings_with_winner ? <span className="text-[13px] text-mute">낙찰 {m.market.openings_with_winner}건 기준</span> : null}>
-          <Share market={m.market} />
-        </Card>
-
-        {/* 2026-11-29 확정안: 목록은 영업(기관 › 영업)으로, 여기는 한 줄 + 링크 */}
-        <ToSales label="경쟁사 진출" n={m.other_markets?.length ?? 0} chip="rival" />
-
-        <Card title="새로 들어온 회사" aside={<span className="text-[13px] text-mute">최근 90일</span>}>
-          {m.newcomers?.length ? (
-            <ul className="space-y-2.5">
-              {m.newcomers.map((c) => (
-                <li key={c.name} className="flex items-center justify-between gap-3 text-[15px]">
-                  <span className="truncate font-medium">{c.name}</span>
-                  <span className="shrink-0 text-[13px] text-mute">함께 {c.shared}건</span>
-                </li>
-              ))}
-            </ul>
-          ) : <Empty text="최근 새로 들어온 회사 없음" />}
-        </Card>
-      </div>
+      <MissedCard d={missed} />
     </section>
   );
 }
@@ -259,124 +222,4 @@ function MarketFlowCard({ d, seg }: { d: Missed | null | undefined; seg: string 
       ) : <p className="mt-3 text-[13px] text-mute">월별 공고 집계 중 · 매일 04:30 갱신</p>}
     </Card>
   );
-}
-
-const RIVAL_OPEN = 'bc.rivalOpen';
-/** 자주 만나는 회사와의 전적 — 순위 비교 막대(우리 앞섬 | 그쪽 앞섬), 누르면 이 시장에서 그 회사가 낙찰한 공고 (025·030) */
-function Rivals({ comps, market, h2h }: { comps: MarketCompetitor[]; market: string | null; h2h?: H2H[] | null }) {
-  const hmap = new Map((h2h ?? []).map((h) => [h.bizno, h]));
-  const [open, setOpen] = useState<number | null>(null);
-  const [wins, setWins] = useState<Record<string, RivalWin[] | null | undefined>>({});
-  const key = (b: number) => `${b}:${market ?? ''}`;
-  const toggle = (c: MarketCompetitor) => {
-    const next = open === c.bizno ? null : c.bizno;
-    setOpen(next);
-    try { if (next === null) sessionStorage.removeItem(RIVAL_OPEN); else sessionStorage.setItem(RIVAL_OPEN, `${next}:${market ?? ''}`); } catch { /* 무시 */ }
-    const k = key(c.bizno);
-    if (next === null || !c.wins || (k in wins && wins[k] !== null)) return; // 실패(null)면 다시 누를 때 다시 받음
-    setWins((w) => ({ ...w, [k]: undefined }));
-    fetchRivalWins(c.bizno, 3, market).then((r) => setWins((w) => ({ ...w, [k]: r }))).catch(() => setWins((w) => ({ ...w, [k]: null })));
-  };
-  // 2026-11-29 PPT 피드백 7: 회사 → 공고 → 뒤로 오면 펼친 회사 그대로 + 그 자리로 스크롤
-  useEffect(() => {
-    let saved: string | null = null;
-    try { saved = sessionStorage.getItem(RIVAL_OPEN); } catch { /* 무시 */ }
-    const [b, mk] = (saved ?? '').split(':');
-    const c = comps.find((x) => String(x.bizno) === b);
-    if (!c || (mk || null) !== (market ?? null) || open === c.bizno) return;
-    toggle(c);
-    requestAnimationFrame(() => document.getElementById(`rival-${c.bizno}`)?.scrollIntoView({ block: 'center' }));
-  }, [comps, market]); // eslint-disable-line react-hooks/exhaustive-deps
-  return (
-    <ul className="space-y-1">
-      {comps.map((c, i) => {
-        const on = open === c.bizno;
-        const list = wins[key(c.bizno)];
-        const h = hmap.get(c.bizno);
-        const cmp = h ? h.i_ahead + h.they_ahead : 0;
-        return (
-          <li key={`${c.bizno}-${i}`} id={`rival-${c.bizno}`}>
-            <button type="button" onClick={() => toggle(c)} aria-expanded={on} className="-mx-2 block w-[calc(100%+1rem)] rounded-xl px-2 py-2 text-left hover:bg-fill">
-              <div className="flex items-baseline justify-between gap-3 text-[14px]">
-                <span className="flex min-w-0 items-center gap-1 font-medium"><span className="truncate">{c.name}</span><ChevronDown className={`h-3.5 w-3.5 shrink-0 text-mute transition ${on ? 'rotate-180' : ''}`} /></span>
-                <span className="shrink-0 text-[12px] tabular-nums text-mute">대결 {c.shared.toLocaleString()}회{c.wins ? ` · 상대 낙찰 ${c.wins}` : ''}</span>
-              </div>
-              {h === undefined && h2h === undefined ? <div className="mt-1.5 h-2 animate-pulse rounded-full bg-fill" />
-                : cmp > 0 ? (
-                  <>
-                    <div className="mt-1.5 flex h-2 gap-0.5 overflow-hidden rounded-full">
-                      <div className="bg-brand" style={{ width: `${(h!.i_ahead / cmp) * 100}%` }} />
-                      <div className="flex-1 bg-[#E4E7EC]" />
-                    </div>
-                    <div className="mt-1 flex justify-between text-[12px] tabular-nums">
-                      <span className="text-brand">우리 우위 {h!.i_ahead}</span>
-                      <span className="text-mute">상대 우위 {h!.they_ahead}</span>
-                    </div>
-                  </>
-                ) : <p className="mt-1 text-[12px] text-mute">순위 비교 가능한 공고 없음</p>}
-            </button>
-            {on && (
-              <div className="mb-2 mt-1 rounded-xl bg-fill px-3.5 py-3 text-[13px]">
-                {!c.wins ? <p className="text-sub">함께 {c.shared}건 · 이 시장 낙찰 없음</p>
-                  : list === undefined ? <p className="text-mute">낙찰 공고 찾는 중</p>
-                  : list === null ? <p className="text-mute">준비 중 · 잠시 뒤 다시</p>
-                  : !list.length ? <p className="text-sub">낙찰 공고 없음</p>
-                  : (
-                    <>
-                      <p className="mb-2 font-semibold text-ink">이 시장에서 낙찰한 공고 {list.length}건{c.wins > list.length ? ` (최근 ${list.length}건)` : ''}</p>
-                      <ul className="space-y-2">
-                        {list.map((w) => (
-                          <li key={w.id}>
-                            <Link href={`/analysis/${w.id}`} className="block hover:underline">
-                              <span className="line-clamp-1 font-medium text-ink">{w.title}</span>
-                              <span className="text-[12px] text-mute">{[w.org, w.opened_at ? fmtDate(new Date(w.opened_at)) : null, w.amount ? `${fmtShort(w.amount)}원` : null].filter(Boolean).join(' · ')}</span>
-                            </Link>
-                          </li>
-                        ))}
-                      </ul>
-                    </>
-                  )}
-              </div>
-            )}
-          </li>
-        );
-      })}
-    </ul>
-  );
-}
-
-/** 100% 막대 — 상위 회사·우리·그 외 */
-function Share({ market }: { market: MyMarket['market'] }) {
-  if (!market || !market.total_amount) return <Empty text="낙찰 금액 있는 개찰 없음" />;
-  const total = market.total_amount;
-  const leaders = market.leaders.filter((l) => !l.me);
-  const segs = [
-    ...leaders.map((l, i) => ({ name: l.name, amount: l.amount, color: SHADES[i] ?? '#C9D7F9' })),
-    ...(market.mine > 0 ? [{ name: '우리 회사', amount: market.mine, color: '#191C21' }] : []),
-  ];
-  const rest = Math.max(0, total - segs.reduce((s, x) => s + x.amount, 0));
-  const all = [...segs, ...(rest > 0 ? [{ name: '그 외', amount: rest, color: '#E8EAED' }] : [])];
-  const top3 = leaders.slice(0, 3).reduce((s, x) => s + x.amount, 0);
-  return (
-    <div>
-      <p className="text-[15px] text-sub">상위 3곳 점유 <b className="text-[20px] font-bold text-ink">{Math.round((top3 / total) * 100)}%</b></p>
-      <div className="mt-3 flex h-4 overflow-hidden rounded-full">
-        {all.map((s) => <div key={s.name} title={`${s.name} ${Math.round((s.amount / total) * 100)}%`} style={{ width: `${(s.amount / total) * 100}%`, background: s.color }} />)}
-      </div>
-      <ul className="mt-4 space-y-2 text-[14px]">
-        {all.map((s) => (
-          <li key={s.name} className="flex items-center gap-2">
-            <i className="h-2.5 w-2.5 shrink-0 rounded-sm" style={{ background: s.color }} />
-            <span className={`min-w-0 flex-1 truncate ${s.name === '우리 회사' ? 'font-semibold' : ''}`}>{s.name}</span>
-            <span className="shrink-0 tabular-nums text-mute">{fmtShort(s.amount)}원</span>
-            <span className="w-10 shrink-0 text-right font-semibold tabular-nums">{Math.round((s.amount / total) * 100)}%</span>
-          </li>
-        ))}
-      </ul>
-    </div>
-  );
-}
-
-function Empty({ text }: { text: string }) {
-  return <p className="py-6 text-center text-[14px] text-mute">{text}</p>;
 }
