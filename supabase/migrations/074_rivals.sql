@@ -6,11 +6,12 @@
 --   · 신규 진입 업체: 우리 시장(최근 3년 우리 투찰의 시장 키) 공고에 최근 90일 안에 처음 투찰한 회사 (12개월 공고 기준)
 --   · 경쟁사 변화(최근 30일, 경쟁사 동향 대체): 신규 기관 · 낙찰 증가 · 저장 기관 낙찰
 --  계산 위치 (디스크 I/O)
---   · 12개월 통계·상세·신규 진입 → 분석 미리 계산(analysis-cache, 6시간마다 1곳)에서 3일마다. 화면은 저장값을 나이와 상관없이 씀
+--   · 12개월 통계·상세·신규 진입 → 예약 rivals-cache(매시 17분, 1회 5분 안)에서 3일마다. 화면은 저장값을 나이와 상관없이 씀
 --   · 최근 30일 변화 → 화면에서 부를 때 계산, 회사별 1시간 저장 (065 와 같은 방식: 30일 개찰 → 투찰 순위 기본키)
 --  가격 습관(투찰률)은 넣지 않음 (사용자 결정)
 -- 실행: Supabase 대시보드 > SQL Editor 에 전체를 붙여 넣고 Run. 여러 번 실행해도 됩니다.
---       맨 아래 '지금 한 번'이 최근 14일 로그인 회사 결과를 바로 채웁니다 (회사 수에 따라 몇 분).
+--       함수·예약만 만들어 몇 초 안에 끝납니다. 결과는 매시 17분 예약이 채웁니다.
+--  (12/6 수정) 처음 버전은 맨 아래 계산 때문에 대시보드 연결이 끊겨 전체가 취소됨 → 계산을 예약으로 옮김
 -- =========================================================
 set statement_timeout = '15min';
 
@@ -147,77 +148,59 @@ begin
 end $$;
 revoke all on function public.market_newcomers_live() from anon, authenticated, public;
 
--- 4) 회사 하나 분 미리 계산 (예약·지금 한 번 공용) — 3일 지난 것만
-create or replace function public.refresh_rivals_for(b bigint)
-returns void language plpgsql volatile security definer set search_path = public as $$
-declare comps jsonb; ids bigint[]; t bigint;
+-- 4) 경쟁사 미리 계산 예약 (12/6 수정: 처음 버전은 '지금 한 번'으로 모든 회사를 SQL 편집기 안에서 계산하다
+--    대시보드 연결이 끊겨 전체가 취소됨 → 별도 예약으로 나눔. 분석 미리 계산(073)은 건드리지 않음)
+--  · 매시 17분, 최근 14일 로그인 + 시장 분석 저장된 회사
+--  · 계산 단위(경쟁사 통계 → 신규 진입 → 회사 상세 하나씩)마다 3일 지난 것만, 시작 5분이 지나면 새 단위를 시작하지 않음
+--  · 할 일이 없으면 저장 여부만 확인하고 바로 끝남
+create or replace function public.refresh_rivals_job()
+returns int language plpgsql volatile security definer set search_path = public as $$
+declare b bigint; comps jsonb; ids bigint[]; t bigint; n int := 0; t0 timestamptz := clock_timestamp();
 begin
-  perform set_config('app.as_bizno', b::text, true);
-  select result->'competitors' into comps from analysis_cache where bizno = b and kind = 'market' and arg = '3|';
-  if comps is not null and jsonb_array_length(comps) > 0 then
-    ids := array(select (x->>'bizno')::bigint from jsonb_array_elements(comps) x);
-    if not exists (select 1 from analysis_cache where bizno = b and kind = 'rivals12' and arg = '' and at > now() - interval '3 days') then
-      insert into analysis_cache values (b, 'rivals12', '', rival_board_live(ids), now())
-      on conflict (bizno, kind, arg) do update set result = excluded.result, at = now();
-    end if;
-    foreach t in array ids loop
-      if not exists (select 1 from analysis_cache where bizno = t and kind = 'profile' and arg = '' and at > now() - interval '3 days') then
-        insert into analysis_cache values (t, 'profile', '', rival_profile_live(t), now())
-        on conflict (bizno, kind, arg) do update set result = excluded.result, at = now();
-      end if;
-    end loop;
-  end if;
-  if not exists (select 1 from analysis_cache where bizno = b and kind = 'newcomers' and arg = '' and at > now() - interval '3 days') then
-    insert into analysis_cache values (b, 'newcomers', '', coalesce(market_newcomers_live(), '{}'::jsonb), now())
-    on conflict (bizno, kind, arg) do update set result = excluded.result, at = now();
-  end if;
-end $$;
-revoke all on function public.refresh_rivals_for(bigint) from anon, authenticated, public;
-
--- 5) 분석 미리 계산 (073 그대로 + 맨 끝에 경쟁사 미리 계산 한 줄)
-create or replace function public.refresh_analysis_cache()
-returns int language plpgsql volatile security definer set search_path = public
-set statement_timeout = '15min' as $$
-declare b bigint; r jsonb; m text; n int := 0;
-begin
-  if not pg_try_advisory_xact_lock(hashtext('refresh_analysis_cache')) then return -1; end if;
+  if not pg_try_advisory_xact_lock(hashtext('refresh_rivals_job')) then return -1; end if;
   for b in
-    select x.b from (
-      select distinct nullif(regexp_replace(v.bizno, '\D', '', 'g'), '')::bigint as b
-      from company_verifications v join auth.users u on u.id = v.user_id
-      where v.bizno is not null and u.last_sign_in_at > now() - interval '14 days'
-    ) x
-    where x.b is not null
-    order by (select min(c.at) from analysis_cache c where c.bizno = x.b) nulls first
-    limit 1
+    select distinct nullif(regexp_replace(v.bizno, '\D', '', 'g'), '')::bigint
+    from company_verifications v join auth.users u on u.id = v.user_id
+    where v.bizno is not null and u.last_sign_in_at > now() - interval '14 days'
   loop
+    continue when b is null;
+    exit when clock_timestamp() - t0 > interval '5 minutes';
     perform set_config('app.as_bizno', b::text, true);
-    if not exists (select 1 from analysis_cache where bizno = b and kind = 'market' and arg = '3|' and at > now() - interval '3 days') then
-      r := my_market_live(3, null);
-      insert into analysis_cache values (b, 'market', '3|', r, now()) on conflict (bizno, kind, arg) do update set result = excluded.result, at = now();
-      for m in select x->>'key' from jsonb_array_elements(coalesce(r->'markets', '[]'::jsonb)) x limit 3 loop
-        insert into analysis_cache values (b, 'market', '3|' || m, my_market_live(3, m), now())
+    select result->'competitors' into comps from analysis_cache where bizno = b and kind = 'market' and arg = '3|';
+    if comps is not null and jsonb_array_length(comps) > 0 then
+      ids := array(select (x->>'bizno')::bigint from jsonb_array_elements(comps) x);
+      if not exists (select 1 from analysis_cache where bizno = b and kind = 'rivals12' and arg = '' and at > now() - interval '3 days') then
+        insert into analysis_cache values (b, 'rivals12', '', rival_board_live(ids), now())
         on conflict (bizno, kind, arg) do update set result = excluded.result, at = now();
-      end loop;
+        n := n + 1;
+      end if;
+    end if;
+    exit when clock_timestamp() - t0 > interval '5 minutes';
+    if not exists (select 1 from analysis_cache where bizno = b and kind = 'newcomers' and arg = '' and at > now() - interval '3 days') then
+      insert into analysis_cache values (b, 'newcomers', '', coalesce(market_newcomers_live(), '{}'::jsonb), now())
+      on conflict (bizno, kind, arg) do update set result = excluded.result, at = now();
       n := n + 1;
     end if;
-    if not exists (select 1 from analysis_cache where bizno = b and kind = 'missed' and arg = '90|' and at > now() - interval '6 hours') then
-      insert into analysis_cache values (b, 'missed', '90|', my_missed_live(90, null), now())
-      on conflict (bizno, kind, arg) do update set result = excluded.result, at = now();
+    if ids is not null then
+      foreach t in array ids loop
+        exit when clock_timestamp() - t0 > interval '5 minutes';
+        if not exists (select 1 from analysis_cache where bizno = t and kind = 'profile' and arg = '' and at > now() - interval '3 days') then
+          insert into analysis_cache values (t, 'profile', '', rival_profile_live(t), now())
+          on conflict (bizno, kind, arg) do update set result = excluded.result, at = now();
+          n := n + 1;
+        end if;
+      end loop;
     end if;
-    if not exists (select 1 from peer_cache where bizno = b and months = 12 and at > now() - interval '3 days') then
-      insert into peer_cache (bizno, months, result, at) values (b, 12, peers_for(b, 12), now())
-      on conflict (bizno, months) do update set result = excluded.result, at = excluded.at;
-    end if;
-    perform refresh_rivals_for(b);   -- 074
+    ids := null;
   end loop;
   perform set_config('app.as_bizno', '', true);
   return n;
 end $$;
-revoke all on function public.refresh_analysis_cache() from anon, authenticated, public;
+revoke all on function public.refresh_rivals_job() from anon, authenticated, public;
+select cron.schedule('rivals-cache', '17 * * * *', $job$set statement_timeout = '15min'; select public.refresh_rivals_job()$job$);
 
--- 6) 회원이 부르는 함수
--- 6-1) 주요 경쟁사 목록 + 12개월 통계 + 최근 30일 변화
+-- 5) 회원이 부르는 함수
+-- 5-1) 주요 경쟁사 목록 + 12개월 통계 + 최근 30일 변화
 create or replace function public.rival_board()
 returns jsonb language plpgsql volatile security definer set search_path = public
 set statement_timeout = '20s' as $$
@@ -278,7 +261,7 @@ end $$;
 revoke all on function public.rival_board() from anon, public;
 grant execute on function public.rival_board() to authenticated;
 
--- 6-2) 회사 상세 — 저장값(나이 상관없이), 없으면 바로 계산
+-- 5-2) 회사 상세 — 저장값(나이 상관없이), 없으면 바로 계산
 create or replace function public.rival_profile(p_bizno bigint)
 returns jsonb language plpgsql volatile security definer set search_path = public
 set statement_timeout = '20s' as $$
@@ -296,7 +279,7 @@ end $$;
 revoke all on function public.rival_profile(bigint) from anon, public;
 grant execute on function public.rival_profile(bigint) to authenticated;
 
--- 6-3) 신규 진입 업체 — 저장값만 (미리 계산이 채움)
+-- 5-3) 신규 진입 업체 — 저장값만 (미리 계산이 채움)
 create or replace function public.market_newcomers()
 returns jsonb language plpgsql stable security definer set search_path = public as $$
 declare me bigint := my_verified_bizno(); r jsonb;
@@ -309,22 +292,7 @@ end $$;
 revoke all on function public.market_newcomers() from anon, public;
 grant execute on function public.market_newcomers() to authenticated;
 
--- 7) 지금 한 번 — 최근 14일 로그인 회사 (시장 분석이 저장된 회사만 경쟁사 계산)
-do $$
-declare b bigint;
-begin
-  for b in
-    select distinct nullif(regexp_replace(v.bizno, '\D', '', 'g'), '')::bigint
-    from company_verifications v join auth.users u on u.id = v.user_id
-    where v.bizno is not null and u.last_sign_in_at > now() - interval '14 days'
-  loop
-    continue when b is null;
-    perform refresh_rivals_for(b);
-  end loop;
-  perform set_config('app.as_bizno', '', true);
-end $$;
-
--- 확인: 회사 수 · 경쟁사 통계 · 상세 · 신규 진입 저장 수 (회사 수와 비슷하면 정상)
-select (select count(*) from analysis_cache where kind = 'rivals12') as "경쟁사 통계",
+-- 확인: 예약 'rivals-cache' 가 보이면 정상. 저장 수는 실행 직후 0 이고, 매시 17분부터 채워짐
+select (select schedule from cron.job where jobname = 'rivals-cache') as "예약 주기", (select count(*) from analysis_cache where kind = 'rivals12') as "경쟁사 통계",
        (select count(*) from analysis_cache where kind = 'profile') as "회사 상세",
        (select count(*) from analysis_cache where kind = 'newcomers') as "신규 진입";
