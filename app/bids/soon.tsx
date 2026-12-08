@@ -101,8 +101,8 @@ function Row({ m }: { m: PrespecMatch }) {
       <button type="button" onClick={() => setOpen((v) => !v)} aria-expanded={open} className="flex w-full items-start gap-3 px-5 py-3.5 text-left hover:bg-fill/50">
         <span className="min-w-0 flex-1">
           <span className="flex flex-wrap items-center gap-1.5">
-            <span className={`rounded px-1.5 py-0.5 text-[11px] font-semibold ${s.c}`}>{s.label}{p.status === 'opinion' && left !== null ? ` · D-${Math.max(0, left)}` : ''}</span>
-            {p.sw && <span className="rounded bg-fill px-1.5 py-0.5 text-[11px] text-mute">SW사업</span>}
+            <span className={`rounded px-1.5 py-0.5 text-cap font-semibold ${s.c}`}>{s.label}{p.status === 'opinion' && left !== null ? ` · D-${Math.max(0, left)}` : ''}</span>
+            {p.sw && <span className="rounded bg-fill px-1.5 py-0.5 text-cap text-mute">SW사업</span>}
           </span>
           <span className="mt-1 line-clamp-2 text-[15px] font-semibold leading-snug">{p.title}</span>
           <span className="mt-0.5 block truncate text-[13px] text-mute">{meta}</span>

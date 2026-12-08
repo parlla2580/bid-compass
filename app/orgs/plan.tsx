@@ -226,16 +226,16 @@ export function PlanView() {
         </p>
 
         {/* ③ 월별 막대 */}
-        <p className="mt-4 flex items-center gap-3 text-[11px] text-mute"><span className="flex items-center gap-1"><i className="inline-block h-2 w-2 rounded-sm bg-brand" />유효</span><span className="flex items-center gap-1"><i className="inline-block h-2 w-2 rounded-sm bg-[#C9D7F9]" />우리 품목</span></p>
+        <p className="mt-4 flex items-center gap-3 text-cap text-mute"><span className="flex items-center gap-1"><i className="inline-block h-2 w-2 rounded-sm bg-brand" />유효</span><span className="flex items-center gap-1"><i className="inline-block h-2 w-2 rounded-sm bg-brand-tint" />우리 품목</span></p>
         <div className="mt-2 flex h-24 items-end gap-1">
           {months.map((x) => (
             <button key={x.m} type="button" onClick={() => jump(x.k)} className="flex min-w-0 flex-1 flex-col items-center gap-1" aria-label={`${x.m}월 ${x.n}건 · 유효 ${x.v}건`}>
               <span className="text-[10px] tabular-nums text-mute">{x.n || ''}</span>
               {/* 전체(연한) 위에 유효(진한) 겹침 · 지난 달은 흐리게 */}
-              <span className={`flex w-full flex-col justify-end overflow-hidden rounded-t bg-[#C9D7F9] ${x.k < cur ? 'opacity-40' : ''} ${x.k === cur ? 'ring-2 ring-brand ring-offset-1' : ''}`} style={{ height: `${Math.max(2, (x.n / maxN) * 56)}px` }}>
+              <span className={`flex w-full flex-col justify-end overflow-hidden rounded-t bg-brand-tint ${x.k < cur ? 'opacity-40' : ''} ${x.k === cur ? 'ring-2 ring-brand ring-offset-1' : ''}`} style={{ height: `${Math.max(2, (x.n / maxN) * 56)}px` }}>
                 <span className="w-full bg-brand" style={{ height: `${x.n ? (x.v / x.n) * 100 : 0}%` }} />
               </span>
-              <span className={`text-[11px] tabular-nums ${x.k === cur ? 'font-bold text-brand' : 'text-mute'}`}>{x.m}</span>
+              <span className={`text-cap tabular-nums ${x.k === cur ? 'font-bold text-brand' : 'text-mute'}`}>{x.m}</span>
             </button>
           ))}
         </div>
@@ -253,9 +253,9 @@ export function PlanView() {
                 <button type="button" onClick={() => toggle(x.k)} aria-expanded={on} className="flex w-full items-center gap-2 py-2.5 text-left">
                   <span className={`w-10 shrink-0 text-[15px] font-bold tabular-nums ${past ? 'text-mute' : ''}`}>{x.m}월</span>
                   <span className="flex-1 text-[13px] tabular-nums text-sub">{rows.length ? `발주 예정 ${rows.length}건 · ${won(rows.reduce((s, p) => s + Number(p.amount ?? 0), 0))}` : '발주 예정 없음'}</span>
-                  {x.k === cur && <span className="rounded bg-brand px-1.5 py-0.5 text-[11px] font-semibold text-white">이번 달</span>}
-                  {x.k === addMonth(cur, 1) && <span className="rounded bg-brand-soft px-1.5 py-0.5 text-[11px] font-semibold text-brand">다음 달</span>}
-                  {past && <span className="rounded bg-fill px-1.5 py-0.5 text-[11px] text-mute">지남</span>}
+                  {x.k === cur && <span className="rounded bg-brand px-1.5 py-0.5 text-cap font-semibold text-white">이번 달</span>}
+                  {x.k === addMonth(cur, 1) && <span className="rounded bg-brand-soft px-1.5 py-0.5 text-cap font-semibold text-brand">다음 달</span>}
+                  {past && <span className="rounded bg-fill px-1.5 py-0.5 text-cap text-mute">지남</span>}
                   <ChevronDown className={`h-4 w-4 shrink-0 text-mute transition ${on ? 'rotate-180' : ''}`} />
                 </button>
                 {on && <div className="pb-3"><MonthBody k={x.k} byYm={byYm} rows={rows} scoreOf={scoreOf} /></div>}

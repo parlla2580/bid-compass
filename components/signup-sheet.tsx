@@ -115,7 +115,7 @@ export function SignupSheet({ open, onClose, onDone, reason }: {
         {field('su-ceo', '대표자명',
           <input id="su-ceo" autoComplete="off" value={ceo} onChange={(e) => setCeo(e.target.value)} placeholder="사업자등록증의 대표자 성명" className={INPUT_CLS} />,
           '나라장터 등록 정보와 맞춰 회사를 확인해요. 공동대표는 한 분 이름만. 대표자명은 저장하지 않아요.')}
-        {error && <p role="alert" className="-mt-1 rounded-xl bg-[#FEF2F2] px-3.5 py-2.5 text-[14px] leading-relaxed text-bad">{error}</p>}
+        {error && <p role="alert" className="-mt-1 rounded-xl bg-bad-soft px-3.5 py-2.5 text-[14px] leading-relaxed text-bad">{error}</p>}
 
         <div className="space-y-2 rounded-btn bg-fill p-4 text-[14px]">
           <label className="flex items-center gap-2 font-semibold">

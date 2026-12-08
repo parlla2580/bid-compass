@@ -103,7 +103,7 @@ function Row({ it, single, budget, want, total, locked, onSignup }: {
       <div className="flex items-baseline justify-between gap-3">
         <p className="flex min-w-0 items-center gap-1.5">
           <span className="truncate text-[14px] font-semibold text-sub">{it.name ?? it.code}</span>
-          <span className="shrink-0 rounded bg-fill px-1.5 py-0.5 text-[11px] text-mute">분류 기준</span>
+          <span className="shrink-0 rounded bg-fill px-1.5 py-0.5 text-cap text-mute">분류 기준</span>
         </p>
         {!single && ok && <span className="shrink-0 text-[20px] font-bold tabular-nums tracking-tight">{won(it.p50)}</span>}
         {single && qtyText && <p className="shrink-0 text-[13px] text-sub">이 공고 <b className="font-semibold tabular-nums text-ink">{qtyText}</b></p>}
@@ -143,12 +143,12 @@ function Row({ it, single, budget, want, total, locked, onSignup }: {
           {/* 막대는 이 공고 예산과 비교할 수 있을 때만 (2026-11-23: 예산이 없으면 위 숫자를 다시 그린 것뿐이라 뺌) */}
           {sane != null && (
             <div className="relative mb-6 mt-4 h-2 rounded-full bg-fill">
-              <div className="absolute h-2 rounded-full bg-[#C9D7F9]" style={{ left: x(it.p25), width: `calc(${x(it.p75)} - ${x(it.p25)})` }} />
+              <div className="absolute h-2 rounded-full bg-brand-tint" style={{ left: x(it.p25), width: `calc(${x(it.p75)} - ${x(it.p25)})` }} />
               <div className="absolute -top-1 h-4 w-1 -translate-x-1/2 rounded bg-ink" style={{ left: x(it.p50) }} />
               <span className="absolute top-2.5 h-0 w-0 -translate-x-1/2 border-x-[6px] border-b-[8px] border-x-transparent border-b-brand" style={{ left: x(sane) }} />
               {/* 보통 범위 양 끝 — 왼쪽 숫자는 끝점에서 왼쪽으로, 오른쪽 숫자는 오른쪽으로 펼쳐 겹치지 않게 */}
-              <span className="absolute top-3.5 -translate-x-full whitespace-nowrap pr-0.5 text-[11px] tabular-nums text-mute" style={{ left: x(it.p25) }}>{won(it.p25)}</span>
-              <span className="absolute top-3.5 whitespace-nowrap pl-0.5 text-[11px] tabular-nums text-mute" style={{ left: x(it.p75) }}>{won(it.p75)}</span>
+              <span className="absolute top-3.5 -translate-x-full whitespace-nowrap pr-0.5 text-cap tabular-nums text-mute" style={{ left: x(it.p25) }}>{won(it.p25)}</span>
+              <span className="absolute top-3.5 whitespace-nowrap pl-0.5 text-cap tabular-nums text-mute" style={{ left: x(it.p75) }}>{won(it.p75)}</span>
             </div>
           )}
         </>
@@ -192,6 +192,6 @@ function Row({ it, single, budget, want, total, locked, onSignup }: {
 function Diff({ v, it }: { v: number; it: ItemPrice }) {
   if (v >= it.p25 && v <= it.p75) return <span className="rounded bg-ok/10 px-1.5 py-0.5 text-[12px] font-semibold text-ok">적정</span>;
   const d = Math.round(((v - it.p50) / it.p50) * 100);
-  const cls = d > 0 ? 'bg-[#FFF4E5] text-[#B45309]' : 'bg-brand-soft text-brand';
+  const cls = d > 0 ? 'bg-caution-soft text-caution' : 'bg-brand-soft text-brand';
   return <span className={`whitespace-nowrap rounded px-1.5 py-0.5 text-[12px] font-semibold tabular-nums ${cls}`}>평균 대비 {d > 0 ? '+' : ''}{d}%</span>;
 }

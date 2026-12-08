@@ -2,7 +2,7 @@
 
 import Link, { useLinkStatus } from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
-import { ArrowLeft, BarChart3, Bell, Calculator, ChevronRight, CircleUserRound, Compass, FileText, House, LogIn, ShieldAlert, UserRound, Building2 } from 'lucide-react';
+import { ArrowLeft, BarChart3, Bell, Briefcase, Calculator, ChevronRight, CircleUserRound, Compass, FileText, House, LayoutGrid, LogIn, ShieldAlert, UserRound } from 'lucide-react';
 import { useEffect, type ReactNode } from 'react';
 import { useStore } from '@/lib/store';
 import { useInbox } from '@/lib/inbox';
@@ -24,14 +24,20 @@ export function Shell({ children, nav = true, tabs = nav, wide = false }: { chil
   );
 }
 
-const NAV = [
-  { href: '/', label: '홈', Icon: House, match: (p: string) => p === '/' },
-  { href: '/bids', label: '공고', Icon: FileText, match: (p: string) => p.startsWith('/bids') },
-  { href: '/analysis', label: '분석', desk: '입찰 분석', Icon: BarChart3, match: (p: string) => p.startsWith('/analysis') },
-  // 2026-11-22: 발주기관 찾기 · 영업(수의계약 기관) · 저장한 기관을 '기관' 탭 하나로 (분석 › 영업, 도구 › 발주기관에서 이동)
-  { href: '/orgs', label: '기관', desk: '발주기관', Icon: Building2, match: (p: string) => p.startsWith('/orgs') },
-  { href: '/calculator', label: '도구', desk: '투찰 도구', Icon: Calculator, match: (p: string) => p.startsWith('/calculator') },
-];
+/*
+ * 메뉴 (2026-12-08 사용자 확정 — UI 개편 1단계)
+ *  모바일 하단 = 홈 · 공고 · 영업 · 분석 · 전체 (기관 찾기·저장은 영업 안으로, 투찰 도구·알림·마이페이지는 '전체'로)
+ *  PC 왼쪽 메뉴는 공간이 있어 투찰 도구를 그대로 둠 ('전체' 대신)
+ */
+type NavItem = { href: string; label: string; desk?: string; Icon: typeof House; match: (p: string) => boolean };
+const HOME: NavItem = { href: '/', label: '홈', Icon: House, match: (p) => p === '/' };
+const BIDS: NavItem = { href: '/bids', label: '공고', Icon: FileText, match: (p) => p.startsWith('/bids') };
+const SALES: NavItem = { href: '/orgs', label: '영업', Icon: Briefcase, match: (p) => p.startsWith('/orgs') };
+const ANALYSIS: NavItem = { href: '/analysis', label: '분석', desk: '입찰 분석', Icon: BarChart3, match: (p) => p.startsWith('/analysis') || p.startsWith('/market') };
+const TOOLS: NavItem = { href: '/calculator', label: '도구', desk: '투찰 도구', Icon: Calculator, match: (p) => p.startsWith('/calculator') };
+const MORE: NavItem = { href: '/more', label: '전체', Icon: LayoutGrid, match: (p) => ['/more', '/calculator', '/mypage', '/inbox', '/terms', '/privacy'].some((x) => p.startsWith(x)) };
+const NAV_MOBILE = [HOME, BIDS, SALES, ANALYSIS, MORE];
+const NAV_DESK = [HOME, BIDS, SALES, ANALYSIS, TOOLS];
 
 function Logo() {
   return (
@@ -92,13 +98,13 @@ export function AccountBanner() {
     );
   }
   return (
-    <Link href="/mypage?verify=1" className="mt-4 flex items-center gap-3 rounded-box bg-[#FFF4E5] px-4 py-3.5 active:brightness-[.98]">
-      <ShieldAlert className="h-5 w-5 shrink-0 text-[#B45309]" />
+    <Link href="/mypage?verify=1" className="mt-4 flex items-center gap-3 rounded-box bg-caution-soft px-4 py-3.5 active:brightness-[.98]">
+      <ShieldAlert className="h-5 w-5 shrink-0 text-caution" />
       <span className="min-w-0 flex-1">
-        <span className="block text-[15px] font-semibold text-[#92400E]">회사 확인 필요</span>
-        <span className="block text-[13px] text-[#B45309]">확인 시 입찰 분석·업계 비교 열림</span>
+        <span className="block text-[15px] font-semibold text-caution-strong">회사 확인 필요</span>
+        <span className="block text-[13px] text-caution">확인 시 입찰 분석·업계 비교 열림</span>
       </span>
-      <span className="flex shrink-0 items-center text-[14px] font-semibold text-[#B45309]">확인<ChevronRight className="h-4 w-4" /></span>
+      <span className="flex shrink-0 items-center text-[14px] font-semibold text-caution">확인<ChevronRight className="h-4 w-4" /></span>
     </Link>
   );
 }
@@ -113,7 +119,7 @@ function SideMenu() {
     <aside className="sticky top-0 hidden h-screen w-60 shrink-0 flex-col border-r border-line bg-white px-4 py-6 lg:flex">
       <div className="mb-8 px-2"><Logo /></div>
       <nav className="space-y-1">
-        {NAV.map(({ href, label, desk, Icon, match }) => {
+        {NAV_DESK.map(({ href, label, desk, Icon, match }) => {
           const on = match(path);
           return (
             <Link key={href} href={href} aria-current={on ? 'page' : undefined} className={item(on)}>
@@ -133,7 +139,7 @@ function SideMenu() {
           </div>
         )}
         {state === 'unverified' && (
-          <Link href="/mypage?verify=1" className="flex items-center gap-2 rounded-2xl bg-[#FFF4E5] px-3 py-2.5 text-[14px] font-semibold text-[#B45309] hover:brightness-[.98]">
+          <Link href="/mypage?verify=1" className="flex items-center gap-2 rounded-2xl bg-caution-soft px-3 py-2.5 text-[14px] font-semibold text-caution hover:brightness-[.98]">
             <ShieldAlert className="h-[18px] w-[18px] shrink-0" /><span className="flex-1">회사 확인</span><ChevronRight className="h-4 w-4" />
           </Link>
         )}
@@ -183,9 +189,9 @@ function ProfileLink() {
   if (state === 'unverified') {
     return (
       <Link href="/mypage?verify=1" aria-label="회사 확인 필요 — 마이페이지"
-        className="ml-1 flex h-9 items-center gap-1.5 rounded-full bg-[#FFF4E5] pl-1 pr-3 active:brightness-[.97]">
+        className="ml-1 flex h-9 items-center gap-1.5 rounded-full bg-caution-soft pl-1 pr-3 active:brightness-[.97]">
         <Avatar corp={null} />
-        <span className="text-[13px] font-semibold text-[#B45309]">회사 확인</span>
+        <span className="text-[13px] font-semibold text-caution">회사 확인</span>
       </Link>
     );
   }
@@ -238,7 +244,7 @@ export function BottomNav() {
   return (
     <nav className="fixed inset-x-0 bottom-0 z-40 border-t border-line bg-white/95 pb-[env(safe-area-inset-bottom)] backdrop-blur lg:hidden">
       <ul className="mx-auto grid max-w-[760px] grid-cols-5">
-        {NAV.map(({ href, label, Icon, match }) => {
+        {NAV_MOBILE.map(({ href, label, Icon, match }) => {
           const on = match(pathname);
           return (
             <li key={href}>

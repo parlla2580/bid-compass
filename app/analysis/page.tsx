@@ -114,8 +114,8 @@ export default function AnalysisPage() {
               : <YearSection year={year} thisYear={thisYear} openOf={openOf} onPickYear={pickYear} />}
 
             {/* 기간이 정해진 비교 — 연도 선택과 별개 */}
-            <h3 className="flex items-center gap-1.5 px-1 pt-2 text-[16px] font-bold">누적 비교
-              <span className="rounded bg-white px-1.5 py-0.5 text-[11px] font-medium text-mute">연도 무관</span>
+            <h3 className="flex flex-wrap items-baseline gap-x-2 px-1 pt-4 text-t4 font-bold">누적 비교
+              <span className="text-t7 font-medium text-mute">연도 무관</span>
             </h3>
             {/* 투찰률 비교 (2026-11-29, 068) — 우리 vs 낙찰자 */}
             <RateCompareCard />

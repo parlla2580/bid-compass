@@ -101,7 +101,7 @@ export function WelcomeReport() {
         <label className="flex cursor-pointer items-center justify-center gap-1.5 pt-1 text-[13px] text-mute">
           <input type="checkbox" checked={hideToday} onChange={(e) => setHideToday(e.target.checked)} className="h-4 w-4 accent-brand" />오늘 하루 보지 않기
         </label></div>}>
-      <p className="mb-3 flex items-center gap-1.5 text-[13px] text-mute">나라장터 개찰 결과 기준<span className="rounded bg-fill px-1.5 py-0.5 text-[11px]">경쟁 입찰(2곳 이상)만</span></p>
+      <p className="mb-3 flex items-center gap-1.5 text-[13px] text-mute">나라장터 개찰 결과 기준<span className="rounded bg-fill px-1.5 py-0.5 text-cap">경쟁 입찰(2곳 이상)만</span></p>
       {body}
     </Sheet>
   );

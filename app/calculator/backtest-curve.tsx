@@ -99,7 +99,7 @@ export function BacktestCurveChart({ type, floor, R, lo, hi, cur }: {
         </svg>
 
         {/* 기준선 이름 — 선 오른쪽 위에 바로 */}
-        <span className="pointer-events-none absolute right-0 -translate-y-full pb-0.5 text-[11px] text-mute" style={{ top: `${Y(luck)}%` }}>무작위 기대값 {fmt(luck)}</span>
+        <span className="pointer-events-none absolute right-0 -translate-y-full pb-0.5 text-cap text-mute" style={{ top: `${Y(luck)}%` }}>무작위 기대값 {fmt(luck)}</span>
 
         {/* 지금 고른 지점 — 점만 (값은 '지난 개찰에 대입' 한 곳에서, 2026-11-22) */}
         <span className="pointer-events-none absolute h-2.5 w-2.5 -translate-x-1/2 -translate-y-1/2 rounded-full bg-brand ring-2 ring-white" style={{ left: `${X(at.s)}%`, top: `${Y(at.first)}%` }} />

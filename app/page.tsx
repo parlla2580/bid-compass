@@ -13,6 +13,7 @@ import { useJudged, useStore } from '@/lib/store';
 import { useSeen } from '@/lib/seen';
 import { isCatalog } from '@/lib/data';
 import { LoadingBox } from '@/components/loading';
+import { ListRow } from '@/components/list-row';
 
 /** S2. 홈 — 오늘의 요약만. 공고 목록은 '공고' 탭 한 곳에서 */
 export default function HomePage() {
@@ -61,19 +62,22 @@ export default function HomePage() {
         {/* 기한 2일 이하 '해야 할 일'만 한 줄 — 전체는 알림함(🔔) (기획 16장 A1) */}
         <UrgentStrip />
 
-        <section aria-label="요약" className="mt-5 grid grid-cols-3 gap-2 lg:gap-3">
-          {stats.map((s) => (
-            <Link key={s.label} href={s.href} className="min-w-0 rounded-box bg-white px-3 py-4 transition hover:bg-white/70 sm:px-4 lg:px-6 lg:py-5">
-              <p className="whitespace-nowrap text-[12px] text-mute sm:text-[13px] lg:text-[14px]">{s.label}</p>
-              <p className={`mt-1 text-[22px] font-bold lg:text-[28px] ${s.tone}`}>{s.value ?? '–'}<span className="ml-0.5 text-[14px] font-medium text-mute">건</span></p>
-            </Link>
-          ))}
-        </section>
+        {/* 2026-12-08 UI 개편 1단계: 상자 3개 → 카드 하나 3칸 · 0건은 회색 · 셋 다 0이면 숨김 (빈 숫자가 첫 화면 주인공이 되지 않게) */}
+        {(!judged || stats.some((x) => x.value)) && (
+          <section aria-label="요약" className="mt-5 grid grid-cols-3 divide-x divide-line rounded-box bg-white py-4 lg:py-5">
+            {stats.map((x) => (
+              <Link key={x.label} href={x.href} className="min-w-0 px-3 text-center transition hover:opacity-70 sm:px-4 lg:px-6 lg:text-left">
+                <p className="whitespace-nowrap text-cap text-mute sm:text-t7">{x.label}</p>
+                <p className={`mt-1 text-t3 font-bold tabular-nums lg:text-[28px] ${x.value ? x.tone : 'text-mute'}`}>{x.value ?? '–'}<span className="ml-0.5 text-t7 font-medium text-mute">건</span></p>
+              </Link>
+            ))}
+          </section>
+        )}
 
         {/* 오늘 가장 잘 맞는 공고 3건 — 전체 목록은 공고 탭에서 */}
         {matched.length > 0 && (
           <section className="mt-8">
-            <h2 className="mb-3 text-[18px] font-bold">적합도 상위 공고</h2>
+            <h2 className="mb-3 text-t4 font-bold">적합도 상위 공고</h2>
             <RowList>
               {[...matched].sort((x, y) => (y.fit?.score ?? -1) - (x.fit?.score ?? -1) || y.relevance - x.relevance).slice(0, 3)
                 .map((j) => <NoticeRow key={j.notice.id} item={j} lead="score" />)}
@@ -96,33 +100,16 @@ export default function HomePage() {
 
         {soon.length > 0 && (
           <section className="mt-8">
-            <h2 className="mb-3 text-[18px] font-bold">마감 임박 · 저장 공고</h2>
+            <h2 className="mb-3 text-t4 font-bold">마감 임박 · 저장 공고</h2>
             <RowList>{soon.slice(0, 3).map((j) => <NoticeRow key={j.notice.id} item={j} lead="none" />)}</RowList>
           </section>
         )}
 
-        <section className="mt-8 grid gap-2 lg:grid-cols-2 lg:gap-3">
-          <Link href="/analysis" className="flex items-center gap-4 rounded-box bg-white px-5 py-5 hover:bg-white/70">
-            <span className="flex-1">
-              <span className="block text-[16px] font-semibold">입찰 분석</span>
-              <span className="mt-0.5 block text-[14px] text-mute">우리 회사 투찰·낙찰 결과</span>
-            </span>
-            <ChevronRight className="h-5 w-5 text-mute" />
-          </Link>
-          <Link href="/market" className="flex items-center gap-4 rounded-box bg-white px-5 py-5 hover:bg-white/70">
-            <span className="flex-1">
-              <span className="block text-[16px] font-semibold">업종별 시장</span>
-              <span className="mt-0.5 block text-[14px] text-mute">공고 수 · 평균 경쟁 · 낙찰률 주요 구간</span>
-            </span>
-            <ChevronRight className="h-5 w-5 text-mute" />
-          </Link>
-          <Link href="/calculator" className="flex items-center gap-4 rounded-box bg-white px-5 py-5 hover:bg-white/70">
-            <span className="flex-1">
-              <span className="block text-[16px] font-semibold">투찰 금액 계산</span>
-              <span className="mt-0.5 block text-[14px] text-mute">사정률 분포로 금액 정하기</span>
-            </span>
-            <ChevronRight className="h-5 w-5 text-mute" />
-          </Link>
+        {/* 바로가기 — 상자 셋 → 목록 카드 하나 (2026-12-08) */}
+        <section className="mt-8 divide-y divide-line rounded-box bg-white px-5">
+          <ListRow href="/analysis" title="입찰 분석" sub="우리 회사 투찰·낙찰 결과" />
+          <ListRow href="/market" title="업종별 시장" sub="공고 수 · 평균 경쟁 · 낙찰률 주요 구간" />
+          <ListRow href="/calculator" title="투찰 금액 계산" sub="사정률 분포로 금액 정하기" />
         </section>
         {!notices && <LoadingBox className="mt-6 h-20" />}
       </main>

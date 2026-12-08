@@ -467,7 +467,7 @@ function ScorePanel({ type }: { type: BidType }) {
               style={{ '--p': `${(vals[s.key] / s.max) * 100}%` } as React.CSSProperties}
               onChange={(e) => setVals({ ...vals, [s.key]: Number(e.target.value) })} />
             {/* 항목별 바 — 배점 대비 획득 */}
-            <p className="mt-1 text-right text-[11px] text-mute">배점 대비 {Math.round((vals[s.key] / s.max) * 100)}%</p>
+            <p className="mt-1 text-right text-cap text-mute">배점 대비 {Math.round((vals[s.key] / s.max) * 100)}%</p>
           </div>
         ))}
         <div className="grid grid-cols-2 gap-3">

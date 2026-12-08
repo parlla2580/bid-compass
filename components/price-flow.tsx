@@ -24,17 +24,17 @@ export function PriceFlow({ now }: { now?: FlowStep }) {
         <span key={s.k} className="block">
           {/* 기초금액 → 예정가격 사이: 사정률 (예정가격 ÷ 기초금액) */}
           {s.k === '예정가격' && (
-            <span className={`mb-0.5 ml-3 flex items-center gap-1.5 rounded-md px-2 py-0.5 text-[11px] ${now === '사정률' ? 'bg-brand/40 font-semibold text-white ring-1 ring-brand' : 'text-white/60'}`}>
+            <span className={`mb-0.5 ml-3 flex items-center gap-1.5 rounded-md px-2 py-0.5 text-cap ${now === '사정률' ? 'bg-brand/40 font-semibold text-white ring-1 ring-brand' : 'text-white/60'}`}>
               ↓ 사정률<span className={now === '사정률' ? 'text-white' : 'text-white/45'}>예정가격 ÷ 기초금액</span>
             </span>
           )}
           <span className={`flex items-center justify-between gap-2 rounded-md px-2 py-1 ${now === s.k ? 'bg-brand/40 ring-1 ring-brand' : 'bg-white/10'}`}>
             <span className={now === s.k ? 'font-bold text-white' : 'text-white/70'}>{i + 1}. {s.k}</span>
-            <span className={`text-[11px] ${now === s.k ? 'font-semibold text-white' : 'text-white/50'}`}>{s.d}</span>
+            <span className={`text-cap ${now === s.k ? 'font-semibold text-white' : 'text-white/50'}`}>{s.d}</span>
           </span>
         </span>
       ))}
-      <span className="block pt-1 text-[11px] leading-snug text-white/70">예정가격은 개찰 때 정해져요. 투찰금액은 예정가격을 모르는 상태에서 써요.</span>
+      <span className="block pt-1 text-cap leading-snug text-white/70">예정가격은 개찰 때 정해져요. 투찰금액은 예정가격을 모르는 상태에서 써요.</span>
     </span>
   );
 }

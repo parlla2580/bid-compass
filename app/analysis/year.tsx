@@ -5,6 +5,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { ChevronRight, X } from 'lucide-react';
 import { Card } from '@/components/layout';
 import { Tip } from '@/components/tip';
+import { Delta } from '@/components/list-row';
 import { LoadingBox } from '@/components/loading';
 import { BTN_PRIMARY } from '@/components/ui';
 import { bidOutcome, fetchMyBidYear, kstMonth, kstYear, outcomeLabel, type NearMiss, type YearBidItem, type YearBids } from '@/lib/analysis';
@@ -30,7 +31,7 @@ export function YearTabs({ years, thisYear, year, onPick }: { years: number[]; t
         {years.map((y) => (
           <button key={y} type="button" role="tab" aria-selected={y === year} onClick={() => onPick(y)}
             className={`rounded-full px-4 py-1.5 text-[14px] font-semibold tabular-nums transition ${y === year ? 'bg-ink text-white' : 'text-mute'}`}>
-            {y}년{y > thisYear && <span className={`ml-1 text-[11px] font-medium ${y === year ? 'text-white/70' : 'text-mute'}`}>계획</span>}
+            {y}년{y > thisYear && <span className={`ml-1 text-cap font-medium ${y === year ? 'text-white/70' : 'text-mute'}`}>계획</span>}
           </button>
         ))}
       </div>
@@ -63,7 +64,6 @@ function aggregate(items: YearBidItem[]): Agg {
     detailed: comp.filter((i) => bidOutcome(i) !== 'pending' && bidOutcome(i) !== 'unknown' && (i.rank != null || i.note != null)).length,
   };
 }
-const pctDelta = (cur: number, prev: number) => (prev ? `${cur >= prev ? '+' : ''}${Math.round(((cur - prev) / prev) * 100)}%` : null);
 
 /** 그 해 데이터 + 비교할 앞 해 데이터 */
 function useYear(year: number) {
@@ -122,8 +122,8 @@ export function YearSection({ year, thisYear, openOf, onPickYear }: { year: numb
       }} />
       <YearHistory key={`${year}-${month ?? 0}`} items={monthItems} month={month} onClearMonth={() => setMonth(null)} />
 
-      <h3 className="flex items-center gap-1.5 px-1 pt-2 text-[16px] font-bold">{year}년 투찰 분석
-        <span className="rounded bg-white px-1.5 py-0.5 text-[11px] font-medium text-mute">경쟁 입찰 · 결과 확정분</span>
+      <h3 className="flex flex-wrap items-baseline gap-x-2 px-1 pt-4 text-t4 font-bold">{year}년 투찰 분석
+        <span className="text-t7 font-medium text-mute">경쟁 입찰 · 결과 확정분</span>
       </h3>
       <div className="grid gap-3 lg:grid-cols-2 lg:items-start lg:gap-4">
         <CompSizeCard items={items} />
@@ -141,14 +141,16 @@ function Summary({ items, prev, cmpLabel, partial, year, thisYear }: { items: Ye
   const a = useMemo(() => aggregate(items), [items]);
   const p = useMemo(() => (prev ? aggregate(prev) : null), [prev]);
   const excluded = [a.pending ? `결정 전 ${a.pending}` : null, a.unknown ? `결과 없음 ${a.unknown}` : null].filter(Boolean).join(' · ');
-  const sub = (cur: number, prv: number | undefined) => (p && prv != null ? `${cmpLabel} ${pctDelta(cur, prv) ?? `${prv.toLocaleString()}건`}` : undefined);
-  const rateDelta = p && a.rate != null && p.rate != null ? `${cmpLabel} ${a.rate >= p.rate ? '+' : ''}${((a.rate - p.rate) * 100).toFixed(1)}%p` : null;
+  // 증감은 색 글자 (2026-12-08 UI 개편 1단계 — 회색 상자 배지 대신)
+  const sub = (cur: number, prv: number | undefined) => (!p || prv == null ? undefined
+    : prv ? <Delta label={cmpLabel} value={((cur - prv) / prv) * 100} /> : <span className="text-cap text-mute">{cmpLabel} 0건</span>);
+  const rateDelta = p && a.rate != null && p.rate != null ? <Delta label={cmpLabel} value={(a.rate - p.rate) * 100} unit="%p" /> : null;
   return (
     <section className="grid gap-3 rounded-box bg-white p-5 lg:grid-cols-[220px_1fr] lg:items-center lg:gap-8 lg:p-7">
       <div>
         <Donut value={a.rate ?? 0} label="경쟁 입찰 낙찰률" />
         <p className="mt-1 text-center text-[12px] text-mute">결과 확정 {a.decided.toLocaleString()}건 중 낙찰 {a.won.toLocaleString()}건</p>
-        {rateDelta && <p className="mt-1 text-center"><span className="rounded bg-fill px-1.5 py-0.5 text-[11px] font-medium tabular-nums text-sub">{rateDelta}</span></p>}
+        {rateDelta && <p className="mt-1 text-center">{rateDelta}</p>}
         {excluded && (
           <p className="mt-1 flex items-center justify-center gap-1 text-[12px] text-mute">{excluded} 제외
             <Tip title="제외한 투찰">결정 전은 아직 낙찰자가 정해지지 않은 공고예요. 결과 없음은 개찰 뒤 60일이 지나도 낙찰자 정보가 없는 공고(유찰 등)예요.</Tip>
@@ -170,12 +172,12 @@ function Summary({ items, prev, cmpLabel, partial, year, thisYear }: { items: Ye
           <div className="rounded-2xl bg-fill px-3 py-3 lg:px-4">
             <dt className="flex items-center gap-1 text-[12px] text-mute">낙찰 금액<Tip title="낙찰 금액">그 해 낙찰한 공고의 낙찰 금액 합계예요. 1곳 참가(수의계약 등) 낙찰도 포함해요.</Tip></dt>
             <dd className="mt-0.5 font-semibold tabular-nums">{a.winAmt ? `${fmtShort(a.winAmt)}원` : '–'}</dd>
-            {p && p.winAmt > 0 && <dd className="mt-0.5 text-[11px] tabular-nums text-mute">{cmpLabel} {pctDelta(a.winAmt, p.winAmt)}</dd>}
+            {p && p.winAmt > 0 && <dd className="mt-0.5"><Delta label={cmpLabel} value={((a.winAmt - p.winAmt) / p.winAmt) * 100} /></dd>}
           </div>
           <div className="rounded-2xl bg-fill px-3 py-3 lg:px-4"><dt className="text-[12px] text-mute">평균 투찰률</dt><dd className="mt-0.5 font-semibold tabular-nums">{a.midRate ? fmtRate(a.midRate) : '–'}</dd></div>
           <div className="rounded-2xl bg-fill px-3 py-3 lg:px-4"><dt className="flex items-center gap-1 text-[12px] text-mute">평균 경쟁<Tip title="평균">평균은 가운데 값(중앙값)이에요. 하한 미달 투찰은 투찰률 평균에서 뺐어요.</Tip></dt><dd className="mt-0.5 font-semibold tabular-nums">{a.midPart ? `${Math.round(a.midPart).toLocaleString()}곳` : '–'}</dd></div>
         </dl>
-        {!!a.single && <p className="mt-2 flex items-center gap-1 text-[12px] text-mute"><span className="rounded bg-fill px-1.5 py-0.5 font-medium tabular-nums text-sub">1곳 참가 {a.single.toLocaleString()} · 낙찰 {a.singleWon.toLocaleString()} 별도</span>
+        {!!a.single && <p className="mt-2 flex items-center gap-1 text-cap tabular-nums text-mute">1곳 참가 {a.single.toLocaleString()} · 낙찰 {a.singleWon.toLocaleString()} 별도
           <Tip title="경쟁 입찰만 계산">참가 업체가 1곳인 개찰(수의계약·단가계약 등)은 거의 다 낙찰돼서 낙찰률 계산에서 뺐어요. 투찰 내역에는 모두 있어요.</Tip></p>}
         <Coverage total={a.decided} detailed={a.detailed} />
       </div>
@@ -202,11 +204,11 @@ function MonthBars({ items, year, thisYear, month, onPick }: { items: YearBidIte
             <button key={m.m} type="button" disabled={future || !m.total} aria-pressed={on} aria-label={`${m.m}월 투찰 ${m.total}건 낙찰 ${m.won}건`}
               onClick={() => onPick(on ? null : m.m)}
               className={`group flex h-full min-w-0 flex-1 flex-col items-center justify-end gap-1 rounded-lg pt-1 transition disabled:cursor-default ${on ? 'bg-brand-soft' : 'enabled:hover:bg-fill'} ${dim ? 'opacity-40' : ''}`}>
-              <span className="text-[11px] tabular-nums text-mute">{m.total || ''}</span>
+              <span className="text-cap tabular-nums text-mute">{m.total || ''}</span>
               <div className="relative w-[70%] max-w-[36px] rounded-t-md bg-line" style={{ height: `${(m.total / max) * 80}%` }}>
                 <div className="absolute inset-x-0 bottom-0 rounded-t-md bg-brand" style={{ height: m.total ? `${(m.won / m.total) * 100}%` : 0 }} />
               </div>
-              <span className={`whitespace-nowrap pb-1 text-[11px] tabular-nums ${on ? 'font-bold text-brand' : future ? 'text-line' : 'text-mute'}`}>{m.m}월</span>
+              <span className={`whitespace-nowrap pb-1 text-cap tabular-nums ${on ? 'font-bold text-brand' : future ? 'text-line' : 'text-mute'}`}>{m.m}월</span>
             </button>
           );
         })}
@@ -238,7 +240,7 @@ function YearHistory({ items, month, onClearMonth }: { items: YearBidItem[]; mon
   };
   return (
     <div id="year-history" className="scroll-mt-20">
-      <Card title="투찰 내역" aside={<span className="flex items-center gap-1.5 text-[13px] text-mute"><span className="rounded bg-fill px-1.5 py-0.5 text-[11px]">1곳 참가 포함</span>{items.length.toLocaleString()}건</span>}>
+      <Card title="투찰 내역" aside={<span className="text-t7 tabular-nums text-mute">1곳 참가 포함 · {items.length.toLocaleString()}건</span>}>
         <div className="no-scrollbar -mt-1 mb-2 flex gap-1.5 overflow-x-auto">
           {month && (
             <button type="button" onClick={onClearMonth} className="flex shrink-0 items-center gap-0.5 rounded-full bg-brand px-3 py-1 text-[13px] font-semibold text-white">
@@ -254,14 +256,14 @@ function YearHistory({ items, month, onClearMonth }: { items: YearBidItem[]; mon
         </div>
         {rows.length ? (
           <>
-            <p className="flex justify-end pr-7 text-[11px] text-mute">투찰률</p>
+            <p className="flex justify-end pr-7 text-cap text-mute">투찰률</p>
             <ul className="divide-y divide-line">
               {rows.slice(0, n).map((i) => {
                 const t = tag(i);
                 return (
                   <li key={`${i.id}`}>
                     <Link href={`/analysis/${i.id}`} className="flex items-center gap-3 py-3 hover:bg-fill/60">
-                      <span className={`w-[56px] shrink-0 py-1 text-center text-[12px] font-semibold leading-tight ${t.s ? 'rounded-xl' : 'rounded-full'} ${t.c}`}>{t.t}{t.s && <span className="block text-[11px] font-medium">{t.s}</span>}</span>
+                      <span className={`w-[56px] shrink-0 py-1 text-center text-[12px] font-semibold leading-tight ${t.s ? 'rounded-xl' : 'rounded-full'} ${t.c}`}>{t.t}{t.s && <span className="block text-cap font-medium">{t.s}</span>}</span>
                       <span className="min-w-0 flex-1">
                         <span className="line-clamp-2 text-[15px] font-medium">{i.title}</span>
                         <span className="mt-0.5 block truncate text-[12px] text-mute">{i.org ?? ''} · {fmtDate(new Date(i.opened_at))}{i.participants ? ` · ${i.participants}곳 참가` : ''}{!i.won && i.winner ? ` · 낙찰 ${i.winner}` : ''}</span>
@@ -320,8 +322,8 @@ function CompSizeCard({ items }: { items: YearBidItem[] }) {
               <div className="mb-1 flex items-baseline justify-between gap-2 text-[14px]">
                 <span className="font-medium">{r.label}</span>
                 <span className="flex items-center gap-1.5 tabular-nums text-mute">
-                  {r.n >= 10 && r.exp >= 2 && x >= 1.5 && <span className="rounded bg-ok/10 px-1.5 py-0.5 text-[11px] font-semibold text-ok">기대 이상</span>}
-                  {r.n >= 10 && r.exp >= 2 && x <= 0.5 && <span className="rounded bg-bad/10 px-1.5 py-0.5 text-[11px] font-semibold text-bad">기대 이하</span>}
+                  {r.n >= 10 && r.exp >= 2 && x >= 1.5 && <span className="rounded bg-ok/10 px-1.5 py-0.5 text-cap font-semibold text-ok">기대 이상</span>}
+                  {r.n >= 10 && r.exp >= 2 && x <= 0.5 && <span className="rounded bg-bad/10 px-1.5 py-0.5 text-cap font-semibold text-bad">기대 이하</span>}
                   {r.won}/{r.n}건 · <b className="font-semibold text-ink">{pct0(rt)}</b>
                 </span>
               </div>
@@ -392,14 +394,14 @@ function AmountCard({ items, full }: { items: YearBidItem[]; full: boolean }) {
   const maxN = Math.max(...rows.map((r) => r.n));
   return (
     <Card title="금액대별 성과" aside={<span className="text-[13px] text-mute">{full ? '기초금액' : '투찰 금액'} 기준</span>}>
-      <div className="mb-2 grid grid-cols-[1fr_auto_auto] gap-x-3 text-[11px] text-mute"><span>투찰 건수</span><span className="w-12 text-right">낙찰률</span><span className="w-16 text-right">낙찰 금액</span></div>
+      <div className="mb-2 grid grid-cols-[1fr_auto_auto] gap-x-3 text-cap text-mute"><span>투찰 건수</span><span className="w-12 text-right">낙찰률</span><span className="w-16 text-right">낙찰 금액</span></div>
       <ul className="space-y-3">
         {rows.map((r) => (
           <li key={r.label} className="grid grid-cols-[1fr_auto_auto] items-center gap-x-3 text-[14px]">
             <div className="min-w-0">
               <p className="mb-1 flex items-center gap-1.5"><span className="font-medium">{r.label}</span><span className="tabular-nums text-mute">{r.n}건</span>
-                {best?.label === r.label && rows.length > 1 && <span className="rounded bg-brand-soft px-1.5 py-0.5 text-[11px] font-semibold text-brand">낙찰률 최고</span>}</p>
-              <Bar v={r.n / maxN} tone="bg-[#C9CED6]" />
+                {best?.label === r.label && rows.length > 1 && <span className="rounded bg-brand-soft px-1.5 py-0.5 text-cap font-semibold text-brand">낙찰률 최고</span>}</p>
+              <Bar v={r.n / maxN} tone="bg-dim" />
             </div>
             <b className="w-12 text-right font-semibold tabular-nums">{pct0(r.won / r.n)}</b>
             <span className="w-16 text-right tabular-nums text-sub">{r.amt ? fmtShort(r.amt) : '–'}</span>
@@ -502,17 +504,17 @@ export function NextYearSection({ year, thisYear }: { year: number; thisYear: nu
           <div className="mt-4 flex h-28 items-end gap-1 lg:gap-3">
             {ms.map((m) => (
               <div key={m.m} className="flex h-full min-w-0 flex-1 flex-col items-center justify-end gap-1">
-                <span className="text-[11px] tabular-nums text-mute">{m.n || ''}</span>
+                <span className="text-cap tabular-nums text-mute">{m.n || ''}</span>
                 <div className="relative w-[70%] max-w-[36px] rounded-t-md bg-line" style={{ height: `${(m.n / maxN) * 80}%` }}>
                   <div className="absolute inset-x-0 bottom-0 rounded-t-md bg-brand" style={{ height: m.n ? `${(m.v / m.n) * 100}%` : 0 }} />
                 </div>
-                <span className="whitespace-nowrap text-[11px] tabular-nums text-mute">{m.m}월</span>
+                <span className="whitespace-nowrap text-cap tabular-nums text-mute">{m.m}월</span>
               </div>
             ))}
           </div>
         ) : (
           <p className="mt-4 flex flex-wrap items-center justify-center gap-1.5 text-[13px] text-mute">게시된 계획 없음
-            <span className="rounded bg-fill px-1.5 py-0.5 text-[12px] font-semibold text-sub">물품 계획 1월 집중 게시</span>
+            <span className="text-cap font-medium text-mute">물품 계획 1월 집중 게시</span>
           </p>
         )}
         <Link href="/orgs?tab=sales&view=plan" className="mt-4 flex items-center justify-center gap-0.5 rounded-btn bg-fill py-3 text-[15px] font-semibold text-brand">연간 계획 전체<ChevronRight className="h-4 w-4" /></Link>

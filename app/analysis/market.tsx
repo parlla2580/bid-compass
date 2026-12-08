@@ -128,7 +128,7 @@ function WinPatternCard({ wp }: { wp: WinPattern | null | undefined }) {
                       <span className="shrink-0 tabular-nums"><b className="font-semibold text-ink">{pct(b.rate)}</b><span className="ml-1 text-mute">{b.n}건</span></span>
                     </div>
                     <div className="relative h-2 rounded-full bg-fill">
-                      <div className={`h-2 rounded-full ${up ? 'bg-brand' : 'bg-[#C9D7F9]'}`} style={{ width: `${Math.max(2, b.rate * 100)}%` }} />
+                      <div className={`h-2 rounded-full ${up ? 'bg-brand' : 'bg-brand-tint'}`} style={{ width: `${Math.max(2, b.rate * 100)}%` }} />
                       <span className="absolute -top-0.5 h-3 w-px bg-ink/40" style={{ left: `${wp.rate * 100}%` }} aria-hidden />
                     </div>
                   </>
@@ -214,7 +214,7 @@ function MarketFlowCard({ d, seg }: { d: Missed | null | undefined; seg: string 
         <div className="mt-4 flex h-20 items-end gap-1">
           {months.map((x, i) => (
             <div key={x.ym} className="flex min-w-0 flex-1 flex-col items-center gap-1">
-              <div className={`w-full rounded-t ${i === months.length - 1 ? 'bg-brand' : 'bg-[#C9D7F9]'}`} style={{ height: `${Math.max(2, (x.n / max) * 56)}px` }} />
+              <div className={`w-full rounded-t ${i === months.length - 1 ? 'bg-brand' : 'bg-brand-tint'}`} style={{ height: `${Math.max(2, (x.n / max) * 56)}px` }} />
               <span className="text-[10px] tabular-nums text-mute">{Number(x.ym.slice(5))}</span>
             </div>
           ))}

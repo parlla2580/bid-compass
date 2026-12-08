@@ -33,7 +33,7 @@ export function CompetitionCard({ c, type }: { c: Competition | null | undefined
   return (
     <div className="rounded-box bg-white p-5 lg:col-span-2 lg:flex lg:items-center lg:gap-6 lg:p-6">
       <h2 className="flex shrink-0 items-center gap-1.5 text-[15px] font-bold">경쟁 규모
-        <span className="rounded bg-warn/10 px-1.5 py-0.5 text-[11px] font-semibold text-warn">추정</span>
+        <span className="rounded bg-warn/10 px-1.5 py-0.5 text-cap font-semibold text-warn">추정</span>
         <Tip title="경쟁 규모">
           1순위는 사정률 추첨에 크게 좌우돼서, 확률을 가장 크게 바꾸는 건 참가 업체 수예요.
           같은 기관의 지난 개찰이 3건 이상이면 그 기관 기준, 아니면 기초금액이 비슷한(0.5~2배) {type} 개찰 기준이에요.

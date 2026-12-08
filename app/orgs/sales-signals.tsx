@@ -52,7 +52,7 @@ function Row({ o, open }: { o: Opp; open?: number }) {
       <Link href={`/orgs?name=${encodeURIComponent(o.org)}`} className="min-w-0 flex-1 hover:opacity-80">
         <span className="flex items-center gap-1.5">
           <span className="truncate text-[15px] font-semibold">{o.org}</span>
-          {o.tag && <span className="shrink-0 rounded bg-fill px-1.5 py-0.5 text-[11px] text-mute">{o.tag}</span>}
+          {o.tag && <span className="shrink-0 rounded bg-fill px-1.5 py-0.5 text-cap text-mute">{o.tag}</span>}
         </span>
         <span className="mt-0.5 block text-[14px] font-bold tabular-nums text-ink">{o.key}</span>
         {o.sub.length > 0 && <span className="block truncate text-[12px] tabular-nums text-mute">{o.sub.join(' · ')}</span>}

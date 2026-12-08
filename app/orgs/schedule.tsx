@@ -123,7 +123,7 @@ export function ScheduleView() {
         </div>
 
         {/* 달력 */}
-        <div className="mt-4 grid grid-cols-7 text-center text-[11px] text-mute">{WD.map((w, i) => <span key={w} className={i === 0 ? 'text-bad' : ''}>{w}</span>)}</div>
+        <div className="mt-4 grid grid-cols-7 text-center text-cap text-mute">{WD.map((w, i) => <span key={w} className={i === 0 ? 'text-bad' : ''}>{w}</span>)}</div>
         <div className="mt-1 grid grid-cols-7 gap-y-1">
           {cells.map((d, i) => {
             if (!d) return <span key={`e${i}`} />;
@@ -154,8 +154,8 @@ export function ScheduleView() {
                   <Link href={it.href} className="flex items-start gap-2 py-2.5 hover:opacity-80">
                     <span className="min-w-0 flex-1">
                       <span className="flex flex-wrap items-center gap-1.5">
-                        <span className={`whitespace-nowrap rounded px-1.5 py-0.5 text-[11px] font-semibold ${TONE[it.kind]}`}>{it.kind}</span>
-                        {it.saved && <span className="whitespace-nowrap rounded bg-fill px-1.5 py-0.5 text-[11px] text-sub">저장 기관</span>}
+                        <span className={`whitespace-nowrap rounded px-1.5 py-0.5 text-cap font-semibold ${TONE[it.kind]}`}>{it.kind}</span>
+                        {it.saved && <span className="whitespace-nowrap rounded bg-fill px-1.5 py-0.5 text-cap text-sub">저장 기관</span>}
                         <span className="min-w-0 truncate text-[14px] font-semibold">{it.org}</span>
                       </span>
                       <span className="mt-0.5 block truncate text-[13px] text-sub">{it.title}</span>

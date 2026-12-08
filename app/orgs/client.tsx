@@ -31,25 +31,26 @@ const MIN = 10;
 const ym = (d: string | null) => (d ? `${d.slice(2, 4)}.${d.slice(5, 7)}` : '');
 
 type OrgTab = 'find' | 'sales' | 'saved';
-const TABS: [OrgTab, string][] = [['find', '찾기'], ['sales', '영업'], ['saved', '저장']];
+// 2026-12-08 하단 메뉴 '영업'으로 — 기본 탭 = 영업, 기관 찾기·저장은 그 옆 (예전 '/orgs' = 찾기 → '/orgs?tab=find')
+const TABS: [OrgTab, string][] = [['sales', '영업'], ['find', '기관 찾기'], ['saved', '저장']];
 
 export default function OrgPage() {
   const q = useSearchParams();
   const router = useRouter();
   const org = q.get('name') ?? '';
   const t = q.get('tab');
-  const tab: OrgTab = t === 'sales' || t === 'saved' ? t : 'find';
+  const tab: OrgTab = t === 'find' || t === 'saved' ? t : 'sales';
   if (org) return (
     <>
-      <BackHeader title="발주기관" fallback="/orgs" />
+      <BackHeader title="발주기관" fallback="/orgs?tab=find" />
       <OrgView org={org} />
     </>
   );
-  const pick = (x: OrgTab) => router.replace(x === 'find' ? '/orgs' : `/orgs?tab=${x}`, { scroll: false });
+  const pick = (x: OrgTab) => router.replace(x === 'sales' ? '/orgs' : `/orgs?tab=${x}`, { scroll: false });
   return (
     <>
       <Header />
-      <PageTitle title="발주기관" />
+      <PageTitle title="영업" />
       <div className="sticky top-14 z-20 bg-canvas/95 px-5 py-3 backdrop-blur lg:static lg:bg-transparent lg:px-0">
         <div className="flex rounded-btn bg-line/60 p-1 lg:inline-flex" role="tablist">
           {TABS.map(([k, label]) => (
@@ -65,7 +66,7 @@ export default function OrgPage() {
           if (v === 'plan' || v === 'schedule' || v === 'prospects') return v;
           if (v === 'targets') return c === 'sui' || c === 'repeat' || !c || c === 'all' ? (c === 'all' || !c ? 'prospects' : 'expiry') : 'prospects';
           return 'expiry'; })()}
-        pickView={(v) => router.replace(v === 'expiry' ? '/orgs?tab=sales' : `/orgs?tab=sales&view=${v}`, { scroll: false })} />}
+        pickView={(v) => router.replace(v === 'expiry' ? '/orgs' : `/orgs?tab=sales&view=${v}`, { scroll: false })} />}
     </>
   );
 }
@@ -128,7 +129,7 @@ function SavedTab() {
                 <Link href={href(s.org)} className="min-w-0 flex-1 hover:opacity-80">
                   <span className="flex items-center gap-1.5">
                     <span className="truncate text-[15px] font-semibold">{s.org}</span>
-                    {s.kind && <span className="shrink-0 rounded bg-fill px-1.5 py-0.5 text-[11px] text-mute">{s.kind}</span>}
+                    {s.kind && <span className="shrink-0 rounded bg-fill px-1.5 py-0.5 text-cap text-mute">{s.kind}</span>}
                   </span>
                   <span className="mt-1 flex flex-wrap gap-1.5">
                     <span className={`rounded px-1.5 py-0.5 text-[12px] font-semibold tabular-nums ${n ? 'bg-brand-soft text-brand' : 'bg-fill text-mute'}`}>지금 공고 {n}</span>
@@ -284,9 +285,9 @@ function OrgView({ org }: { org: string }) {
           <div className="flex h-28 items-end gap-1 sm:gap-1.5">
             {p.months.map((m) => (
               <div key={m.ym} className="flex min-w-0 flex-1 flex-col items-center gap-1">
-                <span className="text-[10px] tabular-nums text-mute sm:text-[11px]">{m.n}</span>
-                <div className={`w-full rounded-t ${peaks.includes(`${Number(m.ym.slice(5))}월`) ? 'bg-brand' : 'bg-[#C9D7F9]'}`} style={{ height: `${(m.n / maxM) * 72}px` }} />
-                <span className="whitespace-nowrap text-[11px] tabular-nums text-mute">{Number(m.ym.slice(5))}<span className="hidden sm:inline">월</span></span>
+                <span className="text-[10px] tabular-nums text-mute sm:text-cap">{m.n}</span>
+                <div className={`w-full rounded-t ${peaks.includes(`${Number(m.ym.slice(5))}월`) ? 'bg-brand' : 'bg-brand-tint'}`} style={{ height: `${(m.n / maxM) * 72}px` }} />
+                <span className="whitespace-nowrap text-cap tabular-nums text-mute">{Number(m.ym.slice(5))}<span className="hidden sm:inline">월</span></span>
               </div>
             ))}
           </div>

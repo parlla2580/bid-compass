@@ -137,7 +137,7 @@ function Profile({ bizno, mySegs }: { bizno: number; mySegs: Set<string> }) {
   const rate = p.bids ? p.wins / p.bids : 0;
   const news = p.new_markets.length + p.new_orgs.length;
   return (
-    <div className="mt-3 rounded-2xl bg-[#FAFBFC] p-3.5 ring-1 ring-line">
+    <div className="mt-3 rounded-2xl bg-fill/40 p-3.5 ring-1 ring-line">
       <p className="text-[12px] text-mute">최근 12개월 · 개찰 기준</p>
       <div className="mt-1.5 grid grid-cols-2 gap-2 sm:grid-cols-4">
         <div className={tile}><p className="text-[12px] text-mute">투찰</p><p className="text-[17px] font-bold tabular-nums">{p.bids.toLocaleString()}</p></div>

@@ -1,7 +1,7 @@
 'use client';
 
 import Link from 'next/link';
-import { useState } from 'react';
+import { useState, type ReactNode } from 'react';
 import { ChevronRight } from 'lucide-react';
 import { Card } from '@/components/layout';
 import { Tip } from '@/components/tip';
@@ -62,7 +62,7 @@ export function BreakdownCard({ byType, orgs, open }: { byType: Record<string, {
                     <span className="shrink-0 tabular-nums text-mute">{o.won}/{o.total}건 · <b className={`font-semibold ${r > avg ? 'text-brand' : 'text-ink'}`}>{Math.round(r * 100)}%</b></span>
                   </div>
                   <div className="relative h-2.5 rounded-full bg-fill">
-                    <div className={`absolute inset-y-0 left-0 rounded-full ${r > avg ? 'bg-brand' : 'bg-[#C9CED6]'}`} style={{ width: `${(r / maxRate) * 100}%` }} />
+                    <div className={`absolute inset-y-0 left-0 rounded-full ${r > avg ? 'bg-brand' : 'bg-dim'}`} style={{ width: `${(r / maxRate) * 100}%` }} />
                     <i className="absolute -inset-y-1 w-0.5 bg-ink" style={{ left: `${(avg / maxRate) * 100}%` }} />
                   </div>
                   {(() => {
@@ -112,13 +112,13 @@ export function Donut({ value, label }: { value: number; label: string }) {
   );
 }
 
-export function Mini({ label, value, unit, tone = 'text-ink', sub }: { label: string; value: string; unit: string; tone?: string; sub?: string }) {
+export function Mini({ label, value, unit, tone = 'text-ink', sub }: { label: string; value: string; unit: string; tone?: string; sub?: ReactNode }) {
   return (
     <div className="text-center lg:text-left">
       <p className="text-[13px] text-mute">{label}</p>
       <p className={`mt-0.5 text-[24px] font-bold tabular-nums lg:text-[28px] ${tone}`}>{value}<span className="ml-0.5 text-[14px] font-medium text-mute">{unit}</span></p>
       {/* 덧붙이는 숫자는 따로 작은 배지 (예: 경쟁 입찰 낙찰 0 + 1곳 참가 낙찰 1) */}
-      {sub && <p className="mt-0.5"><span className="whitespace-nowrap rounded bg-fill px-1.5 py-0.5 text-[11px] font-medium text-sub">{sub}</span></p>}
+      {sub && <p className="mt-0.5 whitespace-nowrap text-cap text-mute">{sub}</p>}
     </div>
   );
 }

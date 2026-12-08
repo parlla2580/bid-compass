@@ -5,7 +5,7 @@ import { Compass } from 'lucide-react';
 /*
  * 로딩 표시 (2026-11-23 사용자 요청) — 서비스 상징인 나침반 바늘이 방향을 찾듯 돌아감
  *  · CompassSpinner: 나침반 아이콘만 (버튼·하단 메뉴 등 작은 자리)
- *  · LoadingBox: 카드 자리를 차지하는 회색 상자 + 가운데 나침반 (+ '불러오는 중')
+ *  · LoadingBox: 카드 자리를 차지하는 뼈대(회색 막대) + 작은 나침반 (2026-12-08)
  *  · 움직임 줄이기 설정을 켠 사용자는 천천히 깜박이기만 (globals.css)
  */
 export function CompassSpinner({ size = 'md', label }: { size?: 'sm' | 'md' | 'lg'; label?: string }) {
@@ -24,12 +24,21 @@ export function CompassSpinner({ size = 'md', label }: { size?: 'sm' | 'md' | 'l
 export function LoadingBox({ className = 'h-40', tone = 'white', label, spin = true }: {
   className?: string; tone?: 'white' | 'fill'; label?: string; spin?: boolean;
 }) {
-  const bg = tone === 'white' ? 'rounded-box bg-white' : 'rounded-2xl bg-fill';
-  // 높이가 충분한 상자만 글씨까지
+  // 2026-12-08 UI 개편 1단계: 가운데 나침반만 있던 빈 상자 → 값이 올 자리를 막대로 먼저 보여 주는 뼈대 + 작은 나침반
   const tall = /\bh-(2[4-9]|[3-9]\d)\b/.test(className);
+  if (tone === 'fill' || !tall) {
+    return <div role="status" aria-label={label ?? '불러오는 중'} className={`skeleton ${tone === 'fill' ? 'rounded-2xl' : 'rounded-box'} ${className}`} />;
+  }
   return (
-    <div className={`flex items-center justify-center ${bg} ${className}`}>
-      {spin && <CompassSpinner size={tall ? 'md' : 'sm'} label={tall ? (label ?? '불러오는 중') : undefined} />}
+    <div role="status" aria-label={label ?? '불러오는 중'} className={`overflow-hidden rounded-box bg-white p-5 lg:p-6 ${className}`}>
+      <div className="flex items-center justify-between gap-3">
+        <div className="skeleton h-4 w-2/5" />
+        {spin && <Compass className="compass-seek h-4 w-4 shrink-0 text-brand" aria-hidden />}
+      </div>
+      <div className="skeleton mt-4 h-7 w-1/3" />
+      <div className="skeleton mt-4 h-3 w-full" />
+      <div className="skeleton mt-2.5 h-3 w-4/5" />
+      <div className="skeleton mt-2.5 h-3 w-3/5" />
     </div>
   );
 }

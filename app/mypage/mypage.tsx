@@ -183,7 +183,7 @@ export default function MyPage() {
               <button type="button" onClick={() => toast(`${label}는 준비 중입니다`)} className="flex w-full items-center gap-3 px-4 py-4 text-left hover:bg-fill">
                 <Icon className="h-5 w-5 text-mute" />
                 <span className="flex-1 text-[15px] font-semibold text-sub">{label}</span>
-                <span className="rounded bg-fill px-1.5 py-0.5 text-[11px] font-semibold text-mute">준비 중</span>
+                <span className="rounded bg-fill px-1.5 py-0.5 text-cap font-semibold text-mute">준비 중</span>
               </button>
             </li>
           ))}

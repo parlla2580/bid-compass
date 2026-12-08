@@ -27,7 +27,7 @@ export function PriceRange({ value, onChange }: { value: [number, number]; onCha
         <input type="range" min={0} max={LAST} step={1} value={hi} aria-label="최대 금액"
           onChange={(e) => onChange([min, PRICE_STEPS[Math.max(+e.target.value, lo)]])} />
       </div>
-      <div className="mt-2 flex justify-between text-[11px] text-mute"><span>1천만원</span><span>50억원</span></div>
+      <div className="mt-2 flex justify-between text-cap text-mute"><span>1천만원</span><span>50억원</span></div>
     </div>
   );
 }

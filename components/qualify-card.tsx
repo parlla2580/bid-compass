@@ -45,9 +45,9 @@ export function QualifyCard({ n }: { n: Notice }) {
   }
 
   const { range, status, gap, floor, tier, nonPrice } = p;
-  const badge = status === 'fail' ? { t: '통과 불가', c: 'bg-[#FEE2E2] text-bad' }
-    : status === 'above' ? { t: `하한율 +${gap!.toFixed(3)}%p`, c: 'bg-[#FFF4E5] text-[#B45309]' }
-      : { t: '하한율로 통과', c: 'bg-[#E7F6EC] text-ok' };
+  const badge = status === 'fail' ? { t: '통과 불가', c: 'bg-bad-soft text-bad' }
+    : status === 'above' ? { t: `하한율 +${gap!.toFixed(3)}%p`, c: 'bg-caution-soft text-caution' }
+      : { t: '하한율로 통과', c: 'bg-ok-soft text-ok' };
   const base = n.basePrice;
 
   return (

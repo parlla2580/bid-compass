@@ -325,11 +325,11 @@ function Pick({ n, o, saved, onSave }: { n: number; o: SalesOrg; saved: boolean;
             <Link href={`/orgs?name=${encodeURIComponent(o.name)}`} className="flex min-w-0 items-center hover:opacity-80">
               <span className="truncate text-[16px] font-bold">{o.name}</span><ChevronRight className="h-4 w-4 shrink-0 text-mute" />
             </Link>
-            {o.kind && <span className="shrink-0 rounded bg-fill px-1.5 py-0.5 text-[11px] text-mute">{o.kind}</span>}
+            {o.kind && <span className="shrink-0 rounded bg-fill px-1.5 py-0.5 text-cap text-mute">{o.kind}</span>}
           </p>
           <p className="mt-1.5 flex min-w-0 items-center gap-1.5">
             <span className={`shrink-0 rounded px-1.5 py-0.5 text-[12px] font-semibold ${r.tone === 'warn' ? 'bg-warn/10 text-warn' : 'bg-brand-soft text-brand'}`}>{r.badge}</span>
-            {r.recur && <span className="shrink-0 rounded bg-fill px-1.5 py-0.5 text-[11px] font-medium text-sub">반복 계약</span>}
+            {r.recur && <span className="shrink-0 rounded bg-fill px-1.5 py-0.5 text-cap font-medium text-sub">반복 계약</span>}
           </p>
           {r.title && <p className="mt-1 truncate text-[14px] text-ink">{r.title}</p>}
           <p className="mt-0.5 truncate text-[13px] tabular-nums text-mute">{facts}</p>
@@ -357,7 +357,7 @@ function OrgRow({ o, open, onToggle, saved, onSave }: { o: SalesOrg; open: boole
           <span className="min-w-0 flex-1">
             <span className="flex items-center gap-1.5">
               <span className="truncate text-[15px] font-semibold">{o.name}</span>
-              {o.kind && <span className="shrink-0 rounded bg-fill px-1.5 py-0.5 text-[11px] text-mute">{o.kind}</span>}
+              {o.kind && <span className="shrink-0 rounded bg-fill px-1.5 py-0.5 text-cap text-mute">{o.kind}</span>}
             </span>
             <span className="mt-0.5 block text-[13px] tabular-nums text-sub">
               {o.count}건 · {o.amount ? fmtShort(o.amount) : '금액 없음'}

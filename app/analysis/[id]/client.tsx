@@ -41,7 +41,7 @@ export default function OpeningView({ id }: { id: number }) {
   const pending = !o.winner && !o.winner_is_me; // 적격심사·PQ 등으로 낙찰자 결정 전
   // 결과는 문장 대신 짧은 이름표로 (2026-11-18 사용자: '~어요'는 자리만 차지)
   const verdict = o.winner_is_me ? { t: '낙찰', c: 'bg-brand text-white' }
-    : me?.note === 1 ? { t: '하한 미달', c: 'bg-[#FEE2E2] text-bad' }
+    : me?.note === 1 ? { t: '하한 미달', c: 'bg-bad-soft text-bad' }
       : me?.rank ? { t: `${me.rank}위`, c: 'bg-ink text-white' }
         : d.mine === false ? { t: '미참여', c: 'bg-fill text-sub' } : { t: '결과 확인 중', c: 'bg-fill text-sub' };
 
@@ -149,21 +149,21 @@ function Review({ o, bidders, floor: noticeFloor }: { o: NonNullable<OpeningDeta
         {floor && (
           <span className="absolute top-0 -translate-x-1/2" style={{ left: x(floor) }}>
             <span className="mx-auto block h-5 w-0.5 bg-bad/70" />
-            <span className={`block whitespace-nowrap text-[11px] text-bad ${floorUp ? 'absolute -top-5 left-1/2 -translate-x-1/2' : 'mt-1'}`}>하한선</span>
+            <span className={`block whitespace-nowrap text-cap text-bad ${floorUp ? 'absolute -top-5 left-1/2 -translate-x-1/2' : 'mt-1'}`}>하한선</span>
           </span>
         )}
         {near.filter((r, i) => i !== idx && i !== 0).map((r, i) => (
-          <span key={i} className="absolute top-[6px] h-2 w-2 -translate-x-1/2 rounded-full bg-[#C9CED6]" style={{ left: x(r) }} />
+          <span key={i} className="absolute top-[6px] h-2 w-2 -translate-x-1/2 rounded-full bg-dim" style={{ left: x(r) }} />
         ))}
         {!firstIsMe && first && (
           <span className="absolute top-[3px] -translate-x-1/2 text-center" style={{ left: x(Number(first.rate)) }}>
             <span className="mx-auto block h-3.5 w-3.5 rounded-full bg-ink ring-2 ring-white" />
-            <span className="mt-1 block whitespace-nowrap text-[11px] text-sub">1순위</span>
+            <span className="mt-1 block whitespace-nowrap text-cap text-sub">1순위</span>
           </span>
         )}
         <span className="absolute top-[2px] -translate-x-1/2 text-center" style={{ left: x(myRate) }}>
           <span className="mx-auto block h-4 w-4 rounded-full bg-brand ring-2 ring-white" />
-          <span className="mt-1 block whitespace-nowrap text-[11px] font-semibold text-brand">우리</span>
+          <span className="mt-1 block whitespace-nowrap text-cap font-semibold text-brand">우리</span>
         </span>
       </div>
     </section>

@@ -68,9 +68,9 @@ export default async function MarketPage({ params }: Props) {
             <div className="flex h-28 items-end gap-1 sm:gap-1.5">
               {d.months.map((x) => (
                 <div key={x.ym} className="flex min-w-0 flex-1 flex-col items-center gap-1">
-                  <span className="text-[10px] tabular-nums text-mute sm:text-[11px]">{x.n}</span>
-                  <div className="w-full rounded-t bg-[#C9D7F9]" style={{ height: `${(x.n / max) * 72}px` }} />
-                  <span className="whitespace-nowrap text-[11px] tabular-nums text-mute">{Number(x.ym.slice(5))}<span className="hidden sm:inline">월</span></span>
+                  <span className="text-[10px] tabular-nums text-mute sm:text-cap">{x.n}</span>
+                  <div className="w-full rounded-t bg-brand-tint" style={{ height: `${(x.n / max) * 72}px` }} />
+                  <span className="whitespace-nowrap text-cap tabular-nums text-mute">{Number(x.ym.slice(5))}<span className="hidden sm:inline">월</span></span>
                 </div>
               ))}
             </div>
