@@ -305,6 +305,21 @@ export interface RivalProfile {
   regions?: { sido: string; bids: number; wins: number }[];
   /** 기초금액대 1: 5천만 미만 · 2: 5천만~1억 · 3: 1억~3억 · 4: 3억~10억 · 5: 10억 이상 */
   bands?: { band: number; bids: number; wins: number }[];
+  /** 080(v=3): 발주 기관 소재지(기관 이름으로 추정)별 투찰·낙찰 + 공고 지역 제한 묶음(rl) */
+  org_regions?: OrgRegion[];
+}
+export interface OrgRegion { sido: string | null; sigun: string | null; bids: number; wins: number; rl?: { r: string[] | null; n: number }[] }
+let myRegions: Promise<{ n: number; items: OrgRegion[] } | null> | null = null;
+/** 우리 회사 최근 12개월 투찰 — 기관 소재지별 (080). 실행 전이면 null */
+export function fetchMyOrgRegions() {
+  if (!myRegions) {
+    myRegions = (async () => {
+      const r = await getSupabase().rpc('my_org_regions');
+      if (r.error || !r.data?.verified) { myRegions = null; return null; }
+      return { n: r.data.n ?? 0, items: r.data.items ?? [] };
+    })();
+  }
+  return myRegions;
 }
 export interface RivalShared { n: number; items: { id: number; title: string; org: string | null; at: string; parts: number | null; winner: string | null }[] }
 /** 우리와 같은 공고에 투찰한 최근 12개월 (079). 실행 전이면 null */

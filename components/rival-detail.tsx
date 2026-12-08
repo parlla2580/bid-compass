@@ -5,7 +5,10 @@ import { useEffect, useState, type ReactNode } from 'react';
 import { Card } from './layout';
 import { Tip } from './tip';
 import { LoadingBox } from './loading';
-import { fetchRivalProfile, fetchRivalShared, type RivalProfile, type RivalShared } from '@/lib/analysis';
+import { fetchMyOrgRegions, fetchRivalProfile, fetchRivalShared, type OrgRegion, type RivalProfile, type RivalShared } from '@/lib/analysis';
+import { canonicalRegion, hasSigungu, splitLocation } from '@/lib/data';
+import { useStore } from '@/lib/store';
+import { MapPin } from 'lucide-react';
 import { fmtShort } from '@/lib/format';
 
 /*
@@ -160,40 +163,116 @@ const SIDO: [string, number, number][] = [
   ['광주', 0, 4], ['전남', 1, 4], ['부산', 3, 4],
   ['제주', 0, 5],
 ];
+/** 추천 설정 소재지('경상남도 창원시 의창구') → 지도 칸 이름('경남', '창원') */
+const SIDO_SHORT: Record<string, string> = {
+  서울특별시: '서울', 부산광역시: '부산', 대구광역시: '대구', 인천광역시: '인천', 대전광역시: '대전', 울산광역시: '울산', 세종특별자치시: '세종',
+  경기도: '경기', 강원특별자치도: '강원', 충청북도: '충북', 충청남도: '충남', 전북특별자치도: '전북', 전남광주통합특별시: '전남', 경상북도: '경북', 경상남도: '경남', 제주특별자치도: '제주',
+};
+function myPlace(loc: string | null): { sido: string | null; sigun: string | null } {
+  const { sido, sigungu } = splitLocation(loc);
+  if (!sido) return { sido: null, sigun: null };
+  const first = sigungu?.split(/\s+/)[0] ?? null;
+  const sigun = first && first.length > 2 && /[시군]$/.test(first) ? first.slice(0, -1) : first;
+  const short = SIDO_SHORT[sido] ?? null;
+  // 광주·전남 통합 이름: 광주 구는 광주 칸
+  return { sido: short === '전남' && sigun && ['동구', '서구', '남구', '북구', '광산구'].includes(sigun) && /광주/.test(loc ?? '') ? '광주' : short, sigun };
+}
+/** 우리 소재지로 공고 지역 제한을 통과하는지 (lib/judge 와 같은 기준 · 시군 미입력이면 판단 보류 = 통과로 셈) */
+const canJoin = (loc: string, r: string[]) => {
+  const l = canonicalRegion(loc);
+  return r.some((x) => { const c = canonicalRegion(x); return l === c || l.startsWith(c + ' ') || (!hasSigungu(loc) && c.startsWith(l + ' ')); });
+};
+
+type SigunRow = { key: string; name: string; rv: number; rw: number; me: number; mine: boolean; blocked: number };
+const REGION_TIP = '발주 기관의 소재지 기준입니다. 기관 주소 데이터가 없어 기관 이름으로 추정합니다(예: 경상남도교육청 김해교육지원청 → 경남 김해). 이름에 지역이 없는 전국 기관은 지역 미상으로 셉니다. 진할수록 상대 투찰이 많은 지역이고, 📍는 추천 설정의 우리 소재지입니다. 시도를 누르면 아래에 시군별로 상대와 우리(최근 12개월 투찰)를 비교합니다. 지역 제한은 그 시군에서 상대가 투찰한 공고의 절반 이상이 우리 소재지로는 참가할 수 없는 지역 제한 공고인 경우입니다.';
+
 function Regions({ p }: { p: RivalProfile }) {
-  const by = new Map((p.regions ?? []).map((r) => [r.sido, r]));
-  const total = (p.regions ?? []).reduce((s, r) => s + r.bids, 0);
-  const nat = by.get('전국');
-  const local = (p.regions ?? []).filter((r) => r.sido !== '전국');
-  const max = Math.max(1, ...local.map((r) => r.bids));
-  const [pick, setPick] = useState<string | null>(() => local[0]?.sido ?? null);
+  const { profile } = useStore();
+  const [my, setMy] = useState<{ n: number; items: OrgRegion[] } | null | undefined>(undefined);
+  useEffect(() => { fetchMyOrgRegions().then(setMy).catch(() => setMy(null)); }, []);
+  const rows = p.org_regions ?? [];
+  const total = rows.reduce((s, r) => s + r.bids, 0);
+  const sidoOf = (list: OrgRegion[]) => { const m = new Map<string, { bids: number; wins: number }>(); for (const r of list) if (r.sido) { const x = m.get(r.sido) ?? { bids: 0, wins: 0 }; x.bids += r.bids; x.wins += r.wins; m.set(r.sido, x); } return m; };
+  const rs = sidoOf(rows), ms = sidoOf(my?.items ?? []);
+  const unknown = rows.filter((r) => !r.sido).reduce((s, r) => s + r.bids, 0);
+  const max = Math.max(1, ...[...rs.values()].map((x) => x.bids));
+  const home = myPlace(profile.location);
+  const top = [...rs].sort((a, b) => b[1].bids - a[1].bids)[0]?.[0] ?? home.sido;
+  const [pick, setPick] = useState<string | null>(null);
+  const cur = pick ?? top;
   if (!total) return null;
-  const cur = pick ? by.get(pick) : undefined;
+
+  // 고른 시도의 시군 비교 — 상대·우리 합집합, 시군 미상은 '기타'
+  const list: SigunRow[] = (() => {
+    const m = new Map<string, SigunRow>();
+    const get = (sg: string | null) => { const k = sg ?? ''; if (!m.has(k)) m.set(k, { key: k, name: sg ?? `${cur} 기타`, rv: 0, rw: 0, me: 0, mine: !!sg && cur === home.sido && sg === home.sigun, blocked: 0 }); return m.get(k)!; };
+    for (const r of rows) if (r.sido === cur) {
+      const x = get(r.sigun); x.rv += r.bids; x.rw += r.wins;
+      if (profile.location) for (const g of r.rl ?? []) if (g.r?.length && !canJoin(profile.location, g.r)) x.blocked += g.n;
+    }
+    for (const r of my?.items ?? []) if (r.sido === cur) get(r.sigun).me += r.bids;
+    if (cur === home.sido && home.sigun) get(home.sigun);
+    return [...m.values()].sort((a, b) => (a.key === '' ? 1 : 0) - (b.key === '' ? 1 : 0) || b.rv - a.rv || b.me - a.me);
+  })();
+  const lmax = Math.max(1, ...list.map((x) => Math.max(x.rv, x.me)));
   const tone = (n: number) => { const x = n / max; return !n ? 'bg-fill text-mute' : x > 0.66 ? 'bg-brand text-white' : x > 0.33 ? 'bg-brand/60 text-white' : x > 0.1 ? 'bg-brand-tint text-brand-strong' : 'bg-brand-soft text-brand'; };
+  const tag = (x: SigunRow) => !x.key ? null : x.rv && x.me ? ['공통', 'bg-fill text-sub'] : x.rv ? ['상대만', 'bg-brand-soft text-brand'] : x.me ? ['우리만', 'bg-ok-soft text-ok'] : null;
+  const rc = rs.get(cur), mc = ms.get(cur);
+
   return (
-    <Card title={<Title t="참가 지역" tip="공고의 참가 지역 제한(시도) 기준입니다. 회사 소재지가 아닙니다. 지역 제한이 없는 공고는 전국으로 셉니다. 진할수록 투찰이 많은 지역이고, 칸을 누르면 숫자를 봅니다." />}
-      aside={<span className="text-[13px] tabular-nums text-mute">12개월 {total.toLocaleString()}건</span>}>
+    <Card title={<Title t="투찰 지역" tip={REGION_TIP} />} aside={<span className="text-[13px] tabular-nums text-mute">발주 기관 기준 · 12개월</span>}>
       <div className="mx-auto grid max-w-[300px] grid-cols-4 gap-1.5">
-        {SIDO.map(([s, c, r]) => {
-          const n = by.get(s)?.bids ?? 0;
+        {SIDO.map(([sd, c, r]) => {
+          const n = rs.get(sd)?.bids ?? 0;
           return (
-            <button key={s} type="button" onClick={() => setPick(s)} style={{ gridColumn: c + 1, gridRow: r + 1 }}
-              className={`flex h-12 flex-col items-center justify-center rounded-lg text-[12px] leading-tight ${tone(n)} ${pick === s ? 'ring-2 ring-ink ring-offset-1' : ''}`}>
-              <span className="font-semibold">{s}</span>
+            <button key={sd} type="button" onClick={() => setPick(sd)} style={{ gridColumn: c + 1, gridRow: r + 1 }}
+              className={`relative flex h-12 flex-col items-center justify-center rounded-lg text-[12px] leading-tight ${tone(n)} ${cur === sd ? 'ring-2 ring-ink ring-offset-1' : ''}`}>
+              {home.sido === sd && <MapPin aria-label="우리 소재지" className="absolute right-0.5 top-0.5 h-3.5 w-3.5 fill-white text-bad" />}
+              <span className="font-semibold">{sd}</span>
               <span className="tabular-nums opacity-80">{n ? n.toLocaleString() : '·'}</span>
             </button>
           );
         })}
       </div>
-      <div className="mt-3 grid grid-cols-2 gap-2">
-        <div className={tile}>
-          <p className="text-[12px] text-mute">{pick ?? '지역'}</p>
-          <p className="text-[15px] font-bold tabular-nums">투찰 {(cur?.bids ?? 0).toLocaleString()} · 낙찰 {(cur?.wins ?? 0).toLocaleString()}</p>
-        </div>
-        <div className={tile}>
-          <p className="text-[12px] text-mute">전국 · 지역 제한 없음</p>
-          <p className="text-[15px] font-bold tabular-nums">투찰 {(nat?.bids ?? 0).toLocaleString()} · 낙찰 {(nat?.wins ?? 0).toLocaleString()}</p>
-        </div>
+      <p className="mt-2 flex flex-wrap justify-center gap-x-3 text-[11px] text-mute">
+        <span>상대 투찰 {total.toLocaleString()}건</span>
+        {unknown > 0 && <span>지역 미상 {unknown.toLocaleString()}건</span>}
+        {home.sido && <span className="flex items-center gap-0.5"><MapPin className="h-3 w-3 text-bad" />우리 소재지</span>}
+      </p>
+
+      <div className="mt-4 border-t border-line pt-3">
+        <p className="flex flex-wrap items-baseline gap-x-2 text-[14px]">
+          <b className="font-semibold">{cur}</b>
+          <span className="tabular-nums text-sub">상대 투찰 {(rc?.bids ?? 0).toLocaleString()} · 낙찰 {(rc?.wins ?? 0).toLocaleString()}</span>
+          {my && <span className="tabular-nums text-mute">우리 투찰 {(mc?.bids ?? 0).toLocaleString()}</span>}
+        </p>
+        {my && my.n < 10 && <p className="mt-1"><span className={`${badge} bg-fill text-mute`}>우리 표본 적음 · 12개월 {my.n}건</span></p>}
+        <ul className="mt-2 space-y-2.5">
+          {list.slice(0, 12).map((x) => {
+            const t = tag(x);
+            return (
+              <li key={x.key || 'etc'}>
+                <div className="flex items-center gap-1.5 text-[13px]">
+                  <span className={`truncate ${x.key ? 'font-medium' : 'text-mute'}`}>{x.name}</span>
+                  {x.mine && <span className={`${badge} bg-bad-soft text-bad`}>우리 소재지</span>}
+                  {t && <span className={`${badge} ${t[1]}`}>{t[0]}</span>}
+                  {x.rv > 0 && x.blocked * 2 >= x.rv && <span className={`${badge} bg-caution-soft text-caution`}>지역 제한</span>}
+                </div>
+                <div className="mt-1 grid grid-cols-[28px_1fr_32px] items-center gap-x-1.5 gap-y-1 text-[11px] tabular-nums">
+                  <span className="text-mute">상대</span>
+                  <span className="h-2 overflow-hidden rounded-full bg-fill"><span className="block h-full rounded-full bg-brand" style={{ width: `${(x.rv / lmax) * 100}%` }} /></span>
+                  <span className="text-right text-sub">{x.rv}</span>
+                  {my && <>
+                    <span className="text-mute">우리</span>
+                    <span className="h-2 overflow-hidden rounded-full bg-fill"><span className="block h-full rounded-full bg-ok" style={{ width: `${(x.me / lmax) * 100}%` }} /></span>
+                    <span className="text-right text-sub">{x.me}</span>
+                  </>}
+                </div>
+              </li>
+            );
+          })}
+        </ul>
+        {list.length > 12 && <p className="mt-2 text-[12px] text-mute">외 {list.length - 12}곳</p>}
       </div>
     </Card>
   );
@@ -247,7 +326,8 @@ export function RivalDetail({ bizno, mySegs, onName }: { bizno: number; mySegs: 
 
       {v2 && <Monthly p={p} />}
       <Shared bizno={bizno} />
-      {v2 && <div className="grid gap-3 sm:grid-cols-2 sm:items-start lg:gap-4"><Regions p={p} /><Bands p={p} /></div>}
+      {v2 && (p.org_regions ? <Regions p={p} /> : null)}
+      {v2 && <Bands p={p} />}
 
       <Card title="주력 시장">
         {p.markets.length ? (
