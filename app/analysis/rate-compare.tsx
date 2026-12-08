@@ -39,7 +39,7 @@ export function RateCompareCard() {
   const gap = cur.mine[1] - win[1];
   const min = Math.min(cur.mine[0], win[0]) - 0.3, max = Math.max(cur.mine[2], win[2]) + 0.3;
   return (
-    <Card title={<span className="flex items-center gap-1">투찰률 비교<Tip title="투찰률 비교">2곳 이상 참가한 경쟁 입찰에서 우리 투찰률과 같은 공고 낙찰자의 투찰률이에요(최근 3년). 평균은 가운데 값(중앙값), 주요 구간은 가운데 50%예요. 공고마다 사정률·하한율이 달라 참고용이에요.</Tip></span>}
+    <Card title={<span className="flex items-center gap-1">투찰률 비교<Tip title="투찰률 비교">2곳 이상 참가한 경쟁 입찰에서 우리 투찰률과 같은 공고 낙찰자의 투찰률입니다(최근 3년). 평균은 가운데 값(중앙값), 주요 구간은 가운데 50%입니다. 공고마다 사정률·하한율이 달라 참고용입니다.</Tip></span>}
       aside={<span className="whitespace-nowrap rounded bg-fill px-1.5 py-0.5 text-[12px] tabular-nums text-mute">경쟁 입찰 {cur.n.toLocaleString()}건</span>}>
       {types.length > 1 && (
         <div className="mb-3 flex gap-1.5">

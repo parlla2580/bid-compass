@@ -38,7 +38,7 @@ export interface InboxItem {
 /** 저장한 기관 (021) — watch: 저장할 때 본 진행 중 계약 */
 export interface SavedOrg { org: string; kind: string | null; watch: { id: string; title: string; end: string }[] }
 const ORG_LOCAL = 'bc3:orgs';
-/** 계약 끝나기 이만큼 전부터 알림 */
+/** 계약 종료나기 이만큼 전부터 알림 */
 export const ORG_END_DAYS = 60;
 
 export interface ItemState { read_at: string | null; done_at: string | null; checks: string[] }
@@ -100,7 +100,7 @@ export function InboxProvider({ children }: { children: ReactNode }) {
   const [server, setServer] = useState(false);
   const [loading, setLoading] = useState(true);
   const [orgs, setOrgs] = useState<SavedOrg[]>([]);
-  // 곧 나올 공고(사전규격, 022) — 화면이 먼저 뜨도록 조금 늦게 받음
+  // 사전규격(사전규격, 022) — 화면이 먼저 뜨도록 조금 늦게 받음
   const [pre, setPre] = useState<Prespec[] | null>(null);
   useEffect(() => {
     if (!account || !profile.products?.length) { setPre(null); return; }
@@ -213,14 +213,14 @@ export function InboxProvider({ children }: { children: ReactNode }) {
     for (const f of firstRanks) {
       out.push({
         key: `first:${f.item.id}`, kind: 'action', icon: 'trophy',
-        title: f.kind === 'qual' ? '1순위예요! 적격심사 서류를 제출하세요' : f.kind === 'quote' ? '견적 1순위예요! 계약 서류 요청을 확인하세요' : '1순위예요! 낙찰자 결정을 기다려요',
+        title: f.kind === 'qual' ? '적격심사 1순위 · 서류 제출' : f.kind === 'quote' ? '견적 1순위 · 계약 서류 확인' : '1순위입니다! 낙찰자 결정을 기다립니다',
         sub: f.item.title, href: `/analysis/${f.item.id}`, due: f.due, at: new Date(f.item.opened_at),
       });
     }
     // 2) 저장한 공고 마감 임박 (오늘·내일)
     for (const n of notices ?? []) {
       if (!saved.includes(n.id) || n.d < 0 || n.d > 1) continue;
-      out.push({ key: `due:${n.id}`, kind: 'action', icon: 'clock', title: n.d === 0 ? '저장한 공고가 오늘 마감돼요' : '저장한 공고가 내일 마감돼요', sub: n.title, href: `/bids/${n.id}`, due: n.closesAt, at: n.closesAt });
+      out.push({ key: `due:${n.id}`, kind: 'action', icon: 'clock', title: n.d === 0 ? '저장한 공고가 오늘 마감됩니다' : '저장한 공고가 내일 마감됩니다', sub: n.title, href: `/bids/${n.id}`, due: n.closesAt, at: n.closesAt });
     }
     // 2-0) 저장한 공고의 참가자격 등록 마감 (오늘·내일, 입찰 마감보다 1시간 넘게 먼저일 때) — 놓치면 투찰 자체가 안 됨
     for (const n of notices ?? []) {
@@ -229,27 +229,27 @@ export function InboxProvider({ children }: { children: ReactNode }) {
       const day = Math.round((new Date(kstDay(q)).getTime() - new Date(kstDay()).getTime()) / 86400e3);
       if (day > 1) continue;
       const hm = new Date(q.getTime() + 9 * 3600e3).toISOString().slice(11, 16);
-      out.push({ key: `qual:${n.id}`, kind: 'action', icon: 'clock', title: `참가자격 등록이 ${day === 0 ? '오늘' : '내일'} ${hm}에 마감돼요`,
-        sub: `${n.title} · 입찰 마감보다 먼저예요. 이 품목·업종이 나라장터 업체정보에 등록돼 있는지 확인하세요`, href: `/bids/${n.id}`, due: q, at: q, doneLabel: '확인했어요' });
+      out.push({ key: `qual:${n.id}`, kind: 'action', icon: 'clock', title: `참가자격 등록이 ${day === 0 ? '오늘' : '내일'} ${hm}에 마감됩니다`,
+        sub: `${n.title} · 입찰 마감보다 먼저입니다. 이 품목·업종이 나라장터 업체정보에 등록돼 있는지 확인하세요`, href: `/bids/${n.id}`, due: q, at: q, doneLabel: '확인 완료' });
     }
     // 2-0-1) 저장한 공고의 기초금액이 공개됨 (최근 3일, 026) — 그때부터 투찰금액을 계산할 수 있음
     for (const n of notices ?? []) {
       const at = n.baseOpenAt;
       if (!at || !n.basePrice || !saved.includes(n.id) || n.d < 0 || at.getTime() > Date.now() || Date.now() - at.getTime() > 3 * 86400e3) continue;
-      out.push({ key: `base:${n.id}`, kind: 'news', icon: 'new', title: '저장한 공고의 기초금액이 나왔어요',
-        sub: `${n.title} · 기초금액 ${fmtKorean(n.basePrice)} — 이제 투찰금액을 계산할 수 있어요`, href: calcHref(n), due: null, at });
+      out.push({ key: `base:${n.id}`, kind: 'news', icon: 'new', title: '저장 공고 기초금액 공개',
+        sub: `${n.title} · 기초금액 ${fmtKorean(n.basePrice)} — 이제 투찰금액을 계산할 수 있습니다`, href: calcHref(n), due: null, at });
     }
     // 2-1) 저장한 공고가 정정·취소됨 — 정정은 [확인했어요]로 끝내는 해야 할 일, 취소는 소식
     for (const c of savedChanges) {
       const at = new Date(c.at);
       if (c.cancelled) {
-        out.push({ key: `chg:${c.from}`, kind: 'news', icon: 'change', title: '저장한 공고가 취소됐어요', sub: `${c.title} · 저장 목록에서 뺐어요`, href: `/bids/${c.from}`, due: null, at });
+        out.push({ key: `chg:${c.from}`, kind: 'news', icon: 'change', title: '저장 공고 취소', sub: `${c.title} · 저장 목록에서 뺐습니다`, href: `/bids/${c.from}`, due: null, at });
         continue;
       }
       const n = notices?.find((x) => x.id === c.to);
-      out.push({ key: `chg:${c.from}`, kind: 'action', icon: 'change', title: '저장한 공고가 정정됐어요',
-        sub: `${c.diff.length ? c.diff.join(' · ') : '첨부·조건이 바뀌었을 수 있어요. 공고문을 확인하세요'} · ${c.title}`,
-        href: `/bids/${c.to}`, due: n && n.d >= 0 ? n.closesAt : null, at, doneLabel: '확인했어요' });
+      out.push({ key: `chg:${c.from}`, kind: 'action', icon: 'change', title: '저장 공고 정정',
+        sub: `${c.diff.length ? c.diff.join(' · ') : '첨부·조건이 바뀌었을 수 있습니다. 공고문을 확인하세요'} · ${c.title}`,
+        href: `/bids/${c.to}`, due: n && n.d >= 0 ? n.closesAt : null, at, doneLabel: '확인 완료' });
     }
     // 3) 결과 확정 — 최근 14일. 낙찰·순위·하한 미달 모두 (2026-11-18: 결과마다 '결과 차이'로 이어짐)
     const since = Date.now() - 14 * 86400e3;
@@ -271,41 +271,41 @@ export function InboxProvider({ children }: { children: ReactNode }) {
         const end = new Date(`${w.end}T23:59:59+09:00`);
         const left = (end.getTime() - now) / 86400e3;
         if (left < 0 || left > ORG_END_DAYS) continue;
-        out.push({ key: `orgend:${o.org}:${w.id}`, kind: 'action', icon: 'org', title: '저장한 기관의 계약이 곧 끝나요', sub: `${o.org} · ${w.title}`,
-          href: `/orgs?tab=sales&org=${encodeURIComponent(o.org)}`, due: end, at: new Date(end.getTime() - ORG_END_DAYS * 86400e3), doneLabel: '확인했어요' });
+        out.push({ key: `orgend:${o.org}:${w.id}`, kind: 'action', icon: 'org', title: '저장한 기관의 계약이 곧 끝납니다', sub: `${o.org} · ${w.title}`,
+          href: `/orgs?tab=sales&org=${encodeURIComponent(o.org)}`, due: end, at: new Date(end.getTime() - ORG_END_DAYS * 86400e3), doneLabel: '확인 완료' });
       }
     }
-    // 5) 저장한 기관이 새 공고를 냄 (최근 7일 게시, 마감 전)
+    // 5) 저장한 기관이 신규 공고를 냄 (최근 7일 게시, 마감 전)
     if (orgs.length) {
       const names = new Set(orgs.map((o) => o.org));
       for (const n of notices ?? []) {
         if (n.d < 0 || now - n.postedAt.getTime() > 7 * 86400e3) continue;
         const hit = [n.demandOrg, n.org].find((x) => x && names.has(x));
         if (!hit) continue;
-        out.push({ key: `orgnew:${n.id}`, kind: 'news', icon: 'org', title: '저장한 기관이 새 공고를 냈어요', sub: `${hit} · ${n.title}`, href: `/bids/${n.id}`, due: null, at: n.postedAt });
+        out.push({ key: `orgnew:${n.id}`, kind: 'news', icon: 'org', title: '저장 기관 신규 공고', sub: `${hit} · ${n.title}`, href: `/bids/${n.id}`, due: null, at: n.postedAt });
       }
     }
-    // 6) 곧 나올 맞춤 공고 — 최근 24시간에 새로 공개된 사전규격 중 우리 일과 맞는 것
+    // 6) 맞춤 사전규격 — 최근 24시간에 새로 공개된 사전규격 중 우리 일과 맞는 것
     if (pre) {
       const fresh = matchPrespecs(pre, profile, stats).filter((m) => m.p.receivedAt && now - m.p.receivedAt.getTime() <= 86400e3 && m.p.status !== 'noticed')
         .sort((a, b) => (b.p.budget ?? 0) - (a.p.budget ?? 0));
       if (fresh.length) {
         const top = fresh[0].p;
-        out.push({ key: `soon:${kstDay()}`, kind: 'news', icon: 'soon', title: `곧 나올 맞춤 공고 ${fresh.length}건`,
-          sub: `${top.title}${fresh.length > 1 ? ` 외 ${fresh.length - 1}건` : ''} · 공고 전에 규격서를 볼 수 있어요`, href: '/bids?tab=soon', due: null, at: top.receivedAt! });
+        out.push({ key: `soon:${kstDay()}`, kind: 'news', icon: 'soon', title: `맞춤 사전규격 ${fresh.length}건`,
+          sub: `${top.title}${fresh.length > 1 ? ` 외 ${fresh.length - 1}건` : ''} · 공고 전에 규격서를 볼 수 있습니다`, href: '/bids?tab=soon', due: null, at: top.receivedAt! });
       }
     }
     // 8) 이번 주 리포트 — 주마다 하나 (월요일 09:00 기준 정렬)
     if (weekly) {
       const r = weekly.results;
-      const bits = [`새 맞춤 공고 ${weekly.newMatched}`, r.won + r.lost + r.below ? `개찰 ${r.won + r.lost + r.below} · 낙찰 ${r.won}` : null,
-        weekly.orgEnd.length ? `계약 끝 기관 ${weekly.orgEnd.length}` : null, weekly.soon ? `곧 나올 공고 ${weekly.soon}` : null].filter(Boolean);
+      const bits = [`신규 맞춤 공고 ${weekly.newMatched}`, r.won + r.lost + r.below ? `개찰 ${r.won + r.lost + r.below} · 낙찰 ${r.won}` : null,
+        weekly.orgEnd.length ? `계약 종료 기관 ${weekly.orgEnd.length}` : null, weekly.soon ? `사전규격 ${weekly.soon}` : null].filter(Boolean);
       out.push({ key: `weekly:${weekly.week}`, kind: 'news', icon: 'report', title: '이번 주 리포트', sub: bits.join(' · '),
         href: '/inbox/weekly', due: null, at: new Date(`${weekly.week}T09:00:00+09:00`) });
     }
     // 7) 오늘 새 맞춤 공고
     const fresh = (judged ?? []).filter((j) => j.matched && j.notice.isNew && !isCatalog(j.notice)).length;
-    if (fresh > 0) out.push({ key: `new:${kstDay()}`, kind: 'news', icon: 'new', title: `오늘 새 맞춤 공고 ${fresh}건`, sub: '적합도 높은 순', href: '/bids?sort=latest', due: null, at: new Date() });
+    if (fresh > 0) out.push({ key: `new:${kstDay()}`, kind: 'news', icon: 'new', title: `오늘 신규 맞춤 공고 ${fresh}건`, sub: '적합도 높은 순', href: '/bids?sort=latest', due: null, at: new Date() });
     return out.sort((a, b) => b.at.getTime() - a.at.getTime());
   }, [account, firstRanks, notices, saved, savedChanges, qual, bids, notes, judged, orgs, pre, profile, stats, weekly]);
 

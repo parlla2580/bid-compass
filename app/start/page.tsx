@@ -55,9 +55,9 @@ export default function StartPage() {
     try {
       const res = await fetch(`/api/company?bizno=${digits}`);
       const data = await res.json();
-      if (!res.ok) throw new Error(data.error ?? '조회하지 못했어요');
+      if (!res.ok) throw new Error(data.error ?? '조회하지 못했습니다');
       if (!data.registered) {
-        setError('나라장터에 등록된 정보가 없어요. 업종과 소재지를 직접 입력해 주세요.');
+        setError('나라장터에 등록된 정보가 없습니다. 업종과 소재지를 직접 입력해 주세요.');
         setMode('manual');
         return;
       }
@@ -97,8 +97,8 @@ export default function StartPage() {
       setLocation(found.location ?? null);
       setMode('manual');
       setError(!found.industries?.length
-        ? '나라장터에 등록된 업종이 없어요. 주로 하시는 업종을 선택해 주세요.'
-        : '소재지를 확인하지 못했어요. 직접 선택해 주세요.');
+        ? '나라장터에 등록된 업종이 없습니다. 주로 하시는 업종을 선택해 주세요.'
+        : '소재지를 확인하지 못했습니다. 직접 선택해 주세요.');
       return;
     }
     go({ bizno: bizno.replace(/\D/g, ''), industries: found.industries, location: found.location });
@@ -131,7 +131,7 @@ export default function StartPage() {
         <h1 className="mt-6 text-[26px] font-bold leading-snug tracking-tight">
           우리 회사가
           <br />
-          <span className="text-primary">참여할 수 있는 공고</span>를<br />골라 드릴게요
+          <span className="text-primary">참여할 수 있는 공고</span>를<br />골라 드리겠습니다
         </h1>
         <p className="mt-2 text-[15px] text-mute">가입 불필요 · 무료</p>
       </section>
@@ -140,7 +140,7 @@ export default function StartPage() {
         <section className="fade-up">
           <div className="rounded-box bg-white p-5 shadow-[0_8px_24px_rgba(25,28,33,0.06)]">
             <label htmlFor="bizno" className="block text-[17px] font-bold">사업자등록번호를 넣어 주세요</label>
-            <p className="mt-1 text-[14px] text-mute">나라장터 등록 업체는 업종·소재지를 자동으로 불러와요</p>
+            <p className="mt-1 text-[14px] text-mute">나라장터 등록 업체는 업종·소재지를 자동으로 불러옵니다</p>
             <input id="bizno" inputMode="numeric" placeholder="000-00-00000" maxLength={12} value={bizno} autoFocus
               onChange={(e) => setBizno(maskBizNo(e.target.value))} onKeyDown={(e) => e.key === 'Enter' && lookup()}
               className="mt-4 h-16 w-full rounded-btn border-2 border-brand/30 bg-white px-5 text-[22px] font-semibold tracking-wider text-ink placeholder:font-normal placeholder:text-mute/60 focus:border-brand focus:outline-none" />
@@ -159,7 +159,7 @@ export default function StartPage() {
       {mode === 'confirm' && found && (
         <section className="fade-up space-y-4">
           <div className="rounded-box bg-white p-5">
-            <div className="mb-1 flex items-center gap-1.5 text-sm font-bold text-primary"><BadgeCheck className="h-4 w-4" />나라장터 등록 정보를 찾았어요</div>
+            <div className="mb-1 flex items-center gap-1.5 text-sm font-bold text-primary"><BadgeCheck className="h-4 w-4" />나라장터 등록 정보를 찾았습니다</div>
             <p className="text-xs text-mute">우리 회사가 맞는지 확인해 주세요.</p>
             <dl className="mt-3 grid grid-cols-[64px_1fr] gap-y-2 text-sm">
               {found.corpName && <><dt className="text-mute">업체명</dt><dd className="font-semibold">{found.corpName}</dd></>}
@@ -181,11 +181,11 @@ export default function StartPage() {
         <section className="fade-up space-y-6">
           {error && <p role="alert" className="text-[14px] text-warn">{error}</p>}
           <div>
-            <h2 className="mb-2.5 text-sm font-bold text-sub"><span className="mr-1.5 text-primary">1</span>어떤 업종인가요?</h2>
+            <h2 className="mb-2.5 text-sm font-bold text-sub"><span className="mr-1.5 text-primary">1</span>업종</h2>
             <IndustryPicker value={industries} onChange={setIndustries} />
           </div>
           <div>
-            <h2 className="mb-2.5 text-sm font-bold text-sub"><span className="mr-1.5 text-primary">2</span>사업장은 어디에 있나요?</h2>
+            <h2 className="mb-2.5 text-sm font-bold text-sub"><span className="mr-1.5 text-primary">2</span>사업장 소재지</h2>
             <LocationPicker value={location} onChange={setLocation} />
             <p className="mt-1.5 text-xs text-mute">시군구까지 고르면 지역제한 공고를 더 정확히 판정합니다.</p>
           </div>
@@ -207,12 +207,12 @@ export default function StartPage() {
       {mode === 'products' && (
         <section className="fade-up space-y-5">
           <div className="rounded-box bg-white p-5">
-            <h2 className="text-[17px] font-bold">주로 어떤 품목을 다루세요?</h2>
+            <h2 className="text-[17px] font-bold">주요 품목 선택</h2>
             <p className="mt-1 text-[14px] text-mute">
               {many ? `등록 공급물품 ${found!.products!.length}개 · 주로 납품하는 것만 (10개 이하)`
-                : found?.products?.length ? '나라장터에 등록된 공급물품을 불러왔어요. 맞는지만 확인해 주세요.'
-                : found ? '나라장터에 등록된 공급물품이 없어요. 공사·용역 업체는 업종(면허)으로 이미 맞춰 드려요. 다루는 물품이 있을 때만 추가하세요.'
-                : '품목을 고르면 우리 회사 일과 맞는 공고만 골라 드려요.'}
+                : found?.products?.length ? '나라장터에 등록된 공급물품을 불러왔습니다. 맞는지만 확인해 주세요.'
+                : found ? '나라장터에 등록된 공급물품이 없습니다. 공사·용역 업체는 업종(면허)으로 이미 맞춰 드립니다. 다루는 물품이 있을 때만 추가하세요.'
+                : '품목을 고르면 적합한 공고만 골라 드립니다.'}
             </p>
             {many && (
               <div className="mt-4 flex flex-wrap gap-1.5">
@@ -234,7 +234,7 @@ export default function StartPage() {
                 {showAll ? '접기' : `나머지 ${manyList.length - 10}개 더 보기`}
               </button>
             )}
-            {many && <p className="mt-2 flex items-center gap-1 text-[12px] text-mute">고른 품목 {products.length}개<Tip title="품목 옆 숫자">지금 열린 공고 중 그 품목이 들어간 공고 수예요.</Tip></p>}
+            {many && <p className="mt-2 flex items-center gap-1 text-[12px] text-mute">고른 품목 {products.length}개<Tip title="품목 옆 숫자">지금 열린 공고 중 그 품목이 들어간 공고 수입니다.</Tip></p>}
             <div className="mt-4">
               <ProductPicker value={products} onChange={setProducts}
                 suggest={suggestProducts(notices, (pending?.industries as Industry[] | undefined) ?? profile.industries, many ? [...products, ...found!.products!] : products)} />
@@ -249,7 +249,7 @@ export default function StartPage() {
               <button type="button" onClick={() => finish(true)} disabled={!products.length} className={BTN_PRIMARY}>
                 이 품목으로 공고 보기<ArrowRight className="h-5 w-5" />
               </button>
-              <button type="button" onClick={() => finish(false)} className="flex h-14 w-full items-center justify-center rounded-cta bg-white text-[16px] font-semibold text-sub ring-1 ring-line active:scale-[.98]">나중에 할게요</button>
+              <button type="button" onClick={() => finish(false)} className="flex h-14 w-full items-center justify-center rounded-cta bg-white text-[16px] font-semibold text-sub ring-1 ring-line active:scale-[.98]">나중에 하겠습니다</button>
             </>
           )}
         </section>

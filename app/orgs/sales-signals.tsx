@@ -18,7 +18,7 @@ import { useSoon } from '@/app/bids/soon';
  *  (전년 동기 탭은 2026-11-29 뺌 — 계약 데이터 1년치로는 '해마다 산다'를 확인할 수 없고 229곳이라 좁혀 주지 못함. 2년치 쌓이면 '2년 연속 같은 시기 구매'로 다시 검토)
  *   · 경쟁사 진출 — 자주 겨루는 회사 2곳 이상이 최근 1년 들어갔는데 우리는 0건 (my_market.other_markets, 회사 확인 회원)
  *   · 미참여 — 최근 90일 우리 시장 공고를 냈는데 우리가 들어가지 않은 기관 (my_missed.missed_orgs, 회사 확인 회원)
- *   · 사전규격 — 우리 일과 맞는 사전규격을 낸 기관 (공고 › 곧 나올과 같은 기준)
+ *   · 사전규격 — 적합 사전규격을 낸 기관 (공고 › 사전규격과 같은 기준)
  *  한 줄 = 기관 · 유형 / 핵심 숫자 하나 굵게 / 보조 숫자는 회색 글씨 · 오른쪽 '진행 공고 N'
  */
 
@@ -28,9 +28,9 @@ interface Opp { org: string; tag?: string | null; key: string; sub: string[] }
 const ROWS = 5;
 
 const TIPS: Record<TabKey, string> = {
-  rival: '자주 겨루는 회사 2곳 이상이 최근 1년 들어갔지만 우리는 들어간 적 없는 기관이에요. 평균 참가는 이 기관 공고의 참가 업체 수 가운데 값이에요. 경쟁사가 많은 곳은 경쟁이 센 곳일 수도 있어요.',
-  missed: '최근 90일 우리 시장(우리가 투찰한 품목·분류) 공고를 냈는데 우리가 참여하지 않은 기관이에요. 미참여 공고가 많은 순이에요.',
-  prespec: '정식 공고 전에 규격서를 먼저 공개한, 우리 일과 맞는 사업을 낸 기관이에요. 공고 › 곧 나올에서 사업별로 볼 수 있어요.',
+  rival: '자주 겨루는 회사 2곳 이상이 최근 1년 들어갔지만 우리는 들어간 적 없는 기관입니다. 평균 참가는 이 기관 공고의 참가 업체 수 가운데 값입니다. 경쟁사가 많은 곳은 경쟁이 센 곳일 수도 있습니다.',
+  missed: '최근 90일 우리 시장(우리가 투찰한 품목·분류) 공고를 냈는데 우리가 참여하지 않은 기관입니다. 미참여 공고가 많은 순입니다.',
+  prespec: '정식 공고 전에 규격서를 먼저 공개한, 우리 품목·업종에 맞는 사업을 낸 기관입니다. 공고 › 사전규격에서 사업별로 볼 수 있습니다.',
 };
 
 /** 진행 공고 수 — 기관 이름(수요기관·공고기관) 기준 */
@@ -146,7 +146,7 @@ export function OpportunityCard() {
               {all ? '접기' : `${Math.min(rows.length, 20) - ROWS}곳 더 보기`}
             </button>
           )}
-          {cur === 'prespec' && <Link href="/bids?tab=soon" className="mt-2 flex items-center justify-center gap-0.5 text-[14px] font-semibold text-brand">곧 나올 공고<ChevronRight className="h-4 w-4" /></Link>}
+          {cur === 'prespec' && <Link href="/bids?tab=soon" className="mt-2 flex items-center justify-center gap-0.5 text-[14px] font-semibold text-brand">사전규격<ChevronRight className="h-4 w-4" /></Link>}
         </>
       ) : <p className="py-6 text-center text-[14px] text-mute">해당 기관 없음</p>}
     </Card>

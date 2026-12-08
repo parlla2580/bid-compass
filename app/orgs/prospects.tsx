@@ -89,12 +89,10 @@ export function ProspectsView({ chip: chip0 }: { chip?: string | null }) {
     <section className="space-y-3 lg:space-y-4">
       <Card title={
         <span className="flex items-center gap-1">신규 발주처
-          <Tip title="신규 발주처">우리 회사가 아직 낙찰한 적 없는 기관 중 우리 품목을 살 가능성이 높은 곳이에요. 경쟁사가 투찰한 기관, 우리 품목 공고를 냈지만 우리가 들어가지 않은 기관, 발주계획·사전규격을 낸 기관을 모았어요. 거래 이력은 최근 3년 개찰 기준이고, 이미 낙찰한 기관은 「기존 거래처 포함」으로 함께 볼 수 있어요.</Tip>
+          <Tip title="신규 발주처">우리 회사가 아직 낙찰한 적 없는 기관 중 우리 품목을 살 가능성이 높은 곳입니다. 경쟁사가 투찰한 기관, 우리 품목 공고를 냈지만 우리가 들어가지 않은 기관, 발주계획·사전규격을 낸 기관을 모았습니다. 거래 이력은 최근 3년 개찰 기준이고, 이미 낙찰한 기관은 「기존 거래처 포함」으로 함께 볼 수 있습니다. 정렬은 진행 공고 → 이유 개수 → 발주 계획 금액 순입니다.</Tip>
         </span>}
         aside={<span className="text-[13px] tabular-nums text-mute">{rows.length.toLocaleString()}곳</span>}>
-        <p className="-mt-2 mb-3 flex flex-wrap items-center gap-1.5 text-[12px] text-mute">
-          <span>{verified ? '낙찰 이력 0건' : '거래 이력 확인 불가 · 회사 확인 전'}</span><span>·</span><span>진행 공고 → 이유 개수 → 발주 계획 금액 순</span>
-        </p>
+        {!verified && <p className="-mt-2 mb-3"><span className="rounded bg-fill px-1.5 py-0.5 text-[12px] text-sub">거래 이력 확인 불가 · 회사 확인 전</span></p>}
         <div role="tablist" className="no-scrollbar -mx-5 mb-2 flex gap-1.5 overflow-x-auto px-5 lg:mx-0 lg:flex-wrap lg:px-0">
           {CHIPS.map((c) => {
             const locked = c.verified && m !== undefined && !verified;

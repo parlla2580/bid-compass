@@ -40,7 +40,7 @@ export function PeersCard() {
   return (
     <Card title={
       <span className="flex items-center gap-1">업계 비교
-        <Tip title="업계 비교">최근 {p.months}개월 우리가 들어간 공고에서 자주 만난 경쟁사 {p.n.toLocaleString()}곳과 낙찰률을 비교했어요. 개별 회사는 공개하지 않아요. 낙찰은 운도 커서 참고만 하세요.</Tip>
+        <Tip title="업계 비교">최근 {p.months}개월 우리가 들어간 공고에서 자주 만난 경쟁사 {p.n.toLocaleString()}곳과 낙찰률을 비교했습니다. 개별 회사는 공개하지 않습니다. 낙찰은 운도 커서 참고만 하세요.</Tip>
       </span>}
       aside={<span className="text-[13px] text-mute">경쟁사 {p.n.toLocaleString()}곳</span>}>
       {/* A7: 위 도넛(전체 기간)과 숫자가 다른 이유 — 기간을 배지로 */}

@@ -52,7 +52,7 @@ export async function checkLimits(limits: Limit[]): Promise<string | null> {
       if (!error) ok = data === true; // 016 실행 전이면 오류 → 메모리 제한만
     }
     if (!ok && l.message) return l.message;
-    if (!ok) return `요청이 너무 많아요. ${l.windowSec >= 3600 ? `${Math.round(l.windowSec / 3600)}시간` : `${Math.round(l.windowSec / 60)}분`} 뒤에 다시 시도해 주세요`;
+    if (!ok) return `요청이 너무 많습니다. ${l.windowSec >= 3600 ? `${Math.round(l.windowSec / 3600)}시간` : `${Math.round(l.windowSec / 60)}분`} 뒤에 다시 시도해 주세요`;
   }
   return null;
 }

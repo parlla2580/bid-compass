@@ -96,7 +96,7 @@ export function WelcomeReport() {
     }
   }
   return (
-    <Sheet title={`${corp} 한눈에`} open={open} onClose={close}
+    <Sheet title={`${corp} 요약`} open={open} onClose={close}
       footer={<div className="space-y-2">{cta}<button type="button" onClick={close} className={CTA_SOFT}>닫기</button>
         <label className="flex cursor-pointer items-center justify-center gap-1.5 pt-1 text-[13px] text-mute">
           <input type="checkbox" checked={hideToday} onChange={(e) => setHideToday(e.target.checked)} className="h-4 w-4 accent-brand" />오늘 하루 보지 않기

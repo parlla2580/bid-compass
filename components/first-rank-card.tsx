@@ -84,19 +84,19 @@ export function BidTracker({ openingId, bidNo, openedAt, rank, won, decided }: {
                 })}
               </ul>
               <button type="button" onClick={() => setDone(key, true)} className="mt-3 h-12 w-full rounded-btn bg-brand text-[15px] font-semibold text-white active:scale-[.99]">
-                제출했어요
+                제출 완료
               </button>
             </>
           ) : (
             <div className="flex items-center justify-between rounded-2xl bg-brand-soft px-4 py-3 text-[14px]">
-              <span className="font-semibold text-brand">서류를 제출했어요. 심사 결과를 기다려요</span>
+              <span className="font-semibold text-brand">서류 제출 완료 · 심사 대기</span>
               <button type="button" onClick={() => setDone(key, false)} className="text-[13px] text-sub underline">되돌리기</button>
             </div>
           )}
           <p className="mt-3 text-[12px] leading-relaxed text-mute">
             {kind === 'qual'
-              ? `기한은 개찰일+${QUAL_DAYS}일로 추정했어요. 실제로는 나라장터 통보일부터 세고, 기관에 따라 5~7일이에요. 놓치면 차순위로 넘어가요.`
-              : '1순위라도 낙찰이 확정된 건 아니에요. 발주기관 안내를 확인하세요.'}
+              ? `기한은 개찰일+${QUAL_DAYS}일로 추정했습니다. 실제로는 나라장터 통보일부터 세고, 기관에 따라 5~7일입니다. 놓치면 차순위로 넘어갑니다.`
+              : '1순위라도 낙찰이 확정된 건 아닙니다. 발주기관 안내를 확인하세요.'}
           </p>
         </div>
       )}

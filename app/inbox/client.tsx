@@ -42,7 +42,7 @@ export default function InboxView() {
   if (!account) {
     return (
       <div className="px-5 pt-16 text-center lg:px-0">
-        <p className="text-[15px] text-sub">가입하면 1순위 개찰·마감 임박·결과 소식을 모아 알려드려요</p>
+        <p className="text-[15px] text-sub">가입하면 1순위 개찰·마감 임박·결과 소식을 모아 알려드립니다</p>
         <div className="mx-auto mt-5 flex max-w-[320px] gap-2">
           <Link href="/login" className="flex h-12 flex-1 items-center justify-center rounded-btn bg-ink text-[15px] font-semibold text-white">로그인</Link>
           <Link href="/mypage?signup=1" className="flex h-12 flex-1 items-center justify-center rounded-btn bg-white text-[15px] font-semibold text-ink ring-1 ring-line">가입</Link>
@@ -54,14 +54,14 @@ export default function InboxView() {
   return (
     <main className="space-y-6 px-5 pb-28 pt-2 lg:px-0 lg:pb-0">
       <section>
-        <h2 className="mb-2 flex items-center gap-1 px-1 text-[17px] font-bold">해야 할 일 {actions.length > 0 && <span className="text-brand">{actions.length}</span>}
-          <Tip title="알림 기준">1순위 서류 기한은 개찰일 기준 추정이라, 실제 기한은 나라장터 통보일부터 세 주세요. 저장한 기관은 계약 끝 60일 전부터, 곧 나올 맞춤 공고는 공개된 날 알려 드려요.</Tip>
+        <h2 className="mb-2 flex items-center gap-1 px-1 text-[17px] font-bold">할 일 {actions.length > 0 && <span className="text-brand">{actions.length}</span>}
+          <Tip title="알림 기준">1순위 서류 기한은 개찰일 기준 추정이라, 실제 기한은 나라장터 통보일부터 세 주세요. 저장한 기관은 계약 종료 60일 전부터, 맞춤 사전규격는 공개된 날 알려 드립니다.</Tip>
         </h2>
         {actions.length ? (
           <ul className="divide-y divide-line overflow-hidden rounded-box bg-white">
             {actions.map((i) => <Row key={i.key} i={i} unread={!state(i.key).read_at} onDone={i.doneLabel ? () => setDone(i.key, true) : undefined} />)}
           </ul>
-        ) : <Empty text={loading ? '확인하는 중이에요' : '지금 급한 일은 없어요'} />}
+        ) : <Empty text={loading ? '확인하는 중입니다' : '처리할 항목이 없습니다'} />}
       </section>
 
       <section>
@@ -70,7 +70,7 @@ export default function InboxView() {
           <ul className="divide-y divide-line overflow-hidden rounded-box bg-white">
             {news.map((i) => <Row key={i.key} i={i} unread={!state(i.key).read_at} />)}
           </ul>
-        ) : <Empty text="새 소식이 없어요" />}
+        ) : <Empty text="신규 소식이 없습니다" />}
       </section>
 
     </main>

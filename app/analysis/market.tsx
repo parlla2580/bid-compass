@@ -31,7 +31,7 @@ const chip = (on: boolean) => `h-9 shrink-0 rounded-full px-3.5 text-[14px] font
  * 2026-12-08 UI 개편: 카드 늘어놓기 → 시장 고르기 + 핵심 숫자 3칸 + '시장 분석' 메뉴(줄마다 핵심 숫자) → 하위 화면(?tab=market&view=)
  */
 export type MarketView = 'win' | 'flow' | 'missed' | 'rivals';
-export const MARKET_VIEWS: Record<MarketView, string> = { win: '강점 구간', flow: '시장 흐름', missed: '우리 시장인데 놓친 공고', rivals: '경쟁사' };
+export const MARKET_VIEWS: Record<MarketView, string> = { win: '강점 구간', flow: '시장 흐름', missed: '미참여 공고', rivals: '경쟁사' };
 
 export function MarketSection({ view = null, onView }: { view?: MarketView | null; onView: (v: MarketView | null) => void }) {
   const [m, setM] = useState<MyMarket | null | undefined>(undefined);
@@ -137,7 +137,7 @@ function WinPatternCard({ wp }: { wp: WinPattern | null | undefined }) {
   return (
     <div className="rounded-box bg-white p-5 lg:p-6">
       <p className="flex items-center gap-1 text-[13px] font-semibold text-brand">강점 구간
-        <Tip title="강점 구간">우리 투찰 {wp.n}건을 참가 업체 수·금액대 등으로 나눠 본 낙찰률이에요. 세로 선은 우리 평균({pct(wp.rate)})이에요.</Tip>
+        <Tip title="강점 구간">우리 투찰 {wp.n}건을 참가 업체 수·금액대 등으로 나눠 본 낙찰률입니다. 세로 선은 우리 평균({pct(wp.rate)})입니다.</Tip>
       </p>
       {h ? (
         <div className="mt-1.5 flex gap-2.5">
@@ -187,7 +187,7 @@ function MissedCard({ d }: { d: Missed | null | undefined }) {
   if (d === undefined) return <LoadingBox className="h-48" />;
   if (!d || !d.total) return null;
   return (
-    <Card title="우리 시장인데 놓친 공고" aside={<span className="text-[13px] text-mute">최근 {d.days}일</span>}>
+    <Card title="미참여 공고" aside={<span className="text-[13px] text-mute">최근 {d.days}일</span>}>
       {/* 참가율은 2026-11-29 '시장 흐름' 카드로 올림 */}
       <p className="text-[15px] text-sub">미참여 공고 <b className="text-[22px] font-bold tracking-tight text-ink">{(d.total - d.joined).toLocaleString()}</b><span className="text-[13px] text-mute">건 · 전체 {d.total.toLocaleString()}건</span></p>
 
@@ -236,7 +236,7 @@ function MarketFlowCard({ d, seg }: { d: Missed | null | undefined; seg: string 
   const max = Math.max(1, ...months.map((x) => x.n));
   const last = months.at(-1), prev = months[0];
   return (
-    <Card title={<span className="flex items-center gap-1">시장 흐름<Tip title="시장 흐름">우리 시장은 최근 3년 우리가 투찰한 공고의 품목·분류·업종이에요(추천 설정이 아니라 투찰 이력 기준). 참가율은 최근 {d?.days ?? 90}일 개찰된 우리 시장 공고 중 우리가 투찰한 비율, 막대는 월별 공고 수예요(하루 한 번 집계).</Tip></span>}>
+    <Card title={<span className="flex items-center gap-1">시장 흐름<Tip title="시장 흐름">우리 시장은 최근 3년 우리가 투찰한 공고의 품목·분류·업종입니다(추천 설정이 아니라 투찰 이력 기준). 참가율은 최근 {d?.days ?? 90}일 개찰된 우리 시장 공고 중 우리가 투찰한 비율, 막대는 월별 공고 수입니다(하루 한 번 집계).</Tip></span>}>
       <div className="grid grid-cols-2 gap-2">
         <div className="rounded-xl bg-fill px-3 py-2.5">
           <p className="text-[12px] text-mute">참가율 · 최근 {d?.days ?? 90}일</p>

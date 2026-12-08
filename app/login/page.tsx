@@ -39,7 +39,7 @@ export default function LoginPage() {
         </Link>
       </header>
       <h1 className="pt-4 text-[26px] font-bold tracking-tight">로그인</h1>
-      <p className="mt-1.5 text-sm text-mute">저장한 공고와 기업 정보를 이어서 볼 수 있어요.</p>
+      <p className="mt-1.5 text-sm text-mute">저장한 공고와 기업 정보를 이어서 볼 수 있습니다.</p>
 
       <form className="mt-8 space-y-4" noValidate onSubmit={(e) => { e.preventDefault(); submit(); }}>
         <div>
@@ -63,7 +63,7 @@ export default function LoginPage() {
       </form>
 
       <p className="mt-8 pb-10 text-center text-sm text-mute">
-        처음이신가요?
+        신규 이용
         <Link href="/start" className="ml-1 font-bold text-primary hover:underline">업종·지역만 넣고 시작하기</Link>
       </p>
     </div>

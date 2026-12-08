@@ -11,7 +11,7 @@ import { STATUS_STYLE } from './ui';
 /*
  * 공고 한 줄 (v3.1) — 세로로만 훑는 목록
  *  왼쪽: 맞춤 점수(맞춤 탭) 또는 판정 점(전체 탭)
- *  가운데: 새 공고 점 · 제목 / 기관 · 유형(회색 글자)
+ *  가운데: 신규 공고 점 · 제목 / 기관 · 유형(회색 글자)
  *  오른쪽: 금액 / 마감(3일 이내만 빨강)
  *  열어 본 공고는 제목이 회색, 파란 점은 지난 확인 이후 새로 들어온 공고(첫 방문이면 오늘 올라온 공고) — lib/seen
  */
@@ -42,7 +42,7 @@ export function NoticeRow({ item, lead = 'score', active, onSelect }: {
       )}
       <span className="min-w-0 flex-1">
         <span className="flex items-start gap-1.5">
-          {fresh && <span className="mt-[9px] h-1.5 w-1.5 shrink-0 rounded-full bg-brand" aria-label="새 공고" />}
+          {fresh && <span className="mt-[9px] h-1.5 w-1.5 shrink-0 rounded-full bg-brand" aria-label="신규 공고" />}
           <span className={`line-clamp-2 text-[15px] leading-snug lg:line-clamp-1 ${seen ? 'font-normal text-mute' : 'font-medium text-ink'}`}>
             {seen && <span className="sr-only">열어 본 공고, </span>}{n.title}
           </span>

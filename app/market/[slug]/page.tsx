@@ -9,7 +9,7 @@ import { fetchMarketPage, mMoney } from '@/lib/market';
 
 /*
  * 업종 시장 리포트 한 곳 (052) — 공개 정보만 · 로그인 불필요 · 1시간마다 새로
- *  공고 수 · 지금 열린 공고 · 보통 경쟁 · 낙찰률 보통 범위 · 추정가격 보통 범위 · 월별 공고 · 많이 낸 기관
+ *  공고 수 · 지금 열린 공고 · 보통 경쟁 · 낙찰률 보통 범위 · 추정가격 보통 범위 · 월별 공고 · 발주 상위 기관
  */
 export const revalidate = 3600;
 type Props = { params: Promise<{ slug: string }> };
@@ -40,7 +40,7 @@ export default async function MarketPage({ params }: Props) {
           <h1 className="mt-1.5 text-[24px] font-bold leading-snug tracking-tight lg:text-[28px]">{m.name} 시장</h1>
           <p className="mt-1 flex items-center gap-1 text-[13px] tabular-nums text-mute">
             {d.from && d.to ? `${d.from.slice(2).replace(/-/g, '.')}~${d.to.slice(2).replace(/-/g, '.')}` : '최근 12개월'} · 나라장터 공고 기준
-            <Tip title="업종별 시장">나라장터 공고를 {m.type === '물품' ? '세부품명' : m.type === '용역' ? '용역 분류' : '대표 면허'}별로 모은 숫자예요. 쇼핑몰·단가계약은 빼고 하루 한 번 새로 계산해요. 평균은 가운데 값(중앙값), 주요 구간은 가운데 50%예요. 지난 결과라 다음 입찰을 예측하진 않아요.</Tip>
+            <Tip title="업종별 시장">나라장터 공고를 {m.type === '물품' ? '세부품명' : m.type === '용역' ? '용역 분류' : '대표 면허'}별로 모은 숫자입니다. 쇼핑몰·단가계약은 빼고 하루 한 번 새로 계산합니다. 평균은 가운데 값(중앙값), 주요 구간은 가운데 50%입니다. 지난 결과라 다음 입찰을 예측하진 않습니다.</Tip>
           </p>
         </section>
 
@@ -78,7 +78,7 @@ export default async function MarketPage({ params }: Props) {
         )}
 
         {d.orgs.length > 0 && (
-          <Card title="공고 많이 낸 기관">
+          <Card title="발주 상위 기관">
             <ul className="-my-1 divide-y divide-line">
               {d.orgs.map((o) => (
                 <li key={o.org}>
@@ -96,7 +96,7 @@ export default async function MarketPage({ params }: Props) {
         {/* 가입 유도 — 이 업종에서 우리 회사가 참여할 수 있는 공고 */}
         <section className="rounded-box bg-white p-5 lg:p-6">
           <p className="text-[17px] font-bold">우리 회사가 참여할 수 있는 공고만</p>
-          <p className="mt-1 text-[14px] text-sub">업종·지역만 넣으면 참여 가능 여부와 적합도를 함께 보여 드려요</p>
+          <p className="mt-1 text-[14px] text-sub">업종·지역만 넣으면 참여 가능 여부와 적합도를 함께 보여 드립니다</p>
           <p className="mt-2"><span className="rounded bg-fill px-1.5 py-0.5 text-[12px] text-mute">가입 불필요 · 무료</span></p>
           <Link href="/start" className={`${CTA_PRIMARY} mt-4`}>맞춤 공고 보기</Link>
         </section>

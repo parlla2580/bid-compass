@@ -62,7 +62,7 @@ export function MonthBody({ k, byYm, rows, scoreOf, part = 'all' }: { k: number;
       {part !== 'rows' && prep.length > 0 && (
         <div>
           <p className="mb-1.5 flex items-center justify-between text-[13px] font-semibold text-sub">
-            <span className="flex items-center gap-1">준비 항목<Tip title="준비 항목">발주 2개월 전 사전규격, 1개월 전 참가자격·신용등급(경쟁 1억 원 이상)·실적증명(제한경쟁), 발주 월 수의계약 기관 연락 기준이에요. 일반 절차 기준이라 실제 요구는 공고문을 확인하세요.</Tip></span>
+            <span className="flex items-center gap-1">준비 항목<Tip title="준비 항목">발주 2개월 전 사전규격, 1개월 전 참가자격·신용등급(경쟁 1억 원 이상)·실적증명(제한경쟁), 발주 월 수의계약 기관 연락 기준입니다. 일반 절차 기준이라 실제 요구는 공고문을 확인하세요.</Tip></span>
             <span className="tabular-nums text-mute">{prep.filter((x) => checks.includes(x.key)).length}/{prep.length}</span>
           </p>
           <ul className="divide-y divide-line rounded-2xl bg-fill/60">
@@ -84,7 +84,7 @@ export function MonthBody({ k, byYm, rows, scoreOf, part = 'all' }: { k: number;
       )}
       {part === 'prep' ? null : rows.length ? (
         <div>
-          <p className="mb-0.5 flex items-center gap-1 text-[13px] font-semibold text-sub">발주 예정<Tip title="적합도">공고가 나온 계획은 그 공고의 적합도, 아직 계획 단계면 사업명·세부품명·예산으로 추정한 적합도예요. 계획에는 지역·면허 제한 정보가 없어 공고가 나오면 달라질 수 있어요.</Tip></p>
+          <p className="mb-0.5 flex items-center gap-1 text-[13px] font-semibold text-sub">발주 예정<Tip title="적합도">공고가 나온 계획은 그 공고의 적합도, 아직 계획 단계면 사업명·세부품명·예산으로 추정한 적합도입니다. 계획에는 지역·면허 제한 정보가 없어 공고가 나오면 달라질 수 있습니다.</Tip></p>
           <ul className="divide-y divide-line">{rows.slice(0, n).map((p) => <PlanRow key={`${p.plan_no}-${p.sno}`} p={p} score={scoreOf(p)} />)}</ul>
           {rows.length > n && <button type="button" onClick={() => setN((v) => v + 10)} className="mt-1 h-9 w-full rounded-btn bg-fill text-[13px] font-semibold text-sub">{rows.length - n}건 더 보기</button>}
         </div>
@@ -189,7 +189,7 @@ export function PlanView() {
             {[thisYear, thisYear + 1].map((y) => <button key={y} type="button" onClick={() => setYear(y)} className={`rounded-full px-2.5 py-0.5 ${y === year ? 'bg-white text-ink shadow-sm' : 'text-mute'}`}>{y}</button>)}
           </span>
         </span>}
-        aside={<Tip title="연간 계획">발주기관이 나라장터에 올린 발주계획 중 우리 주요 품목(물품분류)과 같은 것이에요. 실제 공고의 약 70%가 발주계획을 거쳐 나오고, 발주 월·예산은 계획이라 달라질 수 있어요. 물품 계획은 대부분 1월에 올라와요.</Tip>}>
+        aside={<Tip title="연간 계획">발주기관이 나라장터에 올린 발주계획 중 우리 주요 품목(물품분류)과 같은 것입니다. 실제 공고의 약 70%가 발주계획을 거쳐 나오고, 발주 월·예산은 계획이라 달라질 수 있습니다. 물품 계획은 대부분 1월에 올라옵니다.</Tip>}>
         <p className="-mt-2 mb-3 flex flex-wrap items-center gap-1.5 text-[12px] text-mute">
           <span>발주계획 기준{latest ? ` · ${Number(latest.slice(5, 7))}.${Number(latest.slice(8, 10))} 갱신` : ''}</span>
           {year > thisYear && thisMonth >= 11 && <span className="rounded bg-fill px-1.5 py-0.5 font-semibold text-sub">게시 진행 중 · 1월 집중</span>}
@@ -215,7 +215,7 @@ export function PlanView() {
             <div className="divide-y divide-line rounded-2xl bg-fill/60 px-4">
               <Row label={`${(kinds.length ? kinds : ['물품']).join('·')} 전체`} n={totals === undefined ? null : allN} amt={totals === undefined ? null : allA} />
               <Row label="우리 품목" n={yearPlans.length} amt={total} sub={allN ? `건수 ${pc(yearPlans.length, allN)} · 금액 ${pc(total, allA)}` : undefined} />
-              <Row strong label={<span className="flex items-center gap-1">유효<Tip title="유효">적합도 {VALID_FIT}% 이상이면서 우리 투찰 금액대 안의 계획이에요. 금액대는 지난 투찰 금액의 가운데 80% 구간(없으면 추천 설정의 금액 범위)이고, 양 끝에 여유를 둬요. 서버가 일부로 들어간 수십억 원짜리 시스템 사업처럼 품목만 겹치는 계획을 거르기 위해서예요.</Tip></span>} n={valid.length} amt={validA}
+              <Row strong label={<span className="flex items-center gap-1">유효<Tip title="유효">적합도 {VALID_FIT}% 이상이면서 우리 투찰 금액대 안의 계획입니다. 금액대는 지난 투찰 금액의 가운데 80% 구간(없으면 추천 설정의 금액 범위)이고, 양 끝에 여유를 둡니다. 서버가 일부로 들어간 수십억 원짜리 시스템 사업처럼 품목만 겹치는 계획을 거르기 위해서입니다.</Tip></span>} n={valid.length} amt={validA}
                 sub={yearPlans.length ? `우리 품목의 건수 ${pc(valid.length, yearPlans.length)} · 금액 ${pc(validA, total)}` : undefined} />
             </div>
           );

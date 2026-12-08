@@ -27,15 +27,15 @@ export const TERM = {
 
 export const COPY = {
   // 공통 안내
-  reference: '개찰 결과로 만든 참고 정보예요.',
-  referenceMore: '낙찰자는 최종낙찰자 기준이에요. 수집 전 기간·공고는 빠질 수 있어요.',
-  notWinChance: '낙찰 확률이 아니에요. 우리 회사와 맞는 정도예요.',
-  drawUnknown: '이번 사정률은 추첨이라 아무도 몰라요. 과거 분포는 참고만 하세요.',
-  firstNotWin: '적격심사는 1순위가 낙찰되지 않을 수 있어요.',
+  reference: '개찰 결과로 만든 참고 정보입니다.',
+  referenceMore: '낙찰자는 최종낙찰자 기준입니다. 수집 전 기간·공고는 빠질 수 있습니다.',
+  notWinChance: '낙찰 확률이 아닙니다. 우리 회사와 맞는 정도입니다.',
+  drawUnknown: '이번 사정률은 추첨이라 아무도 모릅니다. 과거 분포는 참고만 하세요.',
+  firstNotWin: '적격심사는 1순위가 낙찰되지 않을 수 있습니다.',
   // 공고 상세
-  pastContracts: '이 기관이 예전에 누구에게 얼마에 맡겼나요',
-  pastContractsEmpty: '아직 찾지 못했어요. 계약 정보가 쌓이면 보여드려요.',
+  pastContracts: '과거 계약 업체·금액',
+  pastContractsEmpty: '아직 찾지 못했습니다. 계약 정보가 쌓이면 보여드립니다.',
   // 입력
-  productsFull: (max: number) => `${max}개가 꽉 찼어요. 하나를 빼고 추가하세요.`,
-  productsSuggest: '이런 품목은 어때요? 누르면 추가돼요',
+  productsFull: (max: number) => `${max}개까지 등록 가능합니다. 하나를 뺀 뒤 추가하세요.`,
+  productsSuggest: '추천 품목 · 누르면 추가',
 } as const;

@@ -34,7 +34,7 @@ export function PriceFlow({ now }: { now?: FlowStep }) {
           </span>
         </span>
       ))}
-      <span className="block pt-1 text-cap leading-snug text-white/70">예정가격은 개찰 때 정해져요. 투찰금액은 예정가격을 모르는 상태에서 써요.</span>
+      <span className="block pt-1 text-cap leading-snug text-white/70">예정가격은 개찰 때 정해집니다. 투찰금액은 예정가격을 모르는 상태에서 씁니다.</span>
     </span>
   );
 }

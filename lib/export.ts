@@ -15,10 +15,10 @@ export async function buildAnalysisWorkbook(corpName: string | null): Promise<{ 
     getSupabase().rpc('my_bid_list', { p_years: 3, p_limit: 5000 }).then(({ data, error }) => (error || !data?.verified ? [] : (data.items as MyBidItem[]))),
     fetchMyMarket(3),
   ]);
-  if (!report.verified) throw new Error('회사 확인이 필요해요');
+  if (!report.verified) throw new Error('회사 확인이 필요합니다');
 
   const today = new Date(Date.now() + 9 * 3600e3).toISOString().slice(0, 10);
-  const source = `입찰나침반 · 나라장터 개찰 결과 기준 · 2026.04 수집분부터 · ${today} 내려받음. 참고용 자료예요.`;
+  const source = `입찰나침반 · 나라장터 개찰 결과 기준 · 2026.04 수집분부터 · ${today} 내려받음. 참고용 자료입니다.`;
   const total = report.total ?? 0, won = report.won ?? 0;
 
   const summary: Sheet = {

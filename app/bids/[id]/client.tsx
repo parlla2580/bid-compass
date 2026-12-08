@@ -61,7 +61,7 @@ export default function NoticeDetail({ id }: { id: number }) {
   if (!notice) {
     return (
       <main className="px-5 pt-16 text-center">
-        <p className="text-[15px] text-sub">공고를 찾을 수 없어요. 삭제됐거나 주소가 잘못됐을 수 있어요.</p>
+        <p className="text-[15px] text-sub">공고를 찾을 수 없습니다. 삭제됐거나 주소가 잘못됐을 수 있습니다.</p>
         <Link href="/bids" className="mt-3 inline-block text-[15px] font-semibold text-brand">공고 목록으로</Link>
       </main>
     );
@@ -84,7 +84,7 @@ function Detail({ n }: { n: Notice }) {
   const on = saved.includes(n.id);
   // 기초금액 상태 — 공개 전이면 저장 = 공개 알림, 비예가면 계산기 대신 공고문 (2026-11-18)
   const bst = baseStatus(n);
-  const save = () => toast(toggleSaved(n.id) ? (bst === 'pending' && !closed ? '저장했어요. 기초금액이 나오면 알려 드릴게요' : '저장했어요') : '저장을 취소했어요');
+  const save = () => toast(toggleSaved(n.id) ? (bst === 'pending' && !closed ? '저장했습니다. 기초금액이 나오면 알려 드리겠습니다' : '저장했습니다') : '저장을 취소했습니다');
   const [saveAfter, setSaveAfter] = useState(false);
   const onSave = () => { if (account) save(); else { setSaveAfter(true); setSignup(true); } };
 
@@ -155,7 +155,7 @@ function Detail({ n }: { n: Notice }) {
       </div>}
 
       <SignupSheet open={signup} onClose={() => { setSignup(false); setSaveAfter(false); }}
-        reason={saveAfter ? '공고를 저장하려면 가입이 필요해요. 마감 전에 알려드려요.' : '가입하면 경쟁·낙찰률·지난 계약을 보고, 공고를 저장할 수 있어요.'}
+        reason={saveAfter ? '공고를 저장하려면 가입이 필요합니다. 마감 전에 알려드립니다.' : '가입하면 경쟁·낙찰률·지난 계약을 보고, 공고를 저장할 수 있습니다.'}
         onDone={() => { setSignup(false); if (saveAfter) { setSaveAfter(false); save(); } }} />
     </main>
   );
@@ -187,9 +187,9 @@ function SignupGate({ onSignup }: { onSignup: () => void }) {
     <section className="rounded-box bg-white px-6 py-7 text-center">
       <span className="mx-auto flex h-11 w-11 items-center justify-center rounded-full bg-brand-soft text-brand"><Lock className="h-5 w-5" /></span>
       <h2 className="mt-3 text-[18px] font-bold">이 기관 이전 계약 · 낙찰률</h2>
-      <p className="mt-1.5 text-[15px] leading-relaxed text-sub">가입하면 이 기관의 지난 계약·경쟁·낙찰률을 보고<br />공고를 저장해 마감 알림을 받을 수 있어요</p>
+      <p className="mt-1.5 text-[15px] leading-relaxed text-sub">가입하면 이 기관의 지난 계약·경쟁·낙찰률을 보고<br />공고를 저장해 마감 알림을 받을 수 있습니다</p>
       <button type="button" onClick={onSignup} className={`${CTA_PRIMARY} mx-auto mt-5 max-w-[360px]`}>1분 만에 가입하기</button>
-      <Link href="/login" className="mt-3 inline-block text-[14px] text-mute">이미 가입했어요 · 로그인</Link>
+      <Link href="/login" className="mt-3 inline-block text-[14px] text-mute">이미 회원이라면 로그인</Link>
     </section>
   );
 }
@@ -280,7 +280,7 @@ function FitBlock({ fit }: { fit: Fit }) {
   return (
     <div className="mt-5 rounded-2xl bg-fill p-4">
       <div className="flex items-center justify-between">
-        <p className="flex items-center gap-1 text-[14px] text-sub">적합도<Tip title="적합도">우리 업종·품목·지역·지난 입찰과 얼마나 맞는지예요. 참여 자격이나 낙찰 가능성과는 달라요.<span className="mt-1.5 block">✓ 점수를 올린 근거 · ! 점수를 낮춘 근거</span></Tip></p>
+        <p className="flex items-center gap-1 text-[14px] text-sub">적합도<Tip title="적합도">우리 업종·품목·지역·지난 입찰과 얼마나 맞는지입니다. 참여 자격이나 낙찰 가능성과는 다릅니다.<span className="mt-1.5 block">✓ 점수를 올린 근거 · ! 점수를 낮춘 근거</span></Tip></p>
         <p className="text-[24px] font-bold text-brand">{fit.score}<span className="text-[15px]">%</span></p>
       </div>
       <div className="mt-2 h-2 rounded-full bg-white"><div className="h-2 rounded-full bg-brand" style={{ width: `${fit.score}%` }} /></div>
@@ -317,7 +317,7 @@ function OrgSummary({ n }: { n: Notice }) {
   const href = `/orgs?name=${encodeURIComponent(org)}`;
   const title = (
     <span className="flex items-center gap-1">발주기관
-      <Tip title="발주기관">이 기관의 최근 1년 공고·개찰 기준이에요. 사정률은 지난 추첨 결과라 다음 개찰을 예측하진 않아요.</Tip>
+      <Tip title="발주기관">이 기관의 최근 1년 공고·개찰 기준입니다. 사정률은 지난 추첨 결과라 다음 개찰을 예측하진 않습니다.</Tip>
     </span>
   );
   if (p === undefined) return <Card title={title}><LoadingBox className="h-16" tone="fill" /></Card>;
@@ -390,21 +390,21 @@ function Briefing({ n, locked = false, onSignup }: { n: Notice; locked?: boolean
 
   const lines: { k: React.ReactNode; v: React.ReactNode }[] = [];
   if (locked) {
-    const lock = <button type="button" onClick={onSignup} className="inline-flex items-center gap-1 font-semibold text-brand"><Lock className="h-3.5 w-3.5" />가입하면 보여요</button>;
+    const lock = <button type="button" onClick={onSignup} className="inline-flex items-center gap-1 font-semibold text-brand"><Lock className="h-3.5 w-3.5" />가입하면 보입니다</button>;
     lines.push({ k: '경쟁', v: lock }, { k: '낙찰률', v: lock });
   } else if (past) {
     const basis = past.basis === 'org' ? `이 기관의 지난 ${n.type} 공고` : '이름이 비슷한 지난 공고';
     // A3(2026-11-23): 누구의 기록인지 화면에 배지로
     const basisTag = past.basis === 'org' ? '이 기관 지난 공고' : '비슷한 지난 공고';
     if (past.medianParticipants) {
-      const range = past.minParticipants !== past.maxParticipants ? ` 적게는 ${past.minParticipants!.toLocaleString()}곳, 많게는 ${past.maxParticipants!.toLocaleString()}곳이었어요.` : '';
-      lines.push({ k: '경쟁', v: <><b className="font-semibold text-ink">평균 {past.medianParticipants.toLocaleString()}곳</b> <span className="whitespace-nowrap text-mute">· {past.count}건</span><span className="mt-0.5 flex items-center gap-1"><span className="whitespace-nowrap rounded bg-fill px-1.5 py-0.5 text-cap text-mute">{basisTag}</span><Tip title="경쟁">{basis}의 평균 참가 업체 수(가운데 값)예요.{range}</Tip></span></> });
+      const range = past.minParticipants !== past.maxParticipants ? ` 적게는 ${past.minParticipants!.toLocaleString()}곳, 많게는 ${past.maxParticipants!.toLocaleString()}곳이었습니다.` : '';
+      lines.push({ k: '경쟁', v: <><b className="font-semibold text-ink">평균 {past.medianParticipants.toLocaleString()}곳</b> <span className="whitespace-nowrap text-mute">· {past.count}건</span><span className="mt-0.5 flex items-center gap-1"><span className="whitespace-nowrap rounded bg-fill px-1.5 py-0.5 text-cap text-mute">{basisTag}</span><Tip title="경쟁">{basis}의 평균 참가 업체 수(가운데 값)입니다.{range}</Tip></span></> });
     }
-    if (past.rateLow && past.rateHigh) lines.push({ k: '낙찰률', v: <><b className="font-semibold text-ink">주요 구간 <span className="whitespace-nowrap">{Number(past.rateLow).toFixed(1)}~{Number(past.rateHigh).toFixed(1)}%</span></b> <span className="whitespace-nowrap text-mute">· {past.rateCount}건</span><span className="mt-0.5 flex items-center gap-1"><span className="whitespace-nowrap rounded bg-fill px-1.5 py-0.5 text-cap text-mute">{basisTag}</span><Tip title="낙찰률">{basis}에서 낙찰 금액이 예정가격의 몇 %였는지, 주요 구간(가운데 50%)이에요.</Tip></span></> });
+    if (past.rateLow && past.rateHigh) lines.push({ k: '낙찰률', v: <><b className="font-semibold text-ink">주요 구간 <span className="whitespace-nowrap">{Number(past.rateLow).toFixed(1)}~{Number(past.rateHigh).toFixed(1)}%</span></b> <span className="whitespace-nowrap text-mute">· {past.rateCount}건</span><span className="mt-0.5 flex items-center gap-1"><span className="whitespace-nowrap rounded bg-fill px-1.5 py-0.5 text-cap text-mute">{basisTag}</span><Tip title="낙찰률">{basis}에서 낙찰 금액이 예정가격의 몇 %였는지, 주요 구간(가운데 50%)입니다.</Tip></span></> });
   }
   if (extra?.qualifyBy) {
     const d = daysUntil(extra.qualifyBy);
-    lines.push({ k: <Tip label="참가 등록" title="입찰참가자격 등록 마감">이때까지 나라장터에 참가자격이 등록돼 있어야 투찰할 수 있어요.</Tip>, v: <b className={`font-semibold ${d >= 0 && d <= 2 ? 'text-bad' : 'text-ink'}`}>{dt(extra.qualifyBy)}까지</b> });
+    lines.push({ k: <Tip label="참가 등록" title="입찰참가자격 등록 마감">이때까지 나라장터에 참가자격이 등록돼 있어야 투찰할 수 있습니다.</Tip>, v: <b className={`font-semibold ${d >= 0 && d <= 2 ? 'text-bad' : 'text-ink'}`}>{dt(extra.qualifyBy)}까지</b> });
   }
   if (extra?.bidBegin) lines.push({ k: '투찰', v: <>{dt(extra.bidBegin)} ~ {fmtDateTime(n.closesAt).slice(5)}</> });
   if (extra?.openAt) lines.push({ k: '개찰', v: dt(extra.openAt) });
@@ -417,7 +417,7 @@ function Briefing({ n, locked = false, onSignup }: { n: Notice; locked?: boolean
   if (cond.length) lines.push({ k: '조건', v: cond.join(' · ') });
 
   return (
-    <Card title="한눈에 보기">
+    <Card title="요약">
       {past === undefined && !extra ? <LoadingBox className="h-20" tone="fill" /> : (
         <>
           <ul className="space-y-3">
@@ -451,7 +451,7 @@ function InlineInput({ need }: { need: ProfileNeed }) {
   if (need === 'location' || need === 'sigungu') {
     return (
       <div className={box}>
-        <LocationPicker value={profile.location} onChange={(v) => { updateProfile({ location: v }); if (v?.includes(' ')) toast('소재지로 다시 판정했어요'); }} />
+        <LocationPicker value={profile.location} onChange={(v) => { updateProfile({ location: v }); if (v?.includes(' ')) toast('소재지로 다시 판정했습니다'); }} />
       </div>
     );
   }
@@ -459,7 +459,7 @@ function InlineInput({ need }: { need: ProfileNeed }) {
     return (
       <div className={`${box} flex flex-wrap gap-1.5`}>
         {SIZES.map((v) => (
-          <button key={v} type="button" aria-pressed={profile.size === v} onClick={() => { updateProfile({ size: v }); toast('기업규모로 다시 판정했어요'); }}
+          <button key={v} type="button" aria-pressed={profile.size === v} onClick={() => { updateProfile({ size: v }); toast('기업규모로 다시 판정했습니다'); }}
             className={`rounded-full border px-3 py-1.5 text-[14px] font-medium ${profile.size === v ? 'border-ink bg-ink text-white' : 'border-line bg-white text-sub'}`}>{v}</button>
         ))}
       </div>
@@ -468,7 +468,7 @@ function InlineInput({ need }: { need: ProfileNeed }) {
   return (
     <div className={`${box} space-y-2`}>
       <IndustryPicker value={ind} onChange={setInd} />
-      <button type="button" disabled={!ind.length} onClick={() => { updateProfile({ industries: ind }); toast('업종으로 다시 판정했어요'); }}
+      <button type="button" disabled={!ind.length} onClick={() => { updateProfile({ industries: ind }); toast('업종으로 다시 판정했습니다'); }}
         className="h-11 w-full rounded-xl bg-ink text-[15px] font-semibold text-white disabled:bg-line disabled:text-mute">저장하고 다시 판정</button>
     </div>
   );
@@ -539,7 +539,7 @@ function Similar({ n }: { n: Notice }) {
   if (items && !items.length) return null; // 관련 있는 지난 계약이 없으면 카드 자체를 숨김
 
   return (
-    <Card title={<span className="flex items-center gap-1">최근 계약<Tip title="최근 계약">같은 기관이 맺은 계약 중 공고명이 비슷한 것들이에요. 이 공고의 이전 계약과 꼭 같지는 않아요.</Tip></span>} aside={items?.length ? <span className="text-[14px] text-mute">{items.length}건</span> : null}>
+    <Card title={<span className="flex items-center gap-1">최근 계약<Tip title="최근 계약">같은 기관이 맺은 계약 중 공고명이 비슷한 것들입니다. 이 공고의 이전 계약과 꼭 같지는 않습니다.</Tip></span>} aside={items?.length ? <span className="text-[14px] text-mute">{items.length}건</span> : null}>
       {!items && <LoadingBox className="h-16" tone="fill" />}
       {items && items.length > 0 && (
         <>

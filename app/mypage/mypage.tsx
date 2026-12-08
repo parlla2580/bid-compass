@@ -68,11 +68,11 @@ export default function MyPage() {
   if (!ready) return null;
 
   const companyRows: [string, React.ReactNode][] = [
-    ['업체명', profile.corpName ? `${profile.corpName}${profile.naraRegistered ? ' (나라장터 등록)' : ''}` : profile.bizno ? <span className="text-mute">회사 확인 후 표시돼요</span> : null],
+    ['업체명', profile.corpName ? `${profile.corpName}${profile.naraRegistered ? ' (나라장터 등록)' : ''}` : profile.bizno ? <span className="text-mute">회사 확인 후 표시됩니다</span> : null],
     ['업종', profile.industries?.length ? profile.industries.map((i) => i.name).join(', ') : null],
     ['주요 품목', profile.products?.length ? profile.products.map((i) => i.name).join(', ') : null],
-    ['꼭 볼 단어', profile.keywords?.plus?.length ? profile.keywords.plus.join(', ') : null],
-    ['빼고 싶은 단어', profile.keywords?.minus?.length ? profile.keywords.minus.join(', ') : null],
+    ['포함 키워드', profile.keywords?.plus?.length ? profile.keywords.plus.join(', ') : null],
+    ['제외 키워드', profile.keywords?.minus?.length ? profile.keywords.minus.join(', ') : null],
     ['소재지', profile.location ? `${profile.location}${hasSigungu(profile.location) ? '' : ' (시군구 미입력)'}` : null],
     ['기업규모', profile.size],
     ['수행실적', profile.records || null],
@@ -105,7 +105,7 @@ export default function MyPage() {
       {/* 기업 정보 */}
       <section className="rounded-box bg-white p-5 lg:p-6">
         <div className="mb-3 flex items-center justify-between">
-          <h2 className="flex items-center gap-1.5 text-sm font-bold"><Building2 className="h-4 w-4 text-primary" />기업 정보<Tip title="기업 정보">업종·소재지로 참여 가능 여부를 판단하고, 주요 품목으로 맞춤 공고를 골라요.</Tip></h2>
+          <h2 className="flex items-center gap-1.5 text-sm font-bold"><Building2 className="h-4 w-4 text-primary" />기업 정보<Tip title="기업 정보">업종·소재지로 참여 가능 여부를 판단하고, 주요 품목으로 맞춤 공고를 고릅니다.</Tip></h2>
           <button type="button" onClick={() => setSheet('company')} className="flex items-center gap-1 text-sm font-semibold text-primary"><Pencil className="h-3.5 w-3.5" />수정</button>
         </div>
         <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-2 text-sm">
@@ -122,7 +122,7 @@ export default function MyPage() {
       {/* 추천 설정 (W14) */}
       <section className="rounded-box bg-white p-5 lg:p-6">
         <div className="mb-3 flex items-center justify-between">
-          <h2 className="flex items-center gap-1.5 text-sm font-bold"><SlidersHorizontal className="h-4 w-4 text-primary" />추천 설정<Tip title="추천 설정">맞춤 공고의 순서에만 반영돼요. 참여 가능 여부는 바뀌지 않아요.</Tip></h2>
+          <h2 className="flex items-center gap-1.5 text-sm font-bold"><SlidersHorizontal className="h-4 w-4 text-primary" />추천 설정<Tip title="추천 설정">맞춤 공고의 순서에만 반영됩니다. 참여 가능 여부는 바뀌지 않습니다.</Tip></h2>
           <button type="button" onClick={() => setSheet('prefs')} className="flex items-center gap-1 text-sm font-semibold text-primary"><Pencil className="h-3.5 w-3.5" />수정</button>
         </div>
         <dl className="grid grid-cols-[112px_1fr] gap-y-2 text-sm">
@@ -168,7 +168,7 @@ export default function MyPage() {
         <History className="h-5 w-5 text-brand" />
         <span className="flex-1">
           <span className="block text-[16px] font-semibold">우리 회사 입찰 분석</span>
-          <span className="block text-[14px] text-mute">성적표 · 아깝게 놓친 공고 · 하한선 미달</span>
+          <span className="block text-[14px] text-mute">입찰 성과 · 순위 분포 · 하한 미달</span>
         </span>
       </Link>
 
@@ -204,10 +204,10 @@ export default function MyPage() {
         </ul>
       </section>
 
-      {sheet === 'company' && <CompanySheet profile={profile} onClose={() => setSheet(null)} onSave={(p) => onSave(p, '기업 정보를 저장했어요. 판정을 다시 계산했습니다')} />}
-      {sheet === 'prefs' && <PrefsSheet profile={profile} onClose={() => setSheet(null)} onSave={(p) => onSave(p, '선호도를 저장했어요')} />}
-      <SignupSheet open={signup} onClose={() => setSignup(false)} reason="가입하면 다른 기기에서도 이어서 볼 수 있어요."
-        onDone={() => { setSignup(false); toast('가입했어요'); }} />
+      {sheet === 'company' && <CompanySheet profile={profile} onClose={() => setSheet(null)} onSave={(p) => onSave(p, '기업 정보를 저장했습니다. 판정을 다시 계산했습니다')} />}
+      {sheet === 'prefs' && <PrefsSheet profile={profile} onClose={() => setSheet(null)} onSave={(p) => onSave(p, '선호도를 저장했습니다')} />}
+      <SignupSheet open={signup} onClose={() => setSignup(false)} reason="가입하면 다른 기기에서도 이어서 볼 수 있습니다."
+        onDone={() => { setSignup(false); toast('가입했습니다'); }} />
     </main>
   );
 }
@@ -227,7 +227,7 @@ function CompanySheet({ profile, onClose, onSave }: { profile: Profile; onClose:
       const res = await fetch(`/api/company?bizno=${form.bizno}`);
       const data = await res.json();
       if (!res.ok) throw new Error(data.error);
-      if (!data.registered) return toast('나라장터에 등록된 정보가 없어요');
+      if (!data.registered) return toast('나라장터에 등록된 정보가 없습니다');
       setEmployees(typeof data.employees === 'number' ? data.employees : null);
       setForm({
         // 업체명은 대표자명 확인(가입) 때만 저장 — 조회 결과로 채우면 회사 확인 없이 입찰 분석이 열림
@@ -238,9 +238,9 @@ function CompanySheet({ profile, onClose, onSave }: { profile: Profile; onClose:
           ? [...(form.products ?? []).filter((p) => p.source === 'user'), ...data.products.map((p: Product) => ({ ...p, source: 'nara' as const }))]
           : form.products,
       });
-      toast('나라장터 정보를 불러왔어요');
+      toast('나라장터 정보를 불러왔습니다');
     } catch (e) {
-      toast((e as Error).message || '조회하지 못했어요');
+      toast((e as Error).message || '조회하지 못했습니다');
     } finally {
       setBusy(false);
     }
@@ -268,7 +268,7 @@ function CompanySheet({ profile, onClose, onSave }: { profile: Profile; onClose:
           <IndustryPicker value={form.industries ?? []} onChange={(v) => setForm({ ...form, industries: v })} />
           {!!form.industries?.length && (
             <div className="mt-3 rounded-btn bg-fill p-3">
-              <p className="mb-2 text-[13px] text-mute">실제로 하지 않는 업종은 꺼 주세요. 그 업종 공고는 맞춤에서 빠져요.</p>
+              <p className="mb-2 text-[13px] text-mute">실제로 하지 않는 업종은 꺼 주세요. 그 업종 공고는 맞춤에서 빠집니다.</p>
               <ul className="space-y-2">
                 {form.industries.map((i) => {
                   const off = (form.muted ?? []).some((m) => m.kind === 'industry' && m.code === i.code);
@@ -293,7 +293,7 @@ function CompanySheet({ profile, onClose, onSave }: { profile: Profile; onClose:
         </div>
         <div>
           <p className="mb-1 text-sm font-semibold text-sub">주요 품목</p>
-          <p className="mb-2 text-[13px] text-mute">주로 납품·수행하는 품목을 넣으면 우리 일과 맞는 공고만 골라 드려요</p>
+          <p className="mb-2 text-[13px] text-mute">주로 납품·수행하는 품목을 넣으면 적합한 공고만 골라 드립니다</p>
           <ProductPicker value={form.products ?? []} onChange={(v) => setForm({ ...form, products: v })}
             suggest={suggestProducts(notices, form.industries, form.products ?? [])} />
         </div>
@@ -310,7 +310,7 @@ function CompanySheet({ profile, onClose, onSave }: { profile: Profile; onClose:
                 </button>
               ))}
             </div>
-            <p className="mt-1.5 text-xs text-mute">누르면 다시 맞춤 공고에 나와요</p>
+            <p className="mt-1.5 text-xs text-mute">누르면 다시 맞춤 공고에 나옵니다</p>
           </div>
         )}
         <div>
@@ -323,10 +323,10 @@ function CompanySheet({ profile, onClose, onSave }: { profile: Profile; onClose:
           {employees !== null && (
             <p className="mt-2 rounded-xl bg-brand-soft px-3 py-2 text-[13px] text-sub">
               나라장터 등록 종업원 <b className="text-ink">{employees.toLocaleString()}명</b>
-              {employees < 10 ? ' — 소상공인일 가능성이 높아요' : ''}
+              {employees < 10 ? ' — 소상공인일 가능성이 높습니다' : ''}
             </p>
           )}
-          <p className="mt-1.5 text-xs leading-relaxed text-mute">1억 원 미만 물품·용역 공고는 소기업·소상공인만 참여하는 경우가 많아요. 정확한 규모는 중소기업확인서(공공구매종합정보망)로 확인하세요.</p>
+          <p className="mt-1.5 text-xs leading-relaxed text-mute">1억 원 미만 물품·용역 공고는 소기업·소상공인만 참여하는 경우가 많습니다. 정확한 규모는 중소기업확인서(공공구매종합정보망)로 확인하세요.</p>
         </div>
         <div>
           <label htmlFor="records" className="mb-1.5 block text-sm font-semibold text-sub">수행실적 <span className="font-normal text-mute">(선택)</span></label>
@@ -341,7 +341,7 @@ function CompanySheet({ profile, onClose, onSave }: { profile: Profile; onClose:
 function PrefsSheet({ profile, onClose, onSave }: { profile: Profile; onClose: () => void; onSave: (p: Profile) => void }) {
   const toast = useToast();
   const [form, setForm] = useState(profile);
-  const save = () => (form.types.length ? onSave(form) : toast('관심 사업유형을 1개 이상 선택해주세요'));
+  const save = () => (form.types.length ? onSave(form) : toast('관심 사업유형을 1개 이상 선택해 주세요'));
   return (
     <Sheet title="추천 설정" open onClose={onClose} footer={<button type="button" onClick={save} className={BTN_PRIMARY}>저장</button>}>
       <div className="space-y-6">
@@ -390,16 +390,16 @@ function KeywordFields({ value, onChange }: { value: Keywords; onChange: (k: Key
   return (
     <div className="space-y-4">
       <div>
-        <p className="mb-1 text-sm font-semibold text-sub">꼭 볼 단어</p>
-        <p className="mb-2 text-[13px] text-mute">이 단어가 들어간 공고는 맞춤 공고에 넣어요</p>
+        <p className="mb-1 text-sm font-semibold text-sub">포함 키워드</p>
+        <p className="mb-2 text-[13px] text-mute">이 단어가 들어간 공고는 맞춤 공고에 넣습니다</p>
         <TagInput id="kw-plus" value={value.plus ?? []} onChange={(v) => onChange({ ...value, plus: v })} placeholder="예: CCTV, 방역 (Enter)" />
         {!!value.plus?.length && <p className="mt-1.5 text-[12px] text-mute">{value.plus.map((w) => `${w} ${count(w)}건`).join(' · ')}</p>}
       </div>
       <div>
-        <p className="mb-1 text-sm font-semibold text-sub">빼고 싶은 단어</p>
-        <p className="mb-2 text-[13px] text-mute">이 단어가 들어간 공고는 맞춤 공고에서 빼요</p>
+        <p className="mb-1 text-sm font-semibold text-sub">제외 키워드</p>
+        <p className="mb-2 text-[13px] text-mute">이 단어가 들어간 공고는 맞춤 공고에서 뺍니다</p>
         <TagInput id="kw-minus" value={value.minus ?? []} onChange={(v) => onChange({ ...value, minus: v })} placeholder="예: 유지보수, 임차 (Enter)" />
-        {!!value.minus?.length && <p className="mt-1.5 text-[12px] font-medium text-brand">지금 공고 중 {minusTotal.toLocaleString()}건이 빠져요</p>}
+        {!!value.minus?.length && <p className="mt-1.5 text-[12px] font-medium text-brand">지금 공고 중 {minusTotal.toLocaleString()}건이 빠집니다</p>}
       </div>
     </div>
   );

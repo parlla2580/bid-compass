@@ -142,7 +142,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       setLoaded(true);
       return;
     }
-    // 브라우저에 보관한 공고를 먼저 보여주고(즉시), 새 공고를 받으면 바꿔 끼움
+    // 브라우저에 보관한 공고를 먼저 보여주고(즉시), 신규 공고를 받으면 바꿔 끼움
     let fresh = false, shown = false;
     cachedOpenNotices().then((c) => { if (c?.length && !fresh) { shown = true; setNotices(c); } }).catch(() => {});
     fetchOpenNotices()

@@ -94,8 +94,8 @@ function SalesTab({ focus, chip, view }: { focus: string | null; chip: string | 
   if (!account) return (
     <main className="px-5 pb-28 pt-1 lg:px-0 lg:pb-0">
       <div className="rounded-box bg-white px-6 py-10 text-center">
-        <p className="text-[17px] font-bold">가입하면 수의계약 기관을 찾아드려요</p>
-        <p className="mx-auto mt-2 max-w-[420px] text-[14px] text-sub">우리 품목을 수의계약으로 산 기관 · 계약 끝 D-N</p>
+        <p className="text-[17px] font-bold">가입하면 수의계약 기관을 찾아드립니다</p>
+        <p className="mx-auto mt-2 max-w-[420px] text-[14px] text-sub">우리 품목을 수의계약으로 산 기관 · 계약 종료 D-N</p>
         <div className="mx-auto mt-5 max-w-[320px]"><Link href="/mypage?signup=1" className={BTN_PRIMARY}>가입하기</Link></div>
         <Link href="/login" className="mt-2 block py-2 text-center text-[15px] font-semibold text-sub">로그인</Link>
       </div>
@@ -121,13 +121,13 @@ function SavedTab() {
     <main className="px-5 pb-28 pt-1 lg:px-0 lg:pb-0">
       <div className="rounded-box bg-white px-6 py-10 text-center">
         <p className="text-[17px] font-bold">저장한 기관 없음</p>
-        <p className="mx-auto mt-2 max-w-[420px] text-[14px] text-sub">기관 화면·영업에서 저장하면 계약 끝과 새 공고를 알림함으로 알려드려요</p>
+        <p className="mx-auto mt-2 max-w-[420px] text-[14px] text-sub">기관 화면·영업에서 저장하면 계약 종료과 신규 공고를 알림함으로 알려드립니다</p>
       </div>
     </main>
   );
   return (
     <main className="space-y-3 px-5 pb-28 pt-1 lg:px-0 lg:pb-0">
-      <Card title={`저장한 기관 ${savedOrgs.length}곳`} aside={<Tip title="저장한 기관">새 공고가 나오거나 계약 끝이 60일 안으로 다가오면 알림함으로 알려 드려요. 계약 끝 알림은 영업에서 저장한 기관만 가능해요.</Tip>}>
+      <Card title={`저장한 기관 ${savedOrgs.length}곳`} aside={<Tip title="저장한 기관">신규 공고가 나오거나 계약 종료이 60일 안으로 다가오면 알림함으로 알려 드립니다. 계약 종료 알림은 영업에서 저장한 기관만 가능합니다.</Tip>}>
         <ul className="-my-1 divide-y divide-line">
           {savedOrgs.map((s) => {
             const next = s.watch.map((w) => w.end).filter((e) => daysTo(e) >= 0).sort()[0];
@@ -141,7 +141,7 @@ function SavedTab() {
                   </span>
                   <span className="mt-1 flex flex-wrap gap-1.5">
                     <span className={`rounded px-1.5 py-0.5 text-[12px] font-semibold tabular-nums ${n ? 'bg-brand-soft text-brand' : 'bg-fill text-mute'}`}>지금 공고 {n}</span>
-                    {next && <span className="rounded bg-warn/10 px-1.5 py-0.5 text-[12px] font-semibold tabular-nums text-warn">계약 끝 D-{daysTo(next)}</span>}
+                    {next && <span className="rounded bg-warn/10 px-1.5 py-0.5 text-[12px] font-semibold tabular-nums text-warn">계약 종료 D-{daysTo(next)}</span>}
                   </span>
                 </Link>
                 <button type="button" onClick={() => unsaveOrg(s.org)} aria-label="저장 해제" className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-brand">
@@ -216,7 +216,7 @@ function OrgHome() {
         <Search className="h-5 w-5 shrink-0 text-mute" />
         <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="기관 이름 검색 (예: 조달청, 서울특별시)" enterKeyHint="search"
           className="min-w-0 flex-1 bg-transparent text-[16px] outline-none placeholder:text-mute" />
-        <Tip title="기관 검색">공고에 나온 기관 이름으로 찾아요. 목록에 없으면 정확한 기관명을 입력해 보세요.</Tip>
+        <Tip title="기관 검색">공고에 나온 기관 이름으로 찾습니다. 목록에 없으면 정확한 기관명을 입력해 보세요.</Tip>
       </form>
 
       {term ? (
@@ -276,7 +276,7 @@ function OrgView({ org }: { org: string }) {
         <p className="mt-1 text-[14px] tabular-nums text-mute">{ym(p.d_from)}~{ym(p.d_to)} · 공고 {p.notices.toLocaleString()}건 · 개찰 {p.openings.toLocaleString()}건</p>
         {!!p.single && (
           <p className="mt-0.5 flex items-center gap-1 text-[13px] tabular-nums text-mute">단가계약 등 1곳 참가 {p.single.toLocaleString()}건 통계 제외
-            <Tip title="통계에서 뺀 개찰">참가 업체가 1곳뿐인 개찰(단가계약 등)은 거의 다 낙찰돼 낙찰률을 부풀려서 통계에서 뺐어요.</Tip>
+            <Tip title="통계에서 뺀 개찰">참가 업체가 1곳뿐인 개찰(단가계약 등)은 거의 다 낙찰돼 낙찰률을 부풀려서 통계에서 뺐습니다.</Tip>
           </p>
         )}
         {open > 0 && (
@@ -288,7 +288,7 @@ function OrgView({ org }: { org: string }) {
 
       {/* 발주 시기 */}
       {p.months.length > 0 && (
-        <Card title={<span className="flex items-center gap-1">발주 시기<Tip title="발주 시기">이 기관이 달마다 낸 공고 수예요. 해마다 같은 달에 몰리는지는 1년 넘게 쌓여야 알 수 있어요.</Tip></span>}
+        <Card title={<span className="flex items-center gap-1">발주 시기<Tip title="발주 시기">이 기관이 달마다 낸 공고 수입니다. 해마다 같은 달에 몰리는지는 1년 넘게 쌓여야 알 수 있습니다.</Tip></span>}
           aside={peaks.length ? <span className="text-[13px] font-semibold text-brand">많은 달 {peaks.join('·')}</span> : null}>
           <div className="flex h-28 items-end gap-1 sm:gap-1.5">
             {p.months.map((m) => (
@@ -321,7 +321,7 @@ function OrgView({ org }: { org: string }) {
 
         {/* 사정률 · 낙찰률 */}
         {(p.sajeong || p.win_rate) && (
-          <Card title={<span className="flex items-center gap-1">사정률 · 낙찰률<Tip title="사정률 · 낙찰률">사정률 = 예정가격 ÷ 기초금액, 낙찰률 = 낙찰금액 ÷ 예정가격. 큰 숫자는 평균(가운데 값), 작은 글씨는 주요 구간(가운데 50%)이에요. 지난 추첨 결과라 다음 개찰을 예측하진 않아요.</Tip></span>}>
+          <Card title={<span className="flex items-center gap-1">사정률 · 낙찰률<Tip title="사정률 · 낙찰률">사정률 = 예정가격 ÷ 기초금액, 낙찰률 = 낙찰금액 ÷ 예정가격. 큰 숫자는 평균(가운데 값), 작은 글씨는 주요 구간(가운데 50%)입니다. 지난 추첨 결과라 다음 개찰을 예측하진 않습니다.</Tip></span>}>
             <div className="grid grid-cols-2 gap-2">
               {p.sajeong && (
                 <div className="rounded-2xl bg-fill px-4 py-3">
@@ -352,7 +352,7 @@ function OrgView({ org }: { org: string }) {
 
       {/* 낙찰 많이 한 업체 */}
       {p.winners.length > 0 && p.decided >= MIN && (
-        <Card title="낙찰 많이 한 업체" aside={<span className="text-[13px] text-mute">낙찰자 정해진 {p.decided.toLocaleString()}건 중</span>}>
+        <Card title="낙찰 상위 업체" aside={<span className="text-[13px] text-mute">낙찰자 정해진 {p.decided.toLocaleString()}건 중</span>}>
           {account ? (
             <ul className="space-y-2.5">
               {p.winners.map((w) => (

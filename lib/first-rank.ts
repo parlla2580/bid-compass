@@ -65,7 +65,7 @@ export async function fetchFirstRanks(): Promise<FirstRank[]> {
 
 /** 적격심사 서류 공통 체크리스트 (조달청 적격심사 서식의 제출서류 목록 기준, 공고 세부기준마다 다름) */
 export const QUAL_CHECKLIST = [
-  { key: 'notice', label: '나라장터에서 적격심사 대상 통보 확인', hint: '기한은 통보일부터 세요' },
+  { key: 'notice', label: '나라장터에서 적격심사 대상 통보 확인', hint: '기한은 통보일부터 셉니다' },
   { key: 'form', label: '적격심사신청서·자기평가표', hint: '공고 첨부 서식 사용' },
   { key: 'record', label: '납품·수행 실적 증명서', hint: '발주기관·조달청 발급' },
   { key: 'credit', label: '신용평가등급확인서', hint: '유효기간·평가일 기준은 공고문 확인' },

@@ -87,7 +87,7 @@ export function SajeongPanel({ type, base, floor, range, org, demandOrg, onUse, 
   return (
     <div className="rounded-box bg-white p-5 lg:col-span-2 lg:p-6">
       <h2 className="flex items-center gap-1 text-[17px] font-bold">사정률로 투찰금액 정하기
-        <Tip title="사정률 분포"><Term k="예정가격" />은 예비가격 여러 개 중 추첨한 몇 개의 평균이라 사정률이 100% 근처에 몰려요.</Tip>
+        <Tip title="사정률 분포"><Term k="예정가격" />은 예비가격 여러 개 중 추첨한 몇 개의 평균이라 사정률이 100% 근처에 몰립니다.</Tip>
       </h2>
       <p className="mt-1 text-[14px] text-mute">지난 {type} 개찰 {sorted.length.toLocaleString()}건 · <Term k="사정률" /> 분포</p>
 
@@ -126,9 +126,9 @@ export function SajeongPanel({ type, base, floor, range, org, demandOrg, onUse, 
                   </> : <span className="rounded bg-fill px-1.5 py-0.5 font-semibold text-sub">기관 경향 없음</span>}
                 {trend && <span className="rounded bg-fill px-1.5 py-0.5 text-sub">기관 {trend.n}건</span>}
                 <Tip title="기관 사정률 경향">
-                  같은 기관의 지난 개찰(최근 3년) 사정률 평균이 {type} 전체와 다른지 통계 검정(유의수준 1%)한 결과예요.
-                  5건 미만이면 판단하지 않아요. 2026-12-01 측정에서 10건 이상 낸 기관 540곳 중 차이가 있는 곳은 9곳으로,
-                  우연히 나올 수 있는 수(약 5곳)와 비슷했어요. 사정률은 추첨이라 대부분 기관에 경향이 없어요.
+                  같은 기관의 지난 개찰(최근 3년) 사정률 평균이 {type} 전체와 다른지 통계 검정(유의수준 1%)한 결과입니다.
+                  5건 미만이면 판단하지 않습니다. 2026-12-01 측정에서 10건 이상 낸 기관 540곳 중 차이가 있는 곳은 9곳으로,
+                  우연히 나올 수 있는 수(약 5곳)와 비슷했습니다. 사정률은 추첨이라 대부분 기관에 경향이 없습니다.
                 </Tip>
               </div>
             )}
@@ -161,7 +161,7 @@ export function SajeongPanel({ type, base, floor, range, org, demandOrg, onUse, 
             {/* 지난 개찰 대입 — 한 가지 기준(fetchBacktest)만 보여 줌. 분포 누적(cdf)·곡선 값과 숫자가 3가지로 갈리던 문제 정리 (2026-11-22) */}
             <div className="mt-4 border-t border-line pt-4">
               <p className="flex items-center gap-1 text-[13px] text-mute">지난 개찰에 대입{bt && bt.n >= 30 ? ` · ${bt.n.toLocaleString()}건` : ''}
-                <Tip title="지난 개찰에 대입">이 금액 방식으로 지난 개찰에 썼다면 어땠을지 본 결과예요. 다음 개찰의 낙찰 확률은 아니에요.</Tip>
+                <Tip title="지난 개찰에 대입">이 금액 방식으로 지난 개찰에 썼다면 어땠을지 본 결과입니다. 다음 개찰의 낙찰 확률은 아닙니다.</Tip>
               </p>
               {bt && bt.n >= 30 ? (
                 <dl className="mt-2 grid grid-cols-3 gap-2 text-center">

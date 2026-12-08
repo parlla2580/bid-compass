@@ -156,7 +156,7 @@ export function ExpiryView({ focus, showAll }: { focus?: string | null; showAll?
       <Card title={
         <span className="flex items-center gap-1.5">계약 만료 예정
           <span className="rounded bg-fill px-1.5 py-0.5 text-cap font-semibold text-sub">수의계약</span>
-          <Tip title="계약 만료 예정">기관이 다른 업체와 1인 견적 수의계약으로 맺은 유지보수·임차 같은 기간 계약 중, 끝나 가는 계약이에요. 끝날 무렵 다음 계약 업체를 다시 정하는 경우가 있어, 종료 전에 담당 부서에 연락해 볼 수 있어요. 기준: 우리 품목·업종과 같은 계약 · 종료 90일 안 · 물품 구매(납품)는 제외. 저장하면 종료 30일 전에 알려 드려요.</Tip>
+          <Tip title="계약 만료 예정">기관이 다른 업체와 1인 견적 수의계약으로 맺은 유지보수·임차 같은 기간 계약 중, 끝나 가는 계약입니다. 끝날 무렵 다음 계약 업체를 다시 정하는 경우가 있어, 종료 전에 담당 부서에 연락해 볼 수 있습니다. 기준: 우리 품목·업종과 같은 계약 · 종료 90일 안 · 물품 구매(납품)는 제외. 저장하면 종료 30일 전에 알려 드립니다.</Tip>
         </span>}>
         <div className="-mt-1 mb-2 flex gap-1.5">
           {WINDOWS.map((w) => {

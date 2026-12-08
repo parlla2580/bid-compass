@@ -104,12 +104,12 @@ export default function BidList() {
   const [histOnly, setHistOnly] = useState(params.get('hist') === '1');
   // 기관 한정 (입찰 분석 '어디서 잘하나'에서 넘어오면 켜짐)
   const [orgOnly, setOrgOnly] = useState<string | null>(params.get('org'));
-  // 열어 본 공고 · 지난 확인 이후 새 공고 (lib/seen)
+  // 열어 본 공고 · 지난 확인 이후 신규 공고 (lib/seen)
   const seen = useSeen();
   // '안 본 공고만'을 켠 순간의 열어 본 공고 — 켠 뒤에 연 공고가 목록에서 바로 사라지지 않게
   const [hideIds, setHideIds] = useState<Set<number> | null>(null);
   const unseenOnly = hideIds !== null;
-  // 홈 '이어서 보기'에서 ?new=1 로 들어오면 새 공고만
+  // 홈 '이어서 보기'에서 ?new=1 로 들어오면 신규 공고만
   const [freshOnly, setFreshOnly] = useState(params.get('new') === '1');
   const setUnseenOnly = (on: boolean) => setHideIds(on ? new Set((judged ?? []).filter((j) => seen.isSeen(j.notice.id)).map((j) => j.notice.id)) : null);
   const maxId = useMemo(() => (notices ?? []).reduce((m, n) => Math.max(m, n.id), 0), [notices]);
@@ -174,7 +174,7 @@ export default function BidList() {
       {/* 탭 + 검색 */}
       <div className="sticky top-14 z-20 bg-canvas/95 px-5 pb-2 pt-3 backdrop-blur lg:static lg:bg-transparent lg:px-0">
         <div className="flex border-b border-line" role="tablist">
-          {([['match', '맞춤 공고'], ['soon', '곧 나올'], ['all', '전체'], ['saved', '저장']] as const).filter(([t]) => t !== 'soon' || !soon.error || tab === 'soon').map(([t, label]) => (
+          {([['match', '맞춤 공고'], ['soon', '사전규격'], ['all', '전체'], ['saved', '저장']] as const).filter(([t]) => t !== 'soon' || !soon.error || tab === 'soon').map(([t, label]) => (
             <button key={t} type="button" role="tab" aria-selected={tab === t} onClick={() => { setTab(t); setSelected(null); }}
               className={`-mb-px border-b-2 px-3 pb-2.5 pt-1 text-[16px] font-semibold transition ${tab === t ? 'border-ink text-ink' : 'border-transparent text-mute'}`}>
               {label} <span className="text-[14px] font-medium">{judged || t === 'saved' || (t === 'soon' && soon.matches) ? counts[t].toLocaleString() : ''}</span>
@@ -233,7 +233,7 @@ export default function BidList() {
                       {label} <span className="tabular-nums opacity-70">{n.toLocaleString()}</span>
                     </button>
                   ))}
-                  <Tip title="실적 기반">우리 회사가 참여·낙찰한 공고와 품목·기관·금액이 가까운 공고예요.</Tip>
+                  <Tip title="실적 기반">우리 회사가 참여·낙찰한 공고와 품목·기관·금액이 가까운 공고입니다.</Tip>
                 </div>
               )}
               <div className="flex items-center gap-3">
@@ -256,7 +256,7 @@ export default function BidList() {
             <NoticesState notices={notices} error={noticesError}>
               <div className="mb-2 flex items-center justify-between lg:hidden">
                 <p className="flex items-center gap-1 text-[13px] text-mute">{tab === 'match' ? '적합도 높은 순' : `총 ${all.length.toLocaleString()}건`}
-                  <Tip title="목록 보는 법">왼쪽 원은 적합도예요. 진한 파랑일수록 우리 회사와 잘 맞아요. 제목 앞 파란 점은 신규 공고, 회색 제목은 열람한 공고예요.</Tip>
+                  <Tip title="목록 보는 법">왼쪽 원은 적합도입니다. 진한 파랑일수록 우리 회사와 잘 맞습니다. 제목 앞 파란 점은 신규 공고, 회색 제목은 열람한 공고입니다.</Tip>
                 </p>
                 <label className="relative flex items-center">
                   <span className="sr-only">정렬</span>
@@ -269,21 +269,21 @@ export default function BidList() {
               {tab === 'match' ? (
                 <>
                   <Paged rows={matched} lead="score" selected={selected} onSelect={setSelected}
-                    empty={similarRows.length ? '우리 품목과 같은 공고는 지금 없어요. 아래 비슷한 품목 공고를 확인해 보세요' : '조건에 맞는 맞춤 공고가 없어요'} />
-                  <Folded title="비슷한 품목 공고" hint="우리 품목과 분류가 가까운 공고예요. 같은 품목만 맞춤 공고에 넣었어요" rows={similarRows} lead="score" selected={selected} onSelect={setSelected} defaultOpen={!matched.length} />
-                  <Folded title="쇼핑몰·단가계약 공고" hint="조달청이 여러 기관 물품을 한꺼번에 계약하거나 종합쇼핑몰에 올리는 계약이에요. 한 번의 입찰로 낙찰자를 정하는 공고와 달라요" rows={catalogRows} lead="score" selected={selected} onSelect={setSelected} />
+                    empty={similarRows.length ? '우리 품목과 같은 공고는 지금 없습니다. 아래 비슷한 품목 공고를 확인해 보세요' : '조건에 맞는 맞춤 공고가 없습니다'} />
+                  <Folded title="비슷한 품목 공고" hint="우리 품목과 분류가 가까운 공고입니다. 같은 품목만 맞춤 공고에 넣었습니다" rows={similarRows} lead="score" selected={selected} onSelect={setSelected} defaultOpen={!matched.length} />
+                  <Folded title="쇼핑몰·단가계약 공고" hint="조달청이 여러 기관 물품을 한꺼번에 계약하거나 종합쇼핑몰에 올리는 계약입니다. 한 번의 입찰로 낙찰자를 정하는 공고와 다릅니다" rows={catalogRows} lead="score" selected={selected} onSelect={setSelected} />
                   <Folded title="확인 필요" hint="정보 부족 · 공고문 확인" rows={checkRows} lead="status" selected={selected} onSelect={setSelected} />
                   <Folded title="적합도 낮은 공고" hint="참여 가능 · 업종·품목 일부 일치" rows={otherRows} lead="score" selected={selected} onSelect={setSelected} />
-                  <Folded title="빼고 싶은 단어로 뺀 공고" hint={`'${(profile.keywords?.minus ?? []).join("', '")}'이(가) 들어간 공고예요`} rows={excludedRows} lead="score" selected={selected} onSelect={setSelected} />
+                  <Folded title="제외 키워드 적용 공고" hint={`'${(profile.keywords?.minus ?? []).join("', '")}'이(가) 들어간 공고입니다`} rows={excludedRows} lead="score" selected={selected} onSelect={setSelected} />
                 </>
               ) : (
-                <Paged rows={all} lead="status" selected={selected} onSelect={setSelected} empty="조건에 맞는 공고가 없어요" />
+                <Paged rows={all} lead="status" selected={selected} onSelect={setSelected} empty="조건에 맞는 공고가 없습니다" />
               )}
             </NoticesState>
           ) : !savedNotices ? <LoadingBox className="h-40" /> : savedNotices.length ? (
             <RowList>{savedNotices.map((n) => <NoticeRow key={n.id} item={byId.get(n.id) ?? { notice: n }} lead="none" active={selected?.id === n.id} onSelect={desktopSelect(setSelected)} />)}</RowList>
           ) : (
-            <p className="rounded-box bg-white px-5 py-14 text-center text-[15px] text-mute">저장한 공고가 없어요. 공고 상세에서 저장할 수 있어요.</p>
+            <p className="rounded-box bg-white px-5 py-14 text-center text-[15px] text-mute">저장한 공고가 없습니다. 공고 상세에서 저장할 수 있습니다.</p>
           )}
         </main>
 
@@ -291,12 +291,12 @@ export default function BidList() {
         <aside className="sticky top-6 hidden lg:block">
           {tab === 'soon' ? (
             <div className="rounded-box bg-white px-6 py-8 text-[14px] leading-relaxed text-sub">
-              <p className="text-[16px] font-bold text-ink">곧 나올 공고란?</p>
-              <p className="mt-2">발주기관이 입찰공고 전에 규격서와 배정예산을 미리 공개한 사업이에요. 공고가 나오기 전에 준비를 시작하고, 의견 마감 전이면 규격에 의견을 낼 수 있어요.</p>
-              <p className="mt-2 text-mute">공고가 나오면 &apos;공고 나왔어요&apos;로 바뀌고 공고 상세로 이어져요.</p>
+              <p className="text-[16px] font-bold text-ink">사전규격이란?</p>
+              <p className="mt-2">발주기관이 입찰공고 전에 규격서와 배정예산을 미리 공개한 사업입니다. 공고가 나오기 전에 준비를 시작하고, 의견 마감 전이면 규격에 의견을 낼 수 있습니다.</p>
+              <p className="mt-2 text-mute">공고가 나오면 &apos;공고 게시&apos;로 바뀌고 공고 상세로 이어집니다.</p>
             </div>
           ) : sel ? <Preview item={sel} onMute={setMute} /> : (
-            <div className="rounded-box bg-white px-6 py-16 text-center text-[15px] text-mute">공고를 고르면 여기에서 미리 볼 수 있어요</div>
+            <div className="rounded-box bg-white px-6 py-16 text-center text-[15px] text-mute">공고를 고르면 여기에서 미리 볼 수 있습니다</div>
           )}
         </aside>
       </div>
@@ -416,14 +416,14 @@ function Preview({ item, onMute }: { item: Judged | { notice: Notice; judgment?:
               {item.judgment.reasons.map((r) => <li key={r.rule} className="flex gap-2"><ResultIcon result={r.result} /><span className="text-sub">{r.text}</span></li>)}
               {item.fit?.factors.slice(0, 3).map((f) => <li key={f.key} className="flex gap-2 text-sub"><span className="w-4 text-center text-mute">·</span>{f.text}</li>)}
             </ul>
-          ) : <p className="mt-2 text-[14px] text-mute">가입하면 판정 근거와 맞춤 이유를 볼 수 있어요</p>}
+          ) : <p className="mt-2 text-[14px] text-mute">가입하면 판정 근거와 맞춤 이유를 볼 수 있습니다</p>}
         </div>
       )}
       <div className="mt-6 space-y-2">
         <Link href={`/bids/${n.id}`} className={CTA_PRIMARY}>자세히 보기</Link>
         <div className="flex gap-2">
           {account && (
-            <button type="button" onClick={() => toast(toggleSaved(n.id) ? '저장했어요' : '저장을 취소했어요')} className={`${CTA_SOFT} h-12 flex-1 text-[15px]`}>
+            <button type="button" onClick={() => toast(toggleSaved(n.id) ? '저장했습니다' : '저장을 취소했습니다')} className={`${CTA_SOFT} h-12 flex-1 text-[15px]`}>
               {on ? '저장됨' : '저장하기'}
             </button>
           )}

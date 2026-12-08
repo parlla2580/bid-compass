@@ -125,7 +125,7 @@ export function fitScore(n: Notice, p: Profile, j: Judgment, similar: Similarity
 
   // 꼭 볼 단어 — 사용자가 직접 지정한 단어는 강한 근거
   const plus = keywordHit(n, p.keywords?.plus);
-  if (plus) { ev.push(0.9); push('plus', '꼭 볼 단어', 0.9, '꼭 볼 단어', 3, [plus]); }
+  if (plus) { ev.push(0.9); push('plus', '포함 키워드', 0.9, '포함 키워드', 3, [plus]); }
 
   // 면허 — 우리(켜 둔) 업종을 요구. 흔한 업종(소프트웨어사업자 등)일수록, 허용 업종이 많을수록 약함
   const ind = j.reasons.find((r) => r.rule === 'industry');

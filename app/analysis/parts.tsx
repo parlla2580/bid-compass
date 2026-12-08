@@ -136,7 +136,7 @@ export function Coverage({ total, detailed }: { total: number; detailed?: number
       {p < 1 && (
         <p className="mt-1.5 flex items-center gap-1">
           <span className="rounded-md bg-fill px-1.5 py-0.5 text-[12px] font-semibold tabular-nums text-sub">순위 미수집 {(total - detailed).toLocaleString()}건</span>
-          <Tip title="순위 미수집">투찰 순위가 아직 들어오지 않은 개찰이에요. 이 건들은 아깝게 놓친 공고·하한 미달에 아직 안 잡혀요. 순위는 계속 채워져요.</Tip>
+          <Tip title="순위 미수집">투찰 순위가 아직 들어오지 않은 개찰입니다. 이 건들은 아깝게 놓친 공고·하한 미달에 아직 안 잡힙니다. 순위는 계속 채워집니다.</Tip>
         </p>
       )}
     </div>

@@ -48,7 +48,7 @@ export const AWARD_GROUPS: { label: string; kinds: AwardKind[] }[] = [
 export const awardTone = (k: AwardKind) =>
   k === 'price' || k === 'priceNoFloor' ? 'bg-brand-soft text-brand' : k === 'proposal' ? 'bg-[#FFF4E5] text-[#B45309]' : 'bg-fill text-sub';
 
-const CATALOG: AwardInfo = { kind: 'catalog', label: '쇼핑몰·단가계약', desc: '조달청이 여러 기관이 쓸 물품을 한꺼번에 계약 — 한 번의 입찰로 낙찰자를 정하는 공고가 아니에요' };
+const CATALOG: AwardInfo = { kind: 'catalog', label: '쇼핑몰·단가계약', desc: '조달청이 여러 기관이 쓸 물품을 한꺼번에 계약 — 한 번의 입찰로 낙찰자를 정하는 공고가 아닙니다' };
 
 /** 공고 배지 — 낙찰방법 + '각 수요기관' 단가계약까지 */
 export function noticeAward(n: { award: string | null; demandOrg?: string | null }): AwardInfo | null {

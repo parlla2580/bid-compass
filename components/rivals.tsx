@@ -95,7 +95,7 @@ function ChangeRow({ c }: { c: Change }) {
   );
 }
 
-const CHANGE_TIP = '주요 경쟁사 10곳의 최근 30일 개찰 기준이에요. 저장 기관 낙찰은 내가 저장한 기관에서 경쟁사가 낙찰한 경우, 낙찰 증가는 최근 30일 낙찰이 3건 이상이면서 그 전 11개월 월평균의 2배 이상인 경우, 신규 기관은 그 전 11개월 동안 투찰하지 않던 기관에 투찰한 경우예요(같은 회사는 한 줄로 묶고 외 N곳으로 표시). 투찰은 개찰 때 공개돼서 개찰 후 대개 1~2시간 안에 반영돼요.';
+const CHANGE_TIP = '주요 경쟁사 10곳의 최근 30일 개찰 기준입니다. 저장 기관 낙찰은 내가 저장한 기관에서 경쟁사가 낙찰한 경우, 낙찰 증가는 최근 30일 낙찰이 3건 이상이면서 그 전 11개월 월평균의 2배 이상인 경우, 신규 기관은 그 전 11개월 동안 투찰하지 않던 기관에 투찰한 경우입니다(같은 회사는 한 줄로 묶고 외 N곳으로 표시). 투찰은 개찰 때 공개돼서 개찰 후 대개 1~2시간 안에 반영됩니다.';
 const ChangeHead = () => <span className="flex items-center gap-1">경쟁사 변화<Tip title="경쟁사 변화">{CHANGE_TIP}</Tip></span>;
 const ChangeAside = () => <span className="whitespace-nowrap text-[12px] text-mute">최근 30일 · 개찰 기준</span>;
 
@@ -251,14 +251,14 @@ function RivalRow({ r, open, onToggle, mySegs }: { r: BoardRival; open: boolean;
   );
 }
 
-const RIVAL_TIP = '주요 경쟁사는 최근 3년 우리와 투찰 이력이 가장 비슷한 회사 10곳이에요. 겹침은 우리와 같은 공고에 투찰한 횟수(3년)예요. 투찰·낙찰·낙찰 금액은 우리와 상관없이 그 회사 전체의 최근 12개월 개찰 기준이고, 낙찰은 최종낙찰자 기준이에요. 투찰 추세는 직전 6개월 대비 최근 6개월 투찰 변화(±30% 이상일 때)예요. 회사를 누르면 주력 시장·신규 진출·주요 거래 기관(수의계약 포함)을 볼 수 있어요. 통계는 3일마다 다시 계산해요.';
-const NEW_TIP = '우리 시장(최근 3년 우리가 투찰한 품목·업종)의 최근 12개월 공고에서, 최근 90일 안에 처음 투찰한 회사예요. 2건 이상 투찰한 회사만 보여요. 수집 기간보다 전에 투찰한 이력은 반영되지 않아요.';
+const RIVAL_TIP = '주요 경쟁사는 최근 3년 우리와 투찰 이력이 가장 비슷한 회사 10곳입니다. 겹침은 우리와 같은 공고에 투찰한 횟수(3년)입니다. 투찰·낙찰·낙찰 금액은 우리와 상관없이 그 회사 전체의 최근 12개월 개찰 기준이고, 낙찰은 최종낙찰자 기준입니다. 투찰 추세는 직전 6개월 대비 최근 6개월 투찰 변화(±30% 이상일 때)입니다. 회사를 누르면 주력 시장·신규 진출·주요 거래 기관(수의계약 포함)을 볼 수 있습니다. 통계는 3일마다 다시 계산합니다.';
+const NEW_TIP = '우리 시장(최근 3년 우리가 투찰한 품목·업종)의 최근 12개월 공고에서, 최근 90일 안에 처음 투찰한 회사입니다. 2건 이상 투찰한 회사만 보입니다. 수집 기간보다 전에 투찰한 이력은 반영되지 않습니다.';
 
 function NewcomerList({ d, mySegs }: { d: Newcomers | 'pending' | null | undefined; mySegs: Set<string> }) {
   const [open, setOpen] = useState<number | null>(null);
   if (d === undefined) return <LoadingBox className="h-32" tone="fill" />;
   if (d === null) return none('불러오지 못함');
-  if (d === 'pending') return <p className="py-4 text-center text-[14px] text-mute">계산 중 · 다음 미리 계산 때 표시돼요</p>;
+  if (d === 'pending') return <p className="py-4 text-center text-[14px] text-mute">계산 중 · 다음 미리 계산 때 표시됩니다</p>;
   return (
     <div>
       <p className="flex flex-wrap items-baseline gap-x-2 text-[14px] text-sub">

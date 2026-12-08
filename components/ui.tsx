@@ -31,7 +31,7 @@ export function DdayBadge({ d }: { d: number }) {
 }
 
 export function NewBadge() {
-  return <span className="text-[13px] font-semibold text-brand">새 공고</span>;
+  return <span className="text-[13px] font-semibold text-brand">신규 공고</span>;
 }
 
 /* ---------- 판정 표시: 점 + 글자 ---------- */
@@ -103,7 +103,7 @@ export function NoticesState({ notices, error, children }: { notices: Notice[] |
     );
   }
   if (!notices.length) {
-    return <p className="rounded-box bg-white px-5 py-10 text-center text-[15px] text-mute">아직 마감 전 공고가 없어요. 공고는 3시간마다 모아요.</p>;
+    return <p className="rounded-box bg-white px-5 py-10 text-center text-[15px] text-mute">아직 마감 전 공고가 없습니다. 공고는 3시간마다 모읍니다.</p>;
   }
   return <>{children}</>;
 }

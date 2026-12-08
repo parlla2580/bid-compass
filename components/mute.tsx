@@ -14,15 +14,15 @@ export function MuteSheet({ notice: n, onClose }: { notice: Notice | null; onClo
   const licenses = (n.licenseLimits ?? []).filter((l) => l.code && mine.has(l.code));
   const options: { item: MuteItem; label: string; sub: string }[] = [
     { item: { kind: 'notice', code: String(n.id), name: n.title }, label: '이 공고만 숨기기', sub: n.title },
-    ...n.products.slice(0, 3).map((p) => ({ item: { kind: 'product' as const, code: p.code, name: p.name }, label: `'${p.name}' 품목 공고 빼기`, sub: '이 품목만 다루는 공고는 맞춤 공고에서 빠져요' })),
-    ...licenses.map((l) => ({ item: { kind: 'industry' as const, code: l.code!, name: l.name }, label: `'${l.name}' 업종 공고 빼기`, sub: '이 업종을 요구하는 공고를 우리 일로 보지 않아요' })),
+    ...n.products.slice(0, 3).map((p) => ({ item: { kind: 'product' as const, code: p.code, name: p.name }, label: `'${p.name}' 품목 공고 빼기`, sub: '이 품목만 다루는 공고는 맞춤 공고에서 빠집니다' })),
+    ...licenses.map((l) => ({ item: { kind: 'industry' as const, code: l.code!, name: l.name }, label: `'${l.name}' 업종 공고 빼기`, sub: '이 업종을 요구하는 공고를 맞춤 대상으로 보지 않습니다' })),
   ];
 
   const pick = (item: MuteItem) => {
     const muted = profile.muted ?? [];
     if (!muted.some((m) => m.kind === item.kind && m.code === item.code)) updateProfile({ muted: [...muted, item] });
     onClose();
-    toast('맞춤 공고에서 뺐어요. 마이페이지에서 되돌릴 수 있어요');
+    toast('맞춤 공고에서 뺐습니다. 마이페이지에서 되돌릴 수 있습니다');
   };
 
   return (

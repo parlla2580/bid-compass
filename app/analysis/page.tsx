@@ -114,9 +114,9 @@ export default function AnalysisPage() {
   if (!loaded) body = <LoadingBox className="h-40" />;
   else if (!account) {
     body = (
-      <Empty title="가입하면 우리 회사 입찰 성적표를 볼 수 있어요"
-        text="가입할 때 사업자등록번호와 대표자명으로 회사를 확인하면, 나라장터 투찰 이력을 찾아 바로 분석해 드려요.">
-        <button type="button" onClick={() => setSignup(true)} className={BTN_PRIMARY}>가입하고 성적표 보기</button>
+      <Empty title="가입하면 우리 회사 입찰 성과를 확인할 수 있습니다"
+        text="가입할 때 사업자등록번호와 대표자명으로 회사를 확인하면, 나라장터 투찰 이력을 찾아 바로 분석해 드립니다.">
+        <button type="button" onClick={() => setSignup(true)} className={BTN_PRIMARY}>가입하고 입찰 성과 보기</button>
         <Link href="/login" className="mt-2 block py-2 text-center text-[15px] font-semibold text-sub">이미 가입했다면 로그인</Link>
       </Empty>
     );
@@ -132,8 +132,8 @@ export default function AnalysisPage() {
     );
   } else if (!report.total) {
     body = (
-      <Empty title="아직 입찰한 기록이 없어요"
-        text="나라장터 개찰 결과에서 우리 회사 투찰을 찾지 못했어요. 입찰보다 수의계약으로 납품하는 회사라면, 수의계약 기관부터 찾아보세요.">
+      <Empty title="아직 입찰한 기록이 없습니다"
+        text="나라장터 개찰 결과에서 우리 회사 투찰을 찾지 못했습니다. 입찰보다 수의계약으로 납품하는 회사라면, 수의계약 기관부터 찾아보세요.">
         <Link href="/orgs?tab=sales&chip=sui" className={BTN_PRIMARY}>수의계약 기관 보기</Link>
         <Link href="/bids" className="mt-3 block text-center text-[14px] font-semibold text-sub">지금 참여 가능한 공고 보기</Link>
       </Empty>
@@ -202,7 +202,7 @@ export default function AnalysisPage() {
         )}
         {body}
       </main>
-      <SignupSheet open={signup} onClose={() => setSignup(false)} reason="회사를 확인하면 입찰 성적표를 바로 보여드려요." onDone={() => setSignup(false)} />
+      <SignupSheet open={signup} onClose={() => setSignup(false)} reason="회사를 확인하면 입찰 성과를 바로 확인할 수 있습니다." onDone={() => setSignup(false)} />
     </Shell>
   );
 }
@@ -230,7 +230,7 @@ function ExportButton({ corpName }: { corpName: string | null }) {
       const { name, sheets } = await buildAnalysisWorkbook(corpName);
       downloadXlsx(name, sheets);
     } catch (e) {
-      setErr(e instanceof Error ? e.message : '내려받지 못했어요');
+      setErr(e instanceof Error ? e.message : '내려받지 못했습니다');
     } finally { setBusy(false); }
   };
   return (

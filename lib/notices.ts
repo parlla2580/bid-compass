@@ -147,7 +147,7 @@ export function noticeDiff(a: Notice, b: Notice): string[] {
   if (a.closesAt.getTime() !== b.closesAt.getTime()) out.push(`마감 ${md(a.closesAt)} → ${md(b.closesAt)}`);
   if (a.basePrice && b.basePrice && a.basePrice !== b.basePrice) out.push(`기초금액 ${won(a.basePrice)} → ${won(b.basePrice)}`);
   else if (a.estPrice && b.estPrice && a.estPrice !== b.estPrice) out.push(`추정가격 ${won(a.estPrice)} → ${won(b.estPrice)}`);
-  if (a.title.trim() !== b.title.trim()) out.push('공고명이 바뀌었어요');
+  if (a.title.trim() !== b.title.trim()) out.push('공고명이 바뀌었습니다');
   return out;
 }
 

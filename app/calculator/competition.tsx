@@ -35,11 +35,11 @@ export function CompetitionCard({ c, type }: { c: Competition | null | undefined
       <h2 className="flex shrink-0 items-center gap-1.5 text-[15px] font-bold">경쟁 규모
         <span className="rounded bg-warn/10 px-1.5 py-0.5 text-cap font-semibold text-warn">추정</span>
         <Tip title="경쟁 규모">
-          1순위는 사정률 추첨에 크게 좌우돼서, 확률을 가장 크게 바꾸는 건 참가 업체 수예요.
-          같은 기관의 지난 개찰이 3건 이상이면 그 기관 기준, 아니면 기초금액이 비슷한(0.5~2배) {type} 개찰 기준이에요.
-          평균은 가운데 값(중앙값), 주요 구간은 가운데 50%예요.
-          1순위 기대는 지난 개찰마다 &lsquo;참가 업체 + 우리 1곳&rsquo; 중 1순위가 될 확률의 평균이에요.
-          실제 참가 수는 이 예측의 절반~2배 안에 드는 경우가 55~64%라(2026-12-01 측정) 참고용이에요.
+          1순위는 사정률 추첨에 크게 좌우돼서, 확률을 가장 크게 바꾸는 건 참가 업체 수입니다.
+          같은 기관의 지난 개찰이 3건 이상이면 그 기관 기준, 아니면 기초금액이 비슷한(0.5~2배) {type} 개찰 기준입니다.
+          평균은 가운데 값(중앙값), 주요 구간은 가운데 50%입니다.
+          1순위 기대는 지난 개찰마다 &lsquo;참가 업체 + 우리 1곳&rsquo; 중 1순위가 될 확률의 평균입니다.
+          실제 참가 수는 이 예측의 절반~2배 안에 드는 경우가 55~64%라(2026-12-01 측정) 참고용입니다.
         </Tip>
       </h2>
       <dl className="mt-3 grid grid-cols-2 gap-2 lg:mt-0 lg:w-[380px] lg:shrink-0">

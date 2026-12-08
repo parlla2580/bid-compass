@@ -65,7 +65,7 @@ export function ItemPrices({ n, locked, onSignup }: { n: Notice; locked: boolean
   return (
     <Card title={
       <span className="flex items-center gap-1">다른 기관 구매 단가
-        <Tip title="다른 기관 구매 단가">다른 공공기관이 같은 물품분류를 실제로 산 1개당 가격이에요({period}). 이 공고의 가격이 아니고, 같은 분류라도 규격이 다를 수 있어요.{items.length === 1 ? ' 이 공고 예산은 추정가격에 부가세를 더해 수량으로 나눈 값이고, 평균은 가운데 값(중앙값), 주요 구간은 가운데 50%예요.' : ' 품목이 여러 개인 공고는 품목별 예산이 공고에 없어 비교하지 않아요.'}</Tip>
+        <Tip title="다른 기관 구매 단가">다른 공공기관이 같은 물품분류를 실제로 산 1개당 가격입니다({period}). 이 공고의 가격이 아니고, 같은 분류라도 규격이 다를 수 있습니다.{items.length === 1 ? ' 이 공고 예산은 추정가격에 부가세를 더해 수량으로 나눈 값이고, 평균은 가운데 값(중앙값), 주요 구간은 가운데 50%입니다.' : ' 품목이 여러 개인 공고는 품목별 예산이 공고에 없어 비교하지 않습니다.'}</Tip>
       </span>}
       aside={<span className="text-[13px] tabular-nums text-mute">계약 {total.toLocaleString()}건 기준</span>}>
       {/* 2026-11-23: 큰 숫자가 '이 공고 단가'로 읽힌다는 피드백 — 제목에 '다른 기관', 여러 품목이면 비교 불가를 배지로 */}

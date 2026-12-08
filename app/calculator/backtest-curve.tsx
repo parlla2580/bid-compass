@@ -75,7 +75,7 @@ export function BacktestCurveChart({ type, floor, R, lo, hi, cur }: {
         <p className="flex items-center gap-1 text-[14px] font-semibold text-ink">
           사정률별 1순위 비율 (지난 개찰)
           <Tip title="사정률별 1순위 비율">
-            사정률마다, 지난 {type} 개찰에 그 사정률로 하한선에 맞춰 썼다면 1순위였던 비율이에요. 점선은 운에 맡겼을 때의 기대값이에요.
+            사정률마다, 지난 {type} 개찰에 그 사정률로 하한선에 맞춰 썼다면 1순위였던 비율입니다. 점선은 운에 맡겼을 때의 기대값입니다.
           </Tip>
         </p>
         <span className={`shrink-0 text-[12px] text-mute transition-opacity ${show ? 'opacity-0' : ''}`}>지난 {c.n.toLocaleString()}건</span>

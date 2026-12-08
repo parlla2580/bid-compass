@@ -56,10 +56,10 @@ export function SignupSheet({ open, onClose, onDone, reason }: {
     try {
       // 1) 회사 확인 — 대표자명이 다르면 가입하지 않음
       const v = await verifyCompany(digits, ceo);
-      if (v.status === 'mismatch') throw new Error('대표자명이 나라장터 등록 정보와 달라요. 사업자등록증의 성명을 붙여 써서 넣어 주세요. 대표자가 최근 바뀌었다면 나라장터 업체정보도 바꿔야 해요.');
+      if (v.status === 'mismatch') throw new Error('대표자명이 나라장터 등록 정보와 다릅니다. 사업자등록증의 성명을 붙여 써서 넣어 주세요. 대표자가 최근 바뀌었다면 나라장터 업체정보도 바꿔야 합니다.');
       if (v.status === 'unregistered' && !unregisteredOk) {
         setUnregisteredOk(true);
-        throw new Error('나라장터에 입찰참가자격이 등록되지 않은 번호라 회사 확인을 할 수 없어요. 번호가 맞다면 한 번 더 누르면 가입돼요 (입찰 분석은 등록 후 열려요).');
+        throw new Error('나라장터에 입찰참가자격이 등록되지 않은 번호라 회사 확인을 할 수 없습니다. 번호가 맞다면 한 번 더 누르면 가입됩니다 (입찰 분석은 등록 후 열립니다).');
       }
 
       // 2) 계정 생성 (가입 전 정보는 이 단계에서 서버로 옮겨짐)
@@ -109,12 +109,12 @@ export function SignupSheet({ open, onClose, onDone, reason }: {
           {field('su-pw', '비밀번호', <input id="su-pw" type="password" autoComplete="new-password" value={pw} onChange={(e) => setPw(e.target.value)} placeholder="8자 이상" className={INPUT_CLS} />)}
           {field('su-pw2', '비밀번호 확인', <input id="su-pw2" type="password" autoComplete="new-password" value={pw2} onChange={(e) => setPw2(e.target.value)} placeholder="한 번 더" className={INPUT_CLS} />)}
         </div>
-        {pw2 && pw !== pw2 && <p className="-mt-2 text-[13px] text-bad">비밀번호가 서로 달라요</p>}
+        {pw2 && pw !== pw2 && <p className="-mt-2 text-[13px] text-bad">비밀번호가 서로 다릅니다</p>}
         {field('su-bizno', '사업자등록번호',
           <input id="su-bizno" inputMode="numeric" maxLength={12} value={bizno} onChange={(e) => { setBizno(maskBizNo(e.target.value)); setUnregisteredOk(false); }} placeholder="000-00-00000" className={INPUT_CLS} />)}
         {field('su-ceo', '대표자명',
           <input id="su-ceo" autoComplete="off" value={ceo} onChange={(e) => setCeo(e.target.value)} placeholder="사업자등록증의 대표자 성명" className={INPUT_CLS} />,
-          '나라장터 등록 정보와 맞춰 회사를 확인해요. 공동대표는 한 분 이름만. 대표자명은 저장하지 않아요.')}
+          '나라장터 등록 정보와 맞춰 회사를 확인합니다. 공동대표는 한 분 이름만. 대표자명은 저장하지 않습니다.')}
         {error && <p role="alert" className="-mt-1 rounded-xl bg-bad-soft px-3.5 py-2.5 text-[14px] leading-relaxed text-bad">{error}</p>}
 
         <div className="space-y-2 rounded-btn bg-fill p-4 text-[14px]">
@@ -138,7 +138,7 @@ export function SignupSheet({ open, onClose, onDone, reason }: {
         </div>
 
         <p className="text-center text-xs text-mute">
-          이미 가입하셨나요? <Link href="/login" className="font-semibold text-primary">로그인</Link>
+          이미 회원이라면 <Link href="/login" className="font-semibold text-primary">로그인</Link>
         </p>
         <button type="submit" hidden />
       </form>

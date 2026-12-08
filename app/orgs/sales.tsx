@@ -19,7 +19,7 @@ import { OpportunityCard } from './sales-signals';
  * 입찰 분석 — 「영업」 (기획 17.1 A, 2026-11-15 개편)
  * 담당자가 월요일 아침에 묻는 것: "이번 주 어디에 연락하지?"
  *  ① 이번 주 연락해 볼 기관 5곳 — 이유 한 문장 + [저장] [계약 보기]
- *  ② 저장한 기관의 다가오는 일정 — 계약 끝나는 날
+ *  ② 저장한 기관의 다가오는 일정 — 계약 종료일
  *  ③ 전체 목록은 접어 둠 — 보이는 거르기 3개, 나머지는 [조건]
  */
 
@@ -167,14 +167,14 @@ export function SalesSection({ focus, mode = 'all' }: { focus?: string | null; m
       <section className="space-y-3">
         {head('수의계약 기관 찾기')}
         <div className="rounded-box bg-white px-6 py-10 text-center">
-          <p className="text-[17px] font-bold">주요 품목을 등록하면 찾아드려요</p>
-          <p className="mx-auto mt-2 max-w-[420px] text-[14px] leading-relaxed text-sub">계약의 품목 코드와 우리 품목을 맞춰, 우리 품목을 산 기관을 보여드려요.</p>
+          <p className="text-[17px] font-bold">주요 품목을 등록하면 찾아드립니다</p>
+          <p className="mx-auto mt-2 max-w-[420px] text-[14px] leading-relaxed text-sub">계약의 품목 코드와 우리 품목을 맞춰, 우리 품목을 산 기관을 보여드립니다.</p>
           <div className="mx-auto mt-5 max-w-[320px]"><Link href="/mypage?edit=company" className={BTN_PRIMARY}>주요 품목 등록하기</Link></div>
         </div>
       </section>
     );
   }
-  if (list === undefined) return <section className="space-y-3">{head('우리 품목을 산 기관을 찾는 중이에요')}<LoadingBox className="h-48" /></section>;
+  if (list === undefined) return <section className="space-y-3">{head('우리 품목을 산 기관을 찾는 중입니다')}<LoadingBox className="h-48" /></section>;
   // 서버 오류 원문(영어)은 보여 주지 않음 — 콘솔에만
   if (err || !list) { if (err) console.warn('영업 불러오기 실패:', err); return <section className="space-y-3">{head('')}<p className="rounded-box bg-white p-5 text-[15px] text-sub">잠시 뒤 다시 시도해 주세요 <span className="text-mute">· 불러오기 실패</span></p></section>; }
 
@@ -187,12 +187,12 @@ export function SalesSection({ focus, mode = 'all' }: { focus?: string | null; m
       {head(`수의계약 기관 ${base.length.toLocaleString()}곳`)}
 
       {/* ① 이번 주 추천 기관 */}
-      <Card title="이번 주 추천 기관" aside={<Tip title="추천 기준">우리 {term}을 수의계약으로 산 기관 중 계약이 곧 끝나거나(유지보수·임차 등) 여러 번 산 곳이에요. 우리 지역·소액 계약이 많은 곳이 위에 있어요.</Tip>}>
+      <Card title="이번 주 추천 기관" aside={<Tip title="추천 기준">우리 {term}을 수의계약으로 산 기관 중 계약이 곧 끝나거나(유지보수·임차 등) 여러 번 산 곳입니다. 우리 지역·소액 계약이 많은 곳이 위에 있습니다.</Tip>}>
         {picks.length ? (
           <ol className="-my-1 divide-y divide-line">
             {picks.map((o, i) => <Pick key={o.name} n={i + 1} o={o} saved={isSavedOrg(o.name)} onSave={() => toggleSave(o)} />)}
           </ol>
-        ) : <p className="py-6 text-center text-[14px] text-mute">{base.some((o) => !isSavedOrg(o.name)) ? '반복 계약·다회 구매 기관 없음 · 아래 전체 목록에서 찾아보세요' : '추천할 기관을 모두 저장했어요'}</p>}
+        ) : <p className="py-6 text-center text-[14px] text-mute">{base.some((o) => !isSavedOrg(o.name)) ? '반복 계약·다회 구매 기관 없음 · 아래 전체 목록에서 찾아보세요' : '추천할 기관을 모두 저장했습니다'}</p>}
       </Card>
 
       {/* ② 영업 기회 — 경쟁사 진출 · 미참여(회사 확인 회원) · 사전규격을 탭 하나로 (2026-11-29 확정) */}
@@ -212,15 +212,15 @@ export function SalesSection({ focus, mode = 'all' }: { focus?: string | null; m
                     <span className={`w-12 shrink-0 text-center font-bold tabular-nums ${d <= ORG_END_DAYS ? 'text-warn' : 'text-sub'}`}>{md(w.end)}</span>
                     <span className="min-w-0 flex-1">
                       <span className="block truncate font-semibold">{w.org}</span>
-                      <span className="block truncate text-[12px] text-mute">{w.title} 계약 끝</span>
+                      <span className="block truncate text-[12px] text-mute">{w.title} 계약 종료</span>
                     </span>
                     <span className="shrink-0 text-[13px] font-semibold tabular-nums text-mute">D-{d}</span>
                   </li>
                 );
               })}
             </ul>
-          ) : <p className="py-4 text-center text-[14px] text-mute">다가오는 계약 종료가 없어요. 새 공고를 내면 알려드려요</p>}
-          <p className="mt-3 text-[12px] text-mute">계약이 끝나기 {ORG_END_DAYS}일 전과 새 공고를 낼 때 알림함으로 알려드려요.</p>
+          ) : <p className="py-4 text-center text-[14px] text-mute">다가오는 계약 종료가 없습니다. 신규 공고를 내면 알려드립니다</p>}
+          <p className="mt-3 text-[12px] text-mute">계약 종료 {ORG_END_DAYS}일 전과 신규 공고를 낼 때 알림함으로 알려드립니다.</p>
         </Card>
       )}
 
@@ -261,7 +261,7 @@ export function SalesSection({ focus, mode = 'all' }: { focus?: string | null; m
                 </Field>
                 <Field label="순서">
                   <div className="flex flex-wrap gap-2">
-                    {([['count', '많이 산 순'], ['end', '계약 끝나는 순'], ['recent', '최근 계약 순']] as const).map(([k, l]) => <button key={k} type="button" onClick={() => setSort(k)} className={chip(sort === k)}>{l}</button>)}
+                    {([['count', '계약 건수순'], ['end', '계약 종료순'], ['recent', '최근 계약순']] as const).map(([k, l]) => <button key={k} type="button" onClick={() => setSort(k)} className={chip(sort === k)}>{l}</button>)}
                   </div>
                 </Field>
               </div>
@@ -274,7 +274,7 @@ export function SalesSection({ focus, mode = 'all' }: { focus?: string | null; m
                     saved={isSavedOrg(o.name)} onSave={() => toggleSave(o)} />
                 ))}
               </ul>
-            ) : <p className="py-8 text-center text-[14px] text-mute">조건에 맞는 기관이 없어요</p>}
+            ) : <p className="py-8 text-center text-[14px] text-mute">조건에 맞는 기관이 없습니다</p>}
             {orgs.length > shown && (
               <button type="button" onClick={() => setShown((n) => n + PAGE)} className="mt-3 h-11 w-full rounded-btn bg-fill text-[14px] font-semibold text-sub">
                 더 보기 ({(orgs.length - shown).toLocaleString()}곳)
@@ -285,8 +285,8 @@ export function SalesSection({ focus, mode = 'all' }: { focus?: string | null; m
       </div>
 
       <p className="flex items-start gap-1 px-1 text-[12px] leading-relaxed text-mute">
-        <span>나라장터 계약(2025년 4월부터)의 품목·공종 코드를 우리 품목·업종 {codes.size}개와 맞췄어요.</span>
-        <Tip title="수의계약 기관">조달청이 대신 맺은 계약은 실제로 쓰는 기관으로 묶었어요. 계약 끝나는 날은 다시 발주하는 날이 아니라 연락해 볼 때예요.</Tip>
+        <span>나라장터 계약(2025년 4월부터)의 품목·공종 코드를 우리 품목·업종 {codes.size}개와 맞췄습니다.</span>
+        <Tip title="수의계약 기관">조달청이 대신 맺은 계약은 실제로 쓰는 기관으로 묶었습니다. 계약 종료일은 다시 발주하는 날이 아니라 연락해 볼 때입니다.</Tip>
       </p>
     </section>
   );
@@ -347,7 +347,7 @@ function Pick({ n, o, saved, onSave }: { n: number; o: SalesOrg; saved: boolean;
   );
 }
 
-/** 전체 목록 한 줄 — 이름 / 건수·금액·계약 끝 한 줄, 나머지는 펼쳐서 */
+/** 전체 목록 한 줄 — 이름 / 건수·금액·계약 종료 한 줄, 나머지는 펼쳐서 */
 function OrgRow({ o, open, onToggle, saved, onSave }: { o: SalesOrg; open: boolean; onToggle: () => void; saved: boolean; onSave: () => void }) {
   const left = o.nextEnd ? daysTo(o.nextEnd) : null;
   return (
@@ -361,7 +361,7 @@ function OrgRow({ o, open, onToggle, saved, onSave }: { o: SalesOrg; open: boole
             </span>
             <span className="mt-0.5 block text-[13px] tabular-nums text-sub">
               {o.count}건 · {o.amount ? fmtShort(o.amount) : '금액 없음'}
-              {left !== null && <> · <span className={left <= SOON ? 'font-semibold text-warn' : ''}>계약 끝 {md(o.nextEnd!)} (D-{left})</span></>}
+              {left !== null && <> · <span className={left <= SOON ? 'font-semibold text-warn' : ''}>계약 종료 {md(o.nextEnd!)} (D-{left})</span></>}
             </span>
           </span>
           <ChevronDown className={`mt-1 h-5 w-5 shrink-0 text-mute transition ${open ? 'rotate-180' : ''}`} />
@@ -414,7 +414,7 @@ export function Contracts({ o }: { o: SalesOrg }) {
           </div>
         </li>
       ))}
-      {o.contracts.length > 10 && <li className="text-center text-[12px] text-mute">최근 10건만 보여드려요 (전체 {o.contracts.length}건)</li>}
+      {o.contracts.length > 10 && <li className="text-center text-[12px] text-mute">최근 10건만 보여드립니다 (전체 {o.contracts.length}건)</li>}
     </ul>
   );
 }

@@ -26,7 +26,7 @@ export default function OpeningView({ id }: { id: number }) {
   if (!account || !d || !d.verified || !d.found || !d.opening || d.limited) {
     return (
       <main className="px-5 pt-16 text-center lg:px-0">
-        <p className="text-[15px] text-sub">{!account ? '로그인이 필요해요' : d && !d.verified ? '회사 확인을 마친 회원만 볼 수 있어요' : d?.limited ? '오늘 열람 한도(300건) 초과 · 내일 다시 볼 수 있어요' : '개찰 결과 없음'}</p>
+        <p className="text-[15px] text-sub">{!account ? '로그인이 필요합니다' : d && !d.verified ? '회사 확인을 마친 회원만 볼 수 있습니다' : d?.limited ? '오늘 열람 한도(300건) 초과 · 내일 다시 볼 수 있습니다' : '개찰 결과 없음'}</p>
         <Link href="/analysis" className="mt-3 inline-block text-[15px] font-semibold text-brand">입찰 분석으로</Link>
       </main>
     );
@@ -76,7 +76,7 @@ export default function OpeningView({ id }: { id: number }) {
       {/* 분포 — 투찰률 / 건 사정률 */}
       {valid.length >= 2 ? <DistributionCard o={o} bidders={bidders} floor={floor} /> : (
         <Card title="참가업체 분포">
-          <p className="py-8 text-center text-[14px] text-mute">{o.details_fetched ? '분포를 그릴 만큼 투찰 기록이 없어요' : '이 개찰은 아직 투찰 순위를 받지 못했어요. 곧 채워져요.'}</p>
+          <p className="py-8 text-center text-[14px] text-mute">{o.details_fetched ? '분포를 그릴 만큼 투찰 기록이 없습니다' : '이 개찰은 아직 투찰 순위를 받지 못했습니다. 곧 채워집니다.'}</p>
         </Card>
       )}
 
@@ -141,7 +141,7 @@ function Review({ o, bidders, floor: noticeFloor }: { o: NonNullable<OpeningDeta
     <section className="rounded-box bg-white px-5 pb-5 pt-4">
       <p className="flex items-center gap-1 text-[13px] text-mute">
         {label}
-        <Tip title="금액 차이">투찰률 차이를 금액으로 바꾼 값이에요. 예정가격은 추첨이라 다음 입찰에 그대로 쓸 수는 없어요.</Tip>
+        <Tip title="금액 차이">투찰률 차이를 금액으로 바꾼 값입니다. 예정가격은 추첨이라 다음 입찰에 그대로 쓸 수는 없습니다.</Tip>
       </p>
       <p className={`mt-0.5 text-[28px] font-bold tabular-nums tracking-tight ${me.note === 1 ? 'text-bad' : 'text-ink'}`}>{amount}</p>
       <div className="relative mt-7 h-10">
@@ -197,8 +197,8 @@ function DistributionCard({ o, bidders, floor }: { o: NonNullable<OpeningDetail[
     ) : <span className="text-[13px] text-mute">투찰률 = 투찰금액 ÷ 예정가격</span>}>
       <p className="-mt-1 mb-2 text-[13px] text-mute">
         {m === 'rate'
-          ? '투찰률 = 투찰금액 ÷ 예정가격. 빨간 선보다 낮으면 하한 미달이에요.'
-          : '건 사정률 = 투찰금액 ÷ (기초금액 × 하한율). 빨간 선보다 높게 건 곳만 하한을 넘었어요.'}
+          ? '투찰률 = 투찰금액 ÷ 예정가격. 빨간 선보다 낮으면 하한 미달입니다.'
+          : '건 사정률 = 투찰금액 ÷ (기초금액 × 하한율). 빨간 선보다 높게 건 곳만 하한을 넘었습니다.'}
       </p>
       <Distribution bidders={bidders} value={val}
         cut={m === 'rate' ? floor : Number(o.sajeong)}
@@ -293,7 +293,7 @@ function Distribution({ bidders, value, cut, cutLabel }: { bidders: OpeningBidde
         <span><i className="mr-1 inline-block h-2 w-2 rounded-full align-middle" style={{ background: '#C9CED6' }} />하한 미달</span>
         <span>곡선: 업체들이 몰린 정도</span>
       </div>
-      {pts.length - dots.length > 0 && <p className="mt-1 text-[12px] text-mute">범위 밖 {pts.length - dots.length}곳은 그래프에서 생략했어요</p>}
+      {pts.length - dots.length > 0 && <p className="mt-1 text-[12px] text-mute">범위 밖 {pts.length - dots.length}곳은 그래프에서 생략했습니다</p>}
     </div>
   );
 }

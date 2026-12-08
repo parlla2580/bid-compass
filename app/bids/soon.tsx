@@ -10,7 +10,7 @@ import { useStore } from '@/lib/store';
 import { LoadingBox } from '@/components/loading';
 
 /*
- * 공고 › 곧 나올 공고 (사전규격, 022)
+ * 공고 › 사전규격 (사전규격, 022)
  * 담당자의 질문: "곧 나올 우리 일은? 미리 준비하거나 규격에 의견을 낼 수 있나?"
  *  상태 3가지 — 의견 낼 수 있어요(의견 마감 전) / 공고 기다리는 중 / 공고 나왔어요(→ 공고 상세)
  */
@@ -25,9 +25,9 @@ export function useSoon() {
 }
 
 const STATUS: Record<Exclude<PrespecStatus, 'closed'>, { label: string; c: string }> = {
-  opinion: { label: '의견 낼 수 있어요', c: 'bg-brand-soft text-brand' },
-  waiting: { label: '공고 기다리는 중', c: 'bg-fill text-sub' },
-  noticed: { label: '공고 나왔어요', c: 'bg-ink text-white' },
+  opinion: { label: '의견 접수 중', c: 'bg-brand-soft text-brand' },
+  waiting: { label: '공고 대기', c: 'bg-fill text-sub' },
+  noticed: { label: '공고 게시', c: 'bg-ink text-white' },
 };
 const ORDER: Exclude<PrespecStatus, 'closed'>[] = ['opinion', 'waiting', 'noticed'];
 const PAGE = 30;
@@ -42,7 +42,7 @@ export function SoonList({ list, matches, error }: ReturnType<typeof useSoon>) {
   const [shown, setShown] = useState(PAGE);
   useEffect(() => setShown(PAGE), [st, everything]);
 
-  if (error) { console.warn('곧 나올 공고 불러오기 실패:', error); return <p className="rounded-box bg-white p-5 text-[15px] text-sub">잠시 뒤 다시 시도해 주세요 <span className="text-mute">· 곧 나올 공고 불러오기 실패</span></p>; }
+  if (error) { console.warn('사전규격 불러오기 실패:', error); return <p className="rounded-box bg-white p-5 text-[15px] text-sub">잠시 뒤 다시 시도해 주세요 <span className="text-mute">· 사전규격 불러오기 실패</span></p>; }
   if (!list || !matches) return <LoadingBox className="h-40" />;
 
   const base: PrespecMatch[] = everything ? list.filter((p) => p.status !== 'closed').map((p) => ({ p, why: '', sim: 0 })) : matches;
@@ -54,17 +54,18 @@ export function SoonList({ list, matches, error }: ReturnType<typeof useSoon>) {
 
   return (
     <div className="space-y-3">
-      <div className="flex items-start gap-1 rounded-box bg-white px-5 py-4 text-[14px] leading-relaxed text-sub">
-        <p className="flex-1">
-          {everything ? '최근 30일 사전규격 전체예요.' : <>정식 공고 전에 규격서와 예산을 먼저 공개한 사업 중 <b className="font-semibold text-ink">우리 일과 맞는 {matches.length.toLocaleString()}건</b>이에요.</>}
-          {' '}미리 준비하고, 의견 마감 전이면 규격에 의견을 낼 수 있어요.
+      {/* 2026-12-08: 안내 문단 → 이름표 + 숫자, 설명은 ⓘ */}
+      <div className="flex items-center justify-between gap-2 rounded-box bg-white px-5 py-4">
+        <p className="flex items-center gap-1 text-[15px] font-semibold">
+          {everything ? '사전규격 전체' : '적합 사전규격'}<span className="text-brand tabular-nums">{(everything ? list.filter((p) => p.status !== 'closed').length : matches.length).toLocaleString()}건</span>
+          <Tip title="사전규격">발주기관이 입찰공고 전에 규격서와 배정예산을 미리 공개하는 단계입니다. 공고 전에 준비를 시작할 수 있고, 의견 마감 전이면 나라장터에서 규격에 의견을 낼 수 있습니다. 실제 공고가 나지 않거나 내용이 바뀔 수 있습니다. {everything ? '최근 30일 공개분 기준입니다.' : '적합은 우리 품목·업종 기준입니다.'}</Tip>
         </p>
-        <Tip title="사전규격">공고 전에 기관이 규격과 예산을 미리 공개하는 단계예요. 실제 공고가 안 나거나 내용이 바뀔 수 있어요.</Tip>
+        {everything && <span className="text-[12px] text-mute">최근 30일</span>}
       </div>
 
       {!profile.products?.length && !everything && (
         <Link href="/mypage?edit=company" className="flex items-center gap-3 rounded-box bg-white px-5 py-4 text-[15px] hover:bg-white/70">
-          <span className="flex-1 text-sub"><b className="font-semibold text-ink">주요 품목</b>을 넣으면 우리 일과 맞는 사전규격을 골라 드려요</span>
+          <span className="flex-1"><b className="font-semibold">주요 품목 등록</b><span className="block text-[13px] text-mute">품목 기준 사전규격 선별</span></span>
           <ChevronRight className="h-5 w-5 text-mute" />
         </Link>
       )}
@@ -78,13 +79,13 @@ export function SoonList({ list, matches, error }: ReturnType<typeof useSoon>) {
         <ul className="divide-y divide-line overflow-hidden rounded-box bg-white">
           {rows.slice(0, shown).map((m) => <Row key={m.p.id} m={m} />)}
         </ul>
-      ) : <p className="rounded-box bg-white px-5 py-12 text-center text-[15px] text-mute">{everything ? '해당하는 사전규격이 없어요' : '지금은 우리 일과 맞는 사전규격이 없어요'}</p>}
+      ) : <p className="rounded-box bg-white px-5 py-12 text-center text-[15px] text-mute">{everything ? '해당하는 사전규격이 없습니다' : '지금은 적합 사전규격이 없습니다'}</p>}
       {rows.length > shown && (
         <button type="button" onClick={() => setShown((n) => n + PAGE)} className="h-11 w-full rounded-btn bg-white text-[14px] font-semibold text-sub">더 보기 ({(rows.length - shown).toLocaleString()}건)</button>
       )}
 
       <button type="button" onClick={() => { setEverything((v) => !v); setSt(null); }} className="w-full py-2 text-center text-[14px] font-semibold text-sub underline">
-        {everything ? '우리 일과 맞는 것만 보기' : `사전규격 전체 ${list.filter((p) => p.status !== 'closed').length.toLocaleString()}건 보기`}
+        {everything ? '적합 사전규격만 보기' : `사전규격 전체 ${list.filter((p) => p.status !== 'closed').length.toLocaleString()}건 보기`}
       </button>
     </div>
   );
@@ -129,7 +130,7 @@ function Row({ m }: { m: PrespecMatch }) {
               </a>
             ))}
           </div>
-          {p.status === 'opinion' && <p className="text-[12px] text-mute">규격 의견은 나라장터 사전규격 화면에서 등록해요.</p>}
+          {p.status === 'opinion' && <p className="text-[12px] text-mute">규격 의견은 나라장터 사전규격 화면에서 등록합니다.</p>}
         </div>
       )}
     </li>

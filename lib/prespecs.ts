@@ -4,7 +4,7 @@ import { specificity, titleDf, type Stats } from './stats';
 import { getSupabase } from './supabase';
 
 /*
- * 곧 나올 공고 — 사전규격 (022, 기획 17.3)
+ * 사전규격 — 사전규격 (022, 기획 17.3)
  * 정식 공고 전에 규격서·배정예산을 공개하고 의견을 받는 단계.
  * 우리 품목과 맞는 사전규격만 골라 '의견 마감 / 공고 기다리는 중 / 공고 나옴'으로 보여줌
  * 데이터: ① CDN 스냅샷(public-data/prespecs.json.gz, 수집기가 매시간) ② recent_prespecs(30)
@@ -141,7 +141,7 @@ export function matchPrespecs(list: Prespec[], profile: Profile, stats: Stats | 
     const like = { title: p.title, products: p.products } as Notice;
     if (keywordHit(like, profile.keywords?.minus)) continue;
     const plus = keywordHit(like, profile.keywords?.plus);
-    if (plus) { out.push({ p, why: `꼭 볼 단어 · ${plus}`, sim: 1 }); continue; }
+    if (plus) { out.push({ p, why: `포함 키워드 · ${plus}`, sim: 1 }); continue; }
     const pm = productMatch(like, profile.products, stats);
     if (pm && pm.sim >= 0.5 && !mutedProd.has(pm.theirs.code)) {
       out.push({ p, why: `${pm.sim >= 0.8 ? '우리 품목' : '비슷한 품목'} · ${pm.mine.name}`, sim: pm.sim });

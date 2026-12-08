@@ -248,7 +248,7 @@ function BidPanel({ type, initialBase, estPrice, initialRange, initialRate, from
         {type === '공사' && (
           <div>
             <NumField id="aval" label={<span className="inline-flex items-center gap-1">A값 <span className="font-normal text-mute">(공사)</span>
-              <Tip title="A값">국민연금·건강보험 등 깎을 수 없는 비용의 합계예요. 공고에 A값이 있으면 하한선이 올라가서, 빠뜨리면 하한보다 낮게 써 탈락할 수 있어요. 공고문 값을 그대로 넣으세요.</Tip></span>}
+              <Tip title="A값">국민연금·건강보험 등 깎을 수 없는 비용의 합계입니다. 공고에 A값이 있으면 하한선이 올라가서, 빠뜨리면 하한보다 낮게 써 탈락할 수 있습니다. 공고문 값을 그대로 넣으세요.</Tip></span>}
               value={a} onChange={setA} unit="원" hint={a ? fmtKorean(a) : '대상 아니면 비움'} />
             {cost?.aValue ? (
               <div className="mt-2 rounded-xl bg-fill px-3.5 py-3 text-[13px] leading-relaxed text-sub">
@@ -270,7 +270,7 @@ function BidPanel({ type, initialBase, estPrice, initialRange, initialRate, from
         {rateNote && <p className="-mt-2 text-[13px] font-medium text-brand">{rateNote}</p>}
         {onQualify && !rateNote && (
           <button type="button" onClick={onQualify} className="-mt-2 flex w-full items-center justify-between gap-2 rounded-xl bg-brand-soft px-3.5 py-3 text-left text-[14px] text-brand">
-            <span><b className="font-semibold">우리 회사 점수로는 몇 %부터 통과할까요?</b><span className="block text-[13px] text-sub">경영상태·실적이 만점이 아니면 하한율로도 탈락 가능</span></span>
+            <span><b className="font-semibold">우리 회사 통과 투찰률</b><span className="block text-[13px] text-sub">경영상태·실적이 만점이 아니면 하한율로도 탈락 가능</span></span>
             <ChevronRight className="h-5 w-5 shrink-0" />
           </button>
         )}

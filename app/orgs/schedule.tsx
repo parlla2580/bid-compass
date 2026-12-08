@@ -103,7 +103,7 @@ export function ScheduleView() {
 
   return (
     <section className="space-y-3 lg:space-y-4">
-      <Card title={<span className="flex items-center gap-1">{mo}월 일정<Tip title="월간 일정">입찰 마감은 저장한 공고, 계약 종료는 저장한 기관의 계약, 의견 마감은 우리 품목과 가장 잘 맞는 사전규격 {PRESPEC_TOP}건까지예요. 날짜를 누르면 그날 일정이 보여요.</Tip></span>}
+      <Card title={<span className="flex items-center gap-1">{mo}월 일정<Tip title="월간 일정">입찰 마감은 저장한 공고, 계약 종료는 저장한 기관의 계약, 의견 마감은 우리 품목과 가장 잘 맞는 사전규격 {PRESPEC_TOP}건까지입니다. 날짜를 누르면 그날 일정이 보입니다.</Tip></span>}
         aside={
           <span className="flex rounded-full bg-fill p-0.5 text-[12px] font-semibold">
             {months.map((x) => <button key={x} type="button" onClick={() => { setK(x); setDay(null); }} className={`rounded-full px-2.5 py-0.5 ${x === k ? 'bg-white text-ink shadow-sm' : 'text-mute'}`}>{x % 100}월</button>)}

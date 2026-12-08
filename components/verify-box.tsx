@@ -27,16 +27,16 @@ export function VerifyStatus({ bizno, corpName, onVerified, onCleared }: {
   if (v === undefined) return null;
   if (!same) return <VerifyBox bizno={bizno} onVerified={(c) => { onVerified(c); fetchMyVerification().then(setV).catch(() => {}); }} />;
   const clear = async () => {
-    if (!window.confirm('회사 확인을 해제할까요? 입찰 분석을 보려면 대표자명으로 다시 확인해야 해요.')) return;
-    if (await clearMyVerification()) { setV(null); onCleared?.(); toast('회사 확인을 해제했어요'); }
-    else toast('해제하지 못했어요. 잠시 뒤 다시 해 주세요');
+    if (!window.confirm('회사 확인을 해제하시겠습니까? 입찰 분석을 보려면 대표자명으로 다시 확인해야 합니다.')) return;
+    if (await clearMyVerification()) { setV(null); onCleared?.(); toast('회사 확인을 해제했습니다'); }
+    else toast('해제하지 못했습니다. 잠시 뒤 다시 해 주세요');
   };
   return (
     <div className="mt-4 flex items-start gap-3 rounded-2xl bg-fill p-4 text-[14px]">
       <ShieldCheck className="mt-0.5 h-5 w-5 shrink-0 text-ok" />
       <div className="min-w-0 flex-1">
         <p className="font-semibold text-ink">회사 확인됨 · {v!.corpName}</p>
-        <p className="mt-0.5 text-[13px] text-mute">{new Date(v!.verifiedAt).toLocaleDateString('ko-KR')} 확인 · 이 회사의 입찰 기록으로 분석해요</p>
+        <p className="mt-0.5 text-[13px] text-mute">{new Date(v!.verifiedAt).toLocaleDateString('ko-KR')} 확인 · 이 회사의 입찰 기록으로 분석합니다</p>
       </div>
       <button type="button" onClick={clear} className="shrink-0 text-[13px] font-medium text-sub underline underline-offset-2">확인 해제</button>
     </div>
@@ -63,7 +63,7 @@ export function VerifyBox({ bizno, onVerified, title = '회사 확인', classNam
       if (v.status === 'mismatch') return setHint('mismatch');
       if (v.status === 'unregistered') return setHint('unregistered');
       if (v.corpName) onVerified(v.corpName);
-      toast(v.stored ? '회사를 확인했어요. 입찰 분석을 볼 수 있어요' : '회사를 확인했어요');
+      toast(v.stored ? '회사를 확인했습니다. 입찰 분석을 볼 수 있습니다' : '회사를 확인했습니다');
     } catch (e) {
       setHint((e as Error).message);
     } finally {
@@ -83,15 +83,15 @@ export function VerifyBox({ bizno, onVerified, title = '회사 확인', classNam
         <div role="alert" className="mt-2.5 rounded-xl bg-white px-3.5 py-3 text-[13px] leading-relaxed text-sub">
           {hint === 'mismatch' ? (
             <>
-              <b className="font-semibold text-bad">나라장터에 등록된 대표자명과 달라요.</b>
+              <b className="font-semibold text-bad">나라장터에 등록된 대표자명과 다릅니다.</b>
               <ul className="mt-1 list-disc space-y-0.5 pl-4">
                 <li>사업자등록증에 적힌 대표자 성명을 붙여 써서 넣어 주세요.</li>
-                <li>공동대표라면 한 분의 이름만 넣어도 돼요.</li>
-                <li>최근 대표자가 바뀌었다면 나라장터 업체정보(입찰참가자격 등록)가 아직 예전 대표자로 되어 있을 수 있어요. 나라장터에서 등록 정보를 바꾼 뒤 다시 확인해 주세요.</li>
+                <li>공동대표라면 한 분의 이름만 넣어도 됩니다.</li>
+                <li>최근 대표자가 바뀌었다면 나라장터 업체정보(입찰참가자격 등록)가 아직 예전 대표자로 되어 있을 수 있습니다. 나라장터에서 등록 정보를 바꾼 뒤 다시 확인해 주세요.</li>
               </ul>
             </>
           ) : hint === 'unregistered' ? (
-            <>나라장터에 입찰참가자격이 등록되지 않은 사업자번호라 확인할 수 없어요. 사업자번호가 맞는지 마이페이지에서 확인해 주세요.</>
+            <>나라장터에 입찰참가자격이 등록되지 않은 사업자번호라 확인할 수 없습니다. 사업자번호가 맞는지 마이페이지에서 확인해 주세요.</>
           ) : hint}
         </div>
       )}

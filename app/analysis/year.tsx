@@ -163,7 +163,7 @@ function Summary({ items, prev, cmpLabel, partial, year, thisYear }: { items: Ye
         {rateDelta && <p className="mt-1 text-center">{rateDelta}</p>}
         {excluded && (
           <p className="mt-1 flex items-center justify-center gap-1 text-[12px] text-mute">{excluded} 제외
-            <Tip title="제외한 투찰">결정 전은 아직 낙찰자가 정해지지 않은 공고예요. 결과 없음은 개찰 뒤 60일이 지나도 낙찰자 정보가 없는 공고(유찰 등)예요.</Tip>
+            <Tip title="제외한 투찰">결정 전은 아직 낙찰자가 정해지지 않은 공고입니다. 결과 없음은 개찰 뒤 60일이 지나도 낙찰자 정보가 없는 공고(유찰 등)입니다.</Tip>
           </p>
         )}
       </div>
@@ -171,7 +171,7 @@ function Summary({ items, prev, cmpLabel, partial, year, thisYear }: { items: Ye
         <p className="mb-2 flex flex-wrap items-center gap-1.5 text-[12px] text-mute">
           <span className="font-semibold text-sub">{year}년{year === thisYear ? ' 누계' : ''}</span>
           {partial && <span className="rounded bg-warn/10 px-1.5 py-0.5 font-semibold text-warn">수록 {Number(partial.slice(5, 7))}.{Number(partial.slice(8, 10))}~</span>}
-          {p && <span className="flex items-center gap-1">비교 {cmpLabel}<Tip title="비교 기준">{year === thisYear ? '전년 동기는 작년 1월 1일부터 작년 오늘까지예요.' : `${year - 1}년 1년 전체와 비교해요.`} 증감은 비율, 낙찰률은 %p 차이예요.</Tip></span>}
+          {p && <span className="flex items-center gap-1">비교 {cmpLabel}<Tip title="비교 기준">{year === thisYear ? '전년 동기는 작년 1월 1일부터 작년 오늘까지입니다.' : `${year - 1}년 1년 전체와 비교합니다.`} 증감은 비율, 낙찰률은 %p 차이입니다.</Tip></span>}
         </p>
         <div className="grid grid-cols-3 gap-2">
           <Mini label="경쟁 입찰" value={a.comp.toLocaleString()} unit="건" sub={sub(a.comp, p?.comp)} />
@@ -180,15 +180,15 @@ function Summary({ items, prev, cmpLabel, partial, year, thisYear }: { items: Ye
         </div>
         <dl className="mt-4 grid grid-cols-3 gap-2 text-[14px]">
           <div className="rounded-2xl bg-fill px-3 py-3 lg:px-4">
-            <dt className="flex items-center gap-1 text-[12px] text-mute">낙찰 금액<Tip title="낙찰 금액">그 해 낙찰한 공고의 낙찰 금액 합계예요. 1곳 참가(수의계약 등) 낙찰도 포함해요.</Tip></dt>
+            <dt className="flex items-center gap-1 text-[12px] text-mute">낙찰 금액<Tip title="낙찰 금액">그 해 낙찰한 공고의 낙찰 금액 합계입니다. 1곳 참가(수의계약 등) 낙찰도 포함합니다.</Tip></dt>
             <dd className="mt-0.5 font-semibold tabular-nums">{a.winAmt ? `${fmtShort(a.winAmt)}원` : '–'}</dd>
             {p && p.winAmt > 0 && <dd className="mt-0.5"><Delta label={cmpLabel} value={((a.winAmt - p.winAmt) / p.winAmt) * 100} /></dd>}
           </div>
           <div className="rounded-2xl bg-fill px-3 py-3 lg:px-4"><dt className="text-[12px] text-mute">평균 투찰률</dt><dd className="mt-0.5 font-semibold tabular-nums">{a.midRate ? fmtRate(a.midRate) : '–'}</dd></div>
-          <div className="rounded-2xl bg-fill px-3 py-3 lg:px-4"><dt className="flex items-center gap-1 text-[12px] text-mute">평균 경쟁<Tip title="평균">평균은 가운데 값(중앙값)이에요. 하한 미달 투찰은 투찰률 평균에서 뺐어요.</Tip></dt><dd className="mt-0.5 font-semibold tabular-nums">{a.midPart ? `${Math.round(a.midPart).toLocaleString()}곳` : '–'}</dd></div>
+          <div className="rounded-2xl bg-fill px-3 py-3 lg:px-4"><dt className="flex items-center gap-1 text-[12px] text-mute">평균 경쟁<Tip title="평균">평균은 가운데 값(중앙값)입니다. 하한 미달 투찰은 투찰률 평균에서 뺐습니다.</Tip></dt><dd className="mt-0.5 font-semibold tabular-nums">{a.midPart ? `${Math.round(a.midPart).toLocaleString()}곳` : '–'}</dd></div>
         </dl>
         {!!a.single && <p className="mt-2 flex items-center gap-1 text-cap tabular-nums text-mute">1곳 참가 {a.single.toLocaleString()} · 낙찰 {a.singleWon.toLocaleString()} 별도
-          <Tip title="경쟁 입찰만 계산">참가 업체가 1곳인 개찰(수의계약·단가계약 등)은 거의 다 낙찰돼서 낙찰률 계산에서 뺐어요. 투찰 내역에는 모두 있어요.</Tip></p>}
+          <Tip title="경쟁 입찰만 계산">참가 업체가 1곳인 개찰(수의계약·단가계약 등)은 거의 다 낙찰돼서 낙찰률 계산에서 뺐습니다. 투찰 내역에는 모두 있습니다.</Tip></p>}
         <Coverage total={a.decided} detailed={a.detailed} />
       </div>
     </section>
@@ -375,7 +375,7 @@ function CompSizeCard({ items }: { items: YearBidItem[] }) {
   const maxR = Math.max(0.01, ...rows.map((r) => r.won / r.n));
   return (
     <Card title={<span className="flex items-center gap-1.5">경쟁 규모별 낙찰률
-      <Tip title="추첨 기대">추첨 기대는 개찰마다 &lsquo;1 ÷ 참가 업체 수&rsquo;를 더한 값이에요(모든 업체가 같은 확률로 1순위가 된다고 볼 때). 실제 낙찰이 기대보다 많으면 적격심사·가격 판단에서 앞섰을 수 있지만, 건수가 적으면 우연일 수 있어요. 1순위 뒤 심사에서 바뀐 결과도 포함해요.</Tip></span>}>
+      <Tip title="추첨 기대">추첨 기대는 개찰마다 &lsquo;1 ÷ 참가 업체 수&rsquo;를 더한 값입니다(모든 업체가 같은 확률로 1순위가 된다고 볼 때). 실제 낙찰이 기대보다 많으면 적격심사·가격 판단에서 앞섰을 수 있지만, 건수가 적으면 우연일 수 있습니다. 1순위 뒤 심사에서 바뀐 결과도 포함합니다.</Tip></span>}>
       <div className="grid grid-cols-3 gap-2">
         <div className="rounded-2xl bg-fill px-3 py-3"><p className="text-[12px] text-mute">실제 낙찰</p><p className="mt-0.5 text-[20px] font-bold tabular-nums text-brand">{won}<span className="text-[13px] font-medium text-mute">건</span></p></div>
         <div className="rounded-2xl bg-fill px-3 py-3"><p className="text-[12px] text-mute">추첨 기대</p><p className="mt-0.5 text-[20px] font-bold tabular-nums">{exp.toFixed(1)}<span className="text-[13px] font-medium text-mute">건</span></p></div>
@@ -426,7 +426,7 @@ function RankCard({ items }: { items: YearBidItem[] }) {
   const tot = groups.reduce((s, g) => s + g.n, 0) || 1;
   return (
     <Card title={<span className="flex items-center gap-1.5">순위 분포
-      <Tip title="순위 분포">투찰 순위를 받은 경쟁 입찰 기준이에요. 1순위 후 미낙찰은 1순위였지만 최종 낙찰자가 다른 개찰로, 적격심사 미통과·서류 미제출·낙찰 포기 등이 섞여 있고 자료로 구분할 수 없어요.</Tip></span>}
+      <Tip title="순위 분포">투찰 순위를 받은 경쟁 입찰 기준입니다. 1순위 후 미낙찰은 1순위였지만 최종 낙찰자가 다른 개찰로, 적격심사 미통과·서류 미제출·낙찰 포기 등이 섞여 있고 자료로 구분할 수 없습니다.</Tip></span>}
       aside={<span className="text-[13px] tabular-nums text-mute">{tot.toLocaleString()}건</span>}>
       <div className="flex h-3 overflow-hidden rounded-full bg-fill">
         {groups.map((g) => g.n ? <div key={g.k} className={g.tone} style={{ width: `${(g.n / tot) * 100}%` }} /> : null)}
@@ -569,7 +569,7 @@ export function NextYearSection({ year, thisYear }: { year: number; thisYear: nu
       <>
         <div className="grid grid-cols-3 gap-2">
           <div className="rounded-2xl bg-fill px-3 py-3"><p className="text-[12px] text-mute">우리 품목 계획</p><p className="mt-0.5 text-[20px] font-bold tabular-nums">{yp.length.toLocaleString()}<span className="text-[13px] font-medium text-mute">건</span></p></div>
-          <div className="rounded-2xl bg-fill px-3 py-3"><p className="flex items-center gap-1 text-[12px] text-mute">유효 계획<Tip title="유효 계획">적합도 60% 이상이고 우리 투찰 금액대 안에 드는 계획이에요.</Tip></p><p className="mt-0.5 text-[20px] font-bold tabular-nums text-brand">{valid.length.toLocaleString()}<span className="text-[13px] font-medium text-mute">건</span></p></div>
+          <div className="rounded-2xl bg-fill px-3 py-3"><p className="flex items-center gap-1 text-[12px] text-mute">유효 계획<Tip title="유효 계획">적합도 60% 이상이고 우리 투찰 금액대 안에 드는 계획입니다.</Tip></p><p className="mt-0.5 text-[20px] font-bold tabular-nums text-brand">{valid.length.toLocaleString()}<span className="text-[13px] font-medium text-mute">건</span></p></div>
           <div className="rounded-2xl bg-fill px-3 py-3"><p className="text-[12px] text-mute">예산 합계</p><p className="mt-0.5 text-[20px] font-bold tabular-nums">{amt ? fmtShort(amt) : '–'}</p></div>
         </div>
         {yp.length ? (
@@ -597,7 +597,7 @@ export function NextYearSection({ year, thisYear }: { year: number; thisYear: nu
   return (
     <>
       <Card title={<span className="flex items-center gap-1.5">{year}년 발주 계획
-        <Tip title="발주 계획">발주기관이 나라장터에 올린 {year}년 발주계획 중 우리 주요 품목과 같은 것이에요. 실제 공고의 약 70%가 발주계획을 거쳐 나오고, 발주 월·예산은 계획이라 달라질 수 있어요. 투찰 기록은 그 해가 되면 쌓여요.</Tip></span>}
+        <Tip title="발주 계획">발주기관이 나라장터에 올린 {year}년 발주계획 중 우리 주요 품목과 같은 것입니다. 실제 공고의 약 70%가 발주계획을 거쳐 나오고, 발주 월·예산은 계획이라 달라질 수 있습니다. 투찰 기록은 그 해가 되면 쌓입니다.</Tip></span>}
         aside={<span className="flex items-center gap-2 text-[12px] text-mute"><span className="flex items-center gap-1"><i className="h-2.5 w-2.5 rounded-sm bg-line" />전체</span><span className="flex items-center gap-1"><i className="h-2.5 w-2.5 rounded-sm bg-brand" />유효</span></span>}>
         {planBody}
       </Card>
