@@ -184,7 +184,7 @@ const canJoin = (loc: string, r: string[]) => {
 };
 
 type SigunRow = { key: string; name: string; rv: number; rw: number; me: number; mine: boolean; blocked: number };
-const REGION_TIP = '발주 기관의 소재지 기준입니다. 기관 주소 데이터가 없어 기관 이름으로 추정합니다(예: 경상남도교육청 김해교육지원청 → 경남 김해). 이름에 지역이 없는 전국 기관은 지역 미상으로 셉니다. 진할수록 상대 투찰이 많은 지역이고, 📍는 추천 설정의 우리 소재지입니다. 시도를 누르면 아래에 시군별로 상대와 우리(최근 12개월 투찰)를 비교합니다. 지역 제한은 그 시군에서 상대가 투찰한 공고의 절반 이상이 우리 소재지로는 참가할 수 없는 지역 제한 공고인 경우입니다.';
+const REGION_TIP = '발주 기관의 소재지 기준입니다. 기관 주소 데이터가 없어 기관 이름으로 추정합니다(예: 경상남도교육청 김해교육지원청 → 경남 김해). 이름에 지역이 없는 기관(예: 한국과학기술정보연구원)은 지역 미상으로 세고, 아래 주요 투찰 기관(최근 300건 기준)에서 확인할 수 있습니다. 진할수록 상대 투찰이 많은 지역이고, 📍는 추천 설정의 우리 소재지입니다. 시도를 누르면 아래에 시군별로 상대와 우리(최근 12개월 투찰)를 비교합니다. 지역 제한은 그 시군에서 상대가 투찰한 공고의 절반 이상이 우리 소재지로는 참가할 수 없는 지역 제한 공고인 경우입니다.';
 
 function Regions({ p }: { p: RivalProfile }) {
   const { profile } = useStore();
@@ -195,6 +195,12 @@ function Regions({ p }: { p: RivalProfile }) {
   const sidoOf = (list: OrgRegion[]) => { const m = new Map<string, { bids: number; wins: number }>(); for (const r of list) if (r.sido) { const x = m.get(r.sido) ?? { bids: 0, wins: 0 }; x.bids += r.bids; x.wins += r.wins; m.set(r.sido, x); } return m; };
   const rs = sidoOf(rows), ms = sidoOf(my?.items ?? []);
   const unknown = rows.filter((r) => !r.sido).reduce((s, r) => s + r.bids, 0);
+  const known = total - unknown;
+  const topOrgs = (() => {
+    const m = new Map<string, [number, number]>();
+    for (const i of p.list ?? []) if (i.org) { const x = m.get(i.org) ?? [0, 0]; x[0]++; if (i.won) x[1]++; m.set(i.org, x); }
+    return [...m].sort((a, b) => b[1][0] - a[1][0]).slice(0, 5).map(([o, [n, w]]) => [o, n, w] as const);
+  })();
   const max = Math.max(1, ...[...rs.values()].map((x) => x.bids));
   const home = myPlace(profile.location);
   const top = [...rs].sort((a, b) => b[1].bids - a[1].bids)[0]?.[0] ?? home.sido;
@@ -221,6 +227,12 @@ function Regions({ p }: { p: RivalProfile }) {
 
   return (
     <Card title={<Title t="투찰 지역" tip={REGION_TIP} />} aside={<span className="text-[13px] tabular-nums text-mute">발주 기관 기준 · 12개월</span>}>
+      {known === 0 ? (
+        <p className="flex flex-wrap items-center gap-1.5 text-[13px]">
+          <span className={`${badge} bg-fill text-sub`}>지역 미상 {unknown.toLocaleString()}건</span>
+          <span className="text-mute">기관 이름에 지역 정보 없음</span>
+        </p>
+      ) : <>
       <div className="mx-auto grid max-w-[300px] grid-cols-4 gap-1.5">
         {SIDO.map(([sd, c, r]) => {
           const n = rs.get(sd)?.bids ?? 0;
@@ -236,7 +248,7 @@ function Regions({ p }: { p: RivalProfile }) {
       </div>
       <p className="mt-2 flex flex-wrap justify-center gap-x-3 text-[11px] text-mute">
         <span>상대 투찰 {total.toLocaleString()}건</span>
-        {unknown > 0 && <span>지역 미상 {unknown.toLocaleString()}건</span>}
+        {unknown > 0 && <span className={unknown * 10 >= total * 3 ? 'font-semibold text-caution' : ''}>지역 미상 {unknown.toLocaleString()}건</span>}
         {home.sido && <span className="flex items-center gap-0.5"><MapPin className="h-3 w-3 text-bad" />우리 소재지</span>}
       </p>
 
@@ -274,6 +286,22 @@ function Regions({ p }: { p: RivalProfile }) {
         </ul>
         {list.length > 12 && <p className="mt-2 text-[12px] text-mute">외 {list.length - 12}곳</p>}
       </div>
+      </>}
+
+      {/* 주요 투찰 기관 — 지역을 모르는 기관(전국 기관 등)도 여기서 보임 (최근 300건 기준) */}
+      {topOrgs.length > 0 && (
+        <div className="mt-4 border-t border-line pt-3">
+          <p className="text-[13px] font-semibold text-sub">주요 투찰 기관</p>
+          <ul className="mt-1">
+            {topOrgs.map(([org, n, w]) => (
+              <li key={org} className="flex items-center justify-between gap-3 py-1.5 text-[14px]">
+                <OrgLink org={org} />
+                <span className="shrink-0 tabular-nums text-mute">투찰 {n}{w ? ` · 낙찰 ${w}` : ''}</span>
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
     </Card>
   );
 }
@@ -306,10 +334,11 @@ function Bands({ p }: { p: RivalProfile }) {
 }
 
 export function RivalDetail({ bizno, mySegs, onName }: { bizno: number; mySegs: Set<string>; onName?: (n: string) => void }) {
-  const [p, setP] = useState<RivalProfile | null | undefined>(undefined);
-  useEffect(() => { setP(undefined); fetchRivalProfile(bizno).then((r) => { setP(r); if (r?.name) onName?.(r.name); }).catch(() => setP(null)); }, [bizno]); // eslint-disable-line react-hooks/exhaustive-deps
+  const [p, setP] = useState<RivalProfile | 'timeout' | null | undefined>(undefined);
+  useEffect(() => { setP(undefined); fetchRivalProfile(bizno).then((r) => { setP(r); if (r && r !== 'timeout' && r.name) onName?.(r.name); }).catch(() => setP(null)); }, [bizno]); // eslint-disable-line react-hooks/exhaustive-deps
   if (p === undefined) return <LoadingBox className="h-64" />;
-  if (!p) return <p className="rounded-box bg-white px-5 py-10 text-center text-[15px] text-mute">상세 계산 중 · 잠시 뒤 다시 열어 주세요</p>;
+  if (p === 'timeout') return <p className="rounded-box bg-white px-5 py-10 text-center text-[15px] text-mute">투찰 건수가 많아 상세 계산 시간이 초과되었습니다</p>;
+  if (!p) return <p className="rounded-box bg-white px-5 py-10 text-center text-[15px] text-mute">상세 계산 중입니다 · 잠시 뒤 다시 열어 주세요</p>;
   const rate = p.bids ? p.wins / p.bids : 0;
   const news = p.new_markets.length + p.new_orgs.length;
   const v2 = (p.v ?? 1) >= 2;

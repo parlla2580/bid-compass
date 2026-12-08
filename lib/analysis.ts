@@ -234,7 +234,7 @@ export interface OpeningDetail {
   opening?: {
     id: number; bid_no: string; bid_ord: string; title: string; org: string | null; demand_org: string | null; type: string;
     opened_at: string; participants: number | null; base_amount: number | null; planned_price: number | null;
-    sajeong: number | null; floor_rate: number | null; winner: string | null; winner_is_me: boolean;
+    sajeong: number | null; floor_rate: number | null; winner: string | null; winner_is_me: boolean; /** 081 */ winner_bizno?: number | null;
     winner_amount: number | null; winner_rate: number | null; details_fetched: boolean;
   };
   bidders?: OpeningBidder[];
@@ -331,17 +331,21 @@ export async function fetchRivalShared(bizno: number): Promise<RivalShared | nul
   if (r.error || !r.data?.verified) return null;
   return { n: r.data.n ?? 0, items: r.data.items ?? [] };
 }
-const profiles = new Map<number, Promise<RivalProfile | null>>();
-export function fetchRivalProfile(bizno: number): Promise<RivalProfile | null> {
+const profiles = new Map<number, Promise<RivalProfile | 'timeout' | null>>();
+/** 'timeout' = 투찰이 아주 많은 회사라 계산 시간(20초) 초과 (1건당 약 4ms, 12/8 측정) */
+export function fetchRivalProfile(bizno: number): Promise<RivalProfile | 'timeout' | null> {
   if (!profiles.has(bizno)) {
     profiles.set(bizno, (async () => {
       const r = await getSupabase().rpc('rival_profile', { p_bizno: bizno });
+      if (r.error?.code === '57014') { profiles.delete(bizno); return 'timeout'; }
       if (r.error || !r.data?.verified) { profiles.delete(bizno); return null; }
       return r.data as RivalProfile;
     })());
   }
   return profiles.get(bizno)!;
 }
+/** 회사 상세 주소 — 다른 화면에서 들어오면 back=1 (상세의 ← 가 온 화면으로 돌아감) */
+export const rivalHref = (bizno: number) => `/analysis?tab=market&view=rivals&rival=${bizno}&back=1`;
 
 export interface Newcomers {
   at: string; openings: number; firms: number; new: number;

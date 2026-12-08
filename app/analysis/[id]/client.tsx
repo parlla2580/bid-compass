@@ -2,12 +2,13 @@
 
 import { FavStar } from '@/components/fav-star';
 import Link from 'next/link';
+import { ChevronRight } from 'lucide-react';
 import { COPY } from '@/lib/copy';
 import { useEffect, useMemo, useState } from 'react';
 import { Card } from '@/components/layout';
 import { BidTracker } from '@/components/first-rank-card';
 import { fmtDateTime, fmtShort, fmtWon, fmtRate } from '@/lib/format';
-import { fetchOpeningDetail, type OpeningBidder, type OpeningDetail } from '@/lib/analysis';
+import { fetchOpeningDetail, rivalHref, type OpeningBidder, type OpeningDetail } from '@/lib/analysis';
 import { useStore } from '@/lib/store';
 import { Tip } from '@/components/tip';
 import { PriceFlow } from '@/components/price-flow';
@@ -65,7 +66,7 @@ export default function OpeningView({ id }: { id: number }) {
 
       {/* 핵심 숫자 */}
       <section className="grid grid-cols-2 gap-2 lg:grid-cols-4 lg:gap-3">
-        <Stat k="낙찰자" v={o.winner_is_me ? '우리 회사' : o.winner ?? '결정 전'} sub={pending ? `1순위 ${bidders.find((b) => b.rank === 1)?.name ?? '-'}` : undefined} small />
+        <Stat k="낙찰자" v={o.winner_is_me ? '우리 회사' : o.winner ?? '결정 전'} href={!o.winner_is_me && o.winner_bizno ? rivalHref(o.winner_bizno) : undefined} sub={pending ? `1순위 ${bidders.find((b) => b.rank === 1)?.name ?? '-'}` : undefined} small />
         {/* 2026-11-29 PPT 피드백 6: 낙찰금액은 브랜드색 테두리로 강조 + ⓘ 금액 흐름 (빨강은 나쁜 신호 전용) */}
         <Stat k="낙찰금액" hl tip={<Tip title="낙찰금액">{TERMS['낙찰금액']}<PriceFlow now="낙찰금액" /></Tip>}
           v={o.winner_amount ? `${fmtShort(o.winner_amount)}원` : '–'} sub={o.winner_rate ? `낙찰률 ${fmtRate(o.winner_rate)}` : undefined} />
@@ -89,11 +90,13 @@ export default function OpeningView({ id }: { id: number }) {
   );
 }
 
-function Stat({ k, v, sub, small, hl, tip }: { k: string; v: string; sub?: string; small?: boolean; hl?: boolean; tip?: React.ReactNode }) {
+function Stat({ k, v, sub, small, hl, tip, href }: { k: string; v: string; sub?: string; small?: boolean; hl?: boolean; tip?: React.ReactNode; href?: string }) {
   return (
     <div className={`rounded-box bg-white px-4 py-4 lg:px-5 ${hl ? 'ring-2 ring-brand' : ''}`}>
       <p className={`flex items-center gap-1 text-[13px] ${hl ? 'font-semibold text-brand' : 'text-mute'}`}>{k}{tip}</p>
-      <p className={`mt-1 truncate font-bold ${small ? 'text-[17px]' : 'text-[22px]'} ${hl ? 'text-brand' : ''}`} title={v}>{v}</p>
+      {href
+        ? <Link href={href} className={`mt-1 flex items-center font-bold ${small ? 'text-[17px]' : 'text-[22px]'} hover:text-brand`} title={v}><span className="truncate">{v}</span><ChevronRight className="h-4 w-4 shrink-0 text-mute" /></Link>
+        : <p className={`mt-1 truncate font-bold ${small ? 'text-[17px]' : 'text-[22px]'} ${hl ? 'text-brand' : ''}`} title={v}>{v}</p>}
       {sub && <p className="mt-0.5 truncate text-[12px] text-mute">{sub}</p>}
     </div>
   );
@@ -314,7 +317,10 @@ function Ranking({ bidders }: { bidders: OpeningBidder[] }) {
           <li key={i} className={`flex items-center gap-3 py-2.5 text-[14px] ${b.me ? 'font-semibold' : ''}`}>
             {k > 0 && rows[k - 1].i !== i - 1 && <span className="sr-only">…</span>}
             <span className="w-10 shrink-0 tabular-nums text-mute">{b.rank}위</span>
-            <span className="min-w-0 flex-1 truncate">{b.me ? '우리 회사' : b.name}{b.winner && <span className="ml-1.5 text-[12px] font-semibold text-brand">낙찰</span>}</span>
+            <span className="min-w-0 flex-1 truncate">
+              {!b.me && b.bizno ? <Link href={rivalHref(b.bizno)} className="underline decoration-line underline-offset-4 hover:text-brand">{b.name}</Link> : b.me ? '우리 회사' : b.name}
+              {b.winner && <span className="ml-1.5 text-[12px] font-semibold text-brand">낙찰</span>}
+            </span>
             <span className="shrink-0 tabular-nums text-sub">{fmtRate(b.rate)}</span>
             <span className="hidden w-28 shrink-0 text-right tabular-nums text-mute sm:block">{b.amount ? fmtWon(b.amount) : ''}</span>
             {/* 081 관심 경쟁사 ☆ — 사업자번호가 오는 판(081 뒤)부터 */}

@@ -6,7 +6,7 @@ import { ChevronRight, Star } from 'lucide-react';
 import { Card } from './layout';
 import { Tip } from './tip';
 import { LoadingBox } from './loading';
-import { fetchNewcomers, fetchRivalBoard, type BoardRival, type Newcomers, type RivalBoard } from '@/lib/analysis';
+import { fetchNewcomers, fetchRivalBoard, rivalHref, type BoardRival, type Newcomers, type RivalBoard } from '@/lib/analysis';
 import { fmtShort } from '@/lib/format';
 
 /*
@@ -33,7 +33,7 @@ function useBoard() {
 /* ---------- 경쟁사 변화 (최근 30일) ---------- */
 
 type ChangeKind = '관심 경쟁사 낙찰' | '저장 기관 낙찰' | '낙찰 증가' | '신규 기관';
-interface Change { key: string; kind: ChangeKind; name: string; org?: string; extra?: number; nums: string; rank: number }
+interface Change { key: string; kind: ChangeKind; bizno: number; name: string; org?: string; extra?: number; nums: string; rank: number }
 
 /** 관심 경쟁사(등록 순) + 주요 경쟁사 — 같은 회사는 한 번 */
 function allRivals(b: RivalBoard): BoardRival[] {
@@ -52,18 +52,18 @@ function changesOf(b: RivalBoard): Change[] {
   // 081 관심 경쟁사 낙찰 — 같은 일이 저장 기관 낙찰에도 걸리면 한 줄만
   for (const e of b.fav_wins ?? []) {
     saved.add(`${e.bizno}|${e.org}`);
-    out.push({ key: `f${e.bizno}${e.org}`, kind: '관심 경쟁사 낙찰', name: name.get(e.bizno) ?? '업체명 미상', org: e.org, nums: `낙찰 ${e.wins} · 투찰 ${e.bids}`, rank: 4 });
+    out.push({ key: `f${e.bizno}${e.org}`, kind: '관심 경쟁사 낙찰', bizno: e.bizno, name: name.get(e.bizno) ?? '업체명 미상', org: e.org, nums: `낙찰 ${e.wins} · 투찰 ${e.bids}`, rank: 4 });
   }
   for (const e of b.saved_wins ?? []) {
     if (saved.has(`${e.bizno}|${e.org}`)) continue;
     saved.add(`${e.bizno}|${e.org}`);
-    out.push({ key: `s${e.bizno}${e.org}`, kind: '저장 기관 낙찰', name: name.get(e.bizno) ?? '업체명 미상', org: e.org, nums: `낙찰 ${e.wins} · 투찰 ${e.bids}`, rank: 3 });
+    out.push({ key: `s${e.bizno}${e.org}`, kind: '저장 기관 낙찰', bizno: e.bizno, name: name.get(e.bizno) ?? '업체명 미상', org: e.org, nums: `낙찰 ${e.wins} · 투찰 ${e.bids}`, rank: 3 });
   }
   for (const r of all) {
     if (!r.stats) continue;
     const avg = r.stats.wins_prior / 11;
     if (r.wins30 >= SURGE_MIN && r.wins30 >= 2 * Math.max(avg, 0.5)) {
-      out.push({ key: `w${r.bizno}`, kind: '낙찰 증가', name: r.name, nums: `최근 30일 낙찰 ${r.wins30} · 월평균 ${avg.toFixed(1)}`, rank: 2 });
+      out.push({ key: `w${r.bizno}`, kind: '낙찰 증가', bizno: r.bizno, name: r.name, nums: `최근 30일 낙찰 ${r.wins30} · 월평균 ${avg.toFixed(1)}`, rank: 2 });
     }
   }
   // 신규 기관은 같은 회사끼리 한 줄로 (2026-12-08: 한 회사가 여러 기관에 들어가면 줄이 길어짐)
@@ -77,7 +77,7 @@ function changesOf(b: RivalBoard): Change[] {
   for (const [bizno, g] of byCo) {
     g.orgs.sort((x, y) => y.wins - x.wins || y.bids - x.bids);
     const bids = g.orgs.reduce((a, o) => a + o.bids, 0), wins = g.orgs.reduce((a, o) => a + o.wins, 0);
-    out.push({ key: `n${bizno}`, kind: '신규 기관', name: name.get(bizno) ?? '업체명 미상', org: g.orgs[0].org, extra: g.orgs.length - 1,
+    out.push({ key: `n${bizno}`, kind: '신규 기관', bizno, name: name.get(bizno) ?? '업체명 미상', org: g.orgs[0].org, extra: g.orgs.length - 1,
       nums: wins ? `낙찰 ${wins} · 투찰 ${bids}` : `투찰 ${bids}`, rank: wins ? 1.5 : 1 });
   }
   return out.sort((x, y) => y.rank - x.rank);
@@ -95,7 +95,7 @@ function ChangeRow({ c }: { c: Change }) {
     <li className="py-3">
       <p className="flex items-center gap-1.5">
         <span className={`${badge} ${KIND_TONE[c.kind]}`}>{c.kind}</span>
-        <span className="truncate text-[15px] font-semibold">{c.name}</span>
+        <Link href={rivalHref(c.bizno)} className="flex min-w-0 items-center hover:opacity-80"><span className="truncate text-[15px] font-semibold">{c.name}</span><ChevronRight className="h-4 w-4 shrink-0 text-mute" /></Link>
       </p>
       <p className="mt-1 flex items-center justify-between gap-3 text-[13px] tabular-nums">
         {c.org ? (

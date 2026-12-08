@@ -66,7 +66,8 @@ export function MarketSection({ view = null, onView }: { view?: MarketView | nul
     window.scrollTo(0, 0);
   };
   const closeRival = () => {
-    if (window.history.state?.bcRival) { window.history.back(); return; }
+    // 같은 화면에서 열었거나(bcRival) 다른 화면의 업체 이름으로 들어왔으면(back=1) 온 곳으로
+    if (window.history.state?.bcRival || (new URLSearchParams(window.location.search).get('back') === '1' && window.history.length > 1)) { window.history.back(); return; }
     setRival(null);
     try { window.history.replaceState(window.history.state, '', '/analysis?tab=market&view=rivals'); } catch { /* 무시 */ }
   };
