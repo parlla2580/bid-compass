@@ -105,7 +105,7 @@ export function RivalChangesCompact({ className = '' }: { className?: string }) 
   if (!b || !changesOf(b).length) return null;
   return (
     <ChangesCard b={b} limit={3} className={className}
-      more={<Link href="/analysis?tab=market" className="mt-1 flex items-center justify-center gap-0.5 text-[14px] font-semibold text-brand">경쟁사 전체<ChevronRight className="h-4 w-4" /></Link>} />
+      more={<Link href="/analysis?tab=market&view=rivals" className="mt-1 flex items-center justify-center gap-0.5 text-[14px] font-semibold text-brand">경쟁사 전체<ChevronRight className="h-4 w-4" /></Link>} />
   );
 }
 
@@ -258,7 +258,7 @@ function NewcomerList({ d, mySegs }: { d: Newcomers | 'pending' | null | undefin
 }
 
 /** 시장 분석 — 경쟁사 (주요 경쟁사 · 신규 진입) + 경쟁사 변화 */
-export function RivalSection({ mySegs, footer }: { mySegs: string[]; footer?: ReactNode }) {
+export function RivalSection({ mySegs, footer, bare = false }: { mySegs: string[]; footer?: ReactNode; bare?: boolean }) {
   const b = useBoard();
   const segSet = useMemo(() => new Set(mySegs), [mySegs]);
   const [view, setView] = useState<'rivals' | 'new'>('rivals');
@@ -273,7 +273,7 @@ export function RivalSection({ mySegs, footer }: { mySegs: string[]; footer?: Re
   const rivals = [...(b.rivals ?? [])].sort((x, y) => sort === 'amount' ? (y.stats?.amount ?? -1) - (x.stats?.amount ?? -1) : y.shared - x.shared);
   return (
     <>
-      <div className="px-1 pt-2"><h3 className="text-[17px] font-bold">경쟁사</h3></div>
+      {!bare && <div className="px-1 pt-2"><h3 className="text-[17px] font-bold">경쟁사</h3></div>}
       <div className="grid gap-3 lg:grid-cols-2 lg:items-start lg:gap-4">
         <Card>
           <div className="flex items-center justify-between gap-2">

@@ -11,6 +11,8 @@ import { fmtDate } from '@/lib/format';
 import { fetchMissed, fetchMyBidList, fetchMyMarket, type Missed, type MyMarket } from '@/lib/analysis';
 import { bucketPhrase, winPattern, type WinPattern } from '@/lib/win-pattern';
 import { LoadingBox } from '@/components/loading';
+import { ListRow } from '@/components/list-row';
+import { SubHeader } from './parts';
 
 /*
  * 입찰 분석 — 「시장 분석」 (010 my_market · 030 my_h2h · my_missed)
@@ -25,7 +27,13 @@ import { LoadingBox } from '@/components/loading';
 const MIN_RELIABLE = 10;
 const chip = (on: boolean) => `h-9 shrink-0 rounded-full px-3.5 text-[14px] font-semibold transition ${on ? 'bg-ink text-white' : 'bg-white text-sub ring-1 ring-line'}`; // 우리 시장 개찰이 이보다 적으면 '데이터가 쌓이는 중' 표시
 
-export function MarketSection() {
+/*
+ * 2026-12-08 UI 개편: 카드 늘어놓기 → 시장 고르기 + 핵심 숫자 3칸 + '시장 분석' 메뉴(줄마다 핵심 숫자) → 하위 화면(?tab=market&view=)
+ */
+export type MarketView = 'win' | 'flow' | 'missed' | 'rivals';
+export const MARKET_VIEWS: Record<MarketView, string> = { win: '강점 구간', flow: '시장 흐름', missed: '우리 시장인데 놓친 공고', rivals: '경쟁사' };
+
+export function MarketSection({ view = null, onView }: { view?: MarketView | null; onView: (v: MarketView | null) => void }) {
   const [m, setM] = useState<MyMarket | null | undefined>(undefined);
   const [seg, setSeg] = useState<string | null>(null);
   // 시장 목록은 처음(전체) 결과의 것을 계속 씀
@@ -49,41 +57,72 @@ export function MarketSection() {
       <button type="button" onClick={() => setSeg(null)} className={chip(!seg)}>전체 {allN}</button>
       {segs.map((x) => (
         <button key={x.key} type="button" onClick={() => setSeg(x.key)} className={chip(seg === x.key)}>
-          <span className="text-[12px] opacity-70">{x.type}</span> {x.name} {x.openings}
+          <span className="text-cap opacity-70">{x.type}</span> {x.name} {x.openings}
         </button>
       ))}
     </div>
   );
+  const marketTitle = segName ? `'${segName}' 시장` : '우리 시장';
+
+  // 하위 화면 — 시장에 따라 바뀌는 화면(흐름·놓친 공고)은 시장 고르기도 함께
+  if (view) {
+    const bySeg = view === 'flow' || view === 'missed';
+    return (
+      <section className="space-y-3 lg:space-y-4">
+        <SubHeader title="시장 분석" sub={bySeg ? marketTitle : '전체 투찰 기준'} onBack={() => onView(null)} />
+        {bySeg && chips}
+        {m === undefined && !segs ? <LoadingBox className="h-48" /> : m === null || (m && !m.verified) ? null
+          : view === 'win' ? <WinPatternCard wp={wp} />
+          : view === 'flow' ? <MarketFlowCard d={missed} seg={seg} />
+          : view === 'missed' ? <MissedCard d={missed} />
+          : <RivalSection bare mySegs={(segs ?? []).map((x) => x.key)} footer={rivalOrgs > 0 ? <div className="mt-3"><ToSales label="경쟁사 진출 기관" n={rivalOrgs} plain chip="rival" /></div> : null} />}
+      </section>
+    );
+  }
 
   // 시장을 바꾸는 동안에도 시장 고르기는 그대로 보이게
-  if (m === undefined) return segs ? <section className="space-y-3"><div className="px-1 pt-4"><h2 className="text-[20px] font-bold">시장 분석</h2>{chips}</div><LoadingBox className="h-48" /></section> : <LoadingBox className="h-48" />;
+  if (m === undefined) return segs ? <section className="space-y-3"><div className="px-1 pt-4"><h2 className="text-t4 font-bold">{marketTitle}</h2>{chips}</div><LoadingBox className="h-48" /></section> : <LoadingBox className="h-48" />;
   if (!m || !m.verified) return null; // 010 실행 전이거나 회사 확인 전
 
   const n = m.my_openings ?? 0;
   const thin = n < MIN_RELIABLE;
+  const share = missed && missed.total ? missed.joined / missed.total : null;
+  const h = wp?.headline;
+  const rows: { v: MarketView; sub: string; value?: React.ReactNode }[] = [];
+  if (wp === undefined || (wp && wp.dims.length)) rows.push({ v: 'win', sub: wp === undefined ? '불러오는 중' : h ? `${bucketPhrase(h.key, h.hi.label)} ${pct(h.hi.rate)} vs ${pct(h.lo.rate)}` : '조건별 차이 뚜렷하지 않음',
+    value: wp ? <><span className="font-medium text-mute">평균 </span>{pct(wp.rate)}</> : undefined });
+  rows.push({ v: 'flow', sub: '참가율 · 월별 공고 12개월', value: share === null ? undefined : pct(share) });
+  if (missed === undefined || (missed && missed.total)) rows.push({ v: 'missed', sub: missed ? `최근 ${missed.days}일 · 미참여 기관 ${missed.missed_orgs.length}곳` : '불러오는 중',
+    value: missed ? <>{(missed.total - missed.joined).toLocaleString()}<span className="font-medium text-mute">건</span></> : undefined });
+  rows.push({ v: 'rivals', sub: '주요 경쟁사 · 신규 진입 · 최근 30일 변화' });
 
   return (
     <section className="space-y-3 lg:space-y-4">
       <div className="px-1 pt-4">
-        <h2 className="text-[20px] font-bold">시장 분석</h2>
-        <p className="mt-0.5 text-[14px] text-mute">우리 투찰 기록 기준 · 강점 구간 · 놓친 기회</p>
-      </div>
-
-      <WinPatternCard wp={wp} />
-
-      {/* 경쟁사 (2026-12-06, 074) — 시장 고르기와 상관없이 전체 시장 기준 주요 경쟁사 10곳 */}
-      <RivalSection mySegs={(segs ?? []).map((x) => x.key)} footer={rivalOrgs > 0 ? <div className="mt-3"><ToSales label="경쟁사 진출 기관" n={rivalOrgs} plain chip="rival" /></div> : null} />
-
-      <div className="px-1 pt-2">
-        <h3 className="text-[17px] font-bold">{segName ? `'${segName}' 시장` : '우리 시장'}</h3>
+        <h2 className="text-t4 font-bold">{marketTitle}</h2>
         {chips}
-        <p className="mt-1 text-[13px] text-mute">우리가 투찰한 개찰 {n.toLocaleString()}건 기준{thin ? ' · 근거 적음' : ''}</p>
+        <p className="mt-1 text-t7 text-mute">우리가 투찰한 개찰 {n.toLocaleString()}건 기준{thin ? ' · 근거 적음' : ''}</p>
       </div>
 
-      {/* 시장 흐름 (2026-11-29 확정) — 참가율(우리 시장 공고 중 들어간 비율) + 월별 공고 추세 (068) */}
-      <MarketFlowCard d={missed} seg={seg} />
+      {/* 핵심 숫자 3칸 — 최근 90일 우리 시장 */}
+      <div className="grid grid-cols-3 divide-x divide-line rounded-box bg-white py-4 lg:py-5">
+        {[
+          { label: `참가율`, value: share === null ? '–' : pct(share), unit: '' },
+          { label: '미참여 공고', value: missed ? (missed.total - missed.joined).toLocaleString() : '–', unit: '건' },
+          { label: '진행 공고', value: missed ? missed.open_now.toLocaleString() : '–', unit: '건' },
+        ].map((x) => (
+          <div key={x.label} className="min-w-0 px-3 text-center lg:px-6 lg:text-left">
+            <p className="whitespace-nowrap text-cap text-mute sm:text-t7">{x.label}</p>
+            <p className="mt-1 text-t3 font-bold tabular-nums">{x.value}{x.unit && <span className="ml-0.5 text-t7 font-medium text-mute">{x.unit}</span>}</p>
+          </div>
+        ))}
+      </div>
 
-      <MissedCard d={missed} />
+      <Card title={<span className="flex flex-wrap items-baseline gap-x-2">시장 분석<span className="text-t7 font-medium text-mute">최근 {missed?.days ?? 90}일 · 3년 투찰 시장</span></span>}>
+        <div className="-my-2 divide-y divide-line">
+          {rows.map((r) => <ListRow key={r.v} onClick={() => onView(r.v)} title={MARKET_VIEWS[r.v]} sub={r.sub} value={r.value} />)}
+        </div>
+      </Card>
     </section>
   );
 }

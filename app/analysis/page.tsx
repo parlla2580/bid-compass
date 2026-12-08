@@ -10,7 +10,7 @@ import { fetchMyVerification } from '@/lib/verify-client';
 import { Card, Header, PageTitle, Shell } from '@/components/layout';
 import { BTN_PRIMARY } from '@/components/ui';
 import { fetchMyReport, type BidReport } from '@/lib/analysis';
-import { MarketSection } from './market';
+import { MARKET_VIEWS, MarketSection, type MarketView } from './market';
 import { PeersCard } from './peers';
 import { RateCompareCard } from './rate-compare';
 import { useJudged, useStore } from '@/lib/store';
@@ -22,8 +22,10 @@ import { ListRow } from '@/components/list-row';
 
 
 const CUM_VIEWS = { rate: '투찰률 비교', peers: '업계 비교' } as const;
-type AnyView = YearView | keyof typeof CUM_VIEWS;
-const asView = (v: string | null): AnyView | null => (v && (v in YEAR_VIEWS || v in CUM_VIEWS) ? (v as AnyView) : null);
+type AnyView = YearView | keyof typeof CUM_VIEWS | MarketView;
+const asView = (v: string | null): AnyView | null => (v && (v in YEAR_VIEWS || v in CUM_VIEWS || v in MARKET_VIEWS) ? (v as AnyView) : null);
+const isMarketView = (v: AnyView | null): v is MarketView => !!v && v in MARKET_VIEWS;
+const isYearView = (v: AnyView | null): v is YearView => !!v && v in YEAR_VIEWS;
 
 /** F7 입찰 분석 — 성적표(F7-1), 아깝게 놓친 공고(F7-2), 하한선 미달(F7-3), 기관·유형별 */
 export default function AnalysisPage() {
@@ -54,7 +56,8 @@ export default function AnalysisPage() {
   const [view, setView] = useState<AnyView | null>(null);
   const urlFor = (v: AnyView | null, y = year) => {
     const q = new URLSearchParams();
-    if (y !== thisYear) q.set('year', String(y));
+    if (tab === 'market') q.set('tab', 'market');
+    else if (y !== thisYear) q.set('year', String(y));
     if (v) q.set('view', v);
     return `/analysis${q.size ? `?${q}` : ''}`;
   };
@@ -84,7 +87,7 @@ export default function AnalysisPage() {
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
   // 2026-11-29 PPT 피드백 7: 탭을 주소에 남김 — 시장 분석에서 공고를 열었다가 뒤로 오면 시장 분석으로 (예전엔 입찰 성과로 돌아감)
   const pickTab = (t: 'me' | 'market') => {
-    setTab(t);
+    setTab(t); setView(null);
     try { window.history.replaceState(window.history.state, '', t === 'market' ? '/analysis?tab=market' : year !== thisYear ? `/analysis?year=${year}` : '/analysis'); } catch { /* 무시 */ }
   };
   const pickYear = (y: number) => {
@@ -105,6 +108,8 @@ export default function AnalysisPage() {
     return m;
   }, [judged]);
 
+  // 지금 탭에 맞는 하위 화면이 열려 있나 (열려 있으면 제목·탭을 숨기고 하위 화면 머리만)
+  const subOpen = tab === 'market' ? isMarketView(view) : !!view && !isMarketView(view) && (!isYearView(view) || year <= thisYear);
   let body: React.ReactNode;
   if (!loaded) body = <LoadingBox className="h-40" />;
   else if (!account) {
@@ -136,7 +141,7 @@ export default function AnalysisPage() {
   } else {
     body = (
       <div className="space-y-3 lg:space-y-4">
-        {tab === 'market' ? <MarketSection /> : (
+        {tab === 'market' ? <MarketSection view={isMarketView(view) ? view : null} onView={(v) => (v ? openView(v) : closeView())} /> : (
           <>
             {view === 'rate' || view === 'peers' ? (
               <>
@@ -144,7 +149,7 @@ export default function AnalysisPage() {
                 {/* 투찰률 비교 (2026-11-29, 068) — 우리 vs 낙찰자 · 익명 업계 비교 (로드맵 3, 033) */}
                 {view === 'rate' ? <RateCompareCard /> : <PeersCard />}
               </>
-            ) : view && year <= thisYear ? (
+            ) : isYearView(view) && year <= thisYear ? (
               <YearSection year={year} thisYear={thisYear} openOf={openOf} onPickYear={pickYear} view={view} onView={(v) => (v ? openView(v) : closeView())} />
             ) : (
               <>
@@ -182,8 +187,8 @@ export default function AnalysisPage() {
     <Shell wide>
       <Header />
       <main className="space-y-4 px-5 pb-28 lg:px-0 lg:pb-0">
-        {!(view && tab === 'me') && <div className="-mx-5 lg:mx-0"><PageTitle title="우리 회사 입찰 분석" sub={`${profile.corpName ? `${profile.corpName} · ` : ''}나라장터 개찰 결과 기준`} /></div>}
-        {account && !(view && tab === 'me') && (
+        {!subOpen && <div className="-mx-5 lg:mx-0"><PageTitle title="우리 회사 입찰 분석" sub={`${profile.corpName ? `${profile.corpName} · ` : ''}나라장터 개찰 결과 기준`} /></div>}
+        {account && !subOpen && (
           <div className="flex items-center gap-2">
             <div className="flex flex-1 rounded-btn bg-line/60 p-1 lg:flex-none" role="tablist">
               {([['me', '입찰 성과'], ['market', '시장 분석']] as const).map(([t, label]) => (
