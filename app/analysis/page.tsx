@@ -7,7 +7,7 @@ import { ChevronRight, Download } from 'lucide-react';
 import { SignupSheet } from '@/components/signup-sheet';
 import { VerifyBox } from '@/components/verify-box';
 import { fetchMyVerification } from '@/lib/verify-client';
-import { Header, PageTitle, Shell } from '@/components/layout';
+import { Card, Header, PageTitle, Shell } from '@/components/layout';
 import { BTN_PRIMARY } from '@/components/ui';
 import { fetchMyReport, type BidReport } from '@/lib/analysis';
 import { MarketSection } from './market';
@@ -16,8 +16,14 @@ import { RateCompareCard } from './rate-compare';
 import { useJudged, useStore } from '@/lib/store';
 import { HIST_STRONG } from '@/lib/fit';
 import { InlineCompass, LoadingBox } from '@/components/loading';
-import { NextYearSection, YearSection, YearTabs, yearTabs } from './year';
+import { NextYearSection, YEAR_VIEWS, YearSection, YearTabs, yearTabs, type YearView } from './year';
+import { SubHeader } from './parts';
+import { ListRow } from '@/components/list-row';
 
+
+const CUM_VIEWS = { rate: '투찰률 비교', peers: '업계 비교' } as const;
+type AnyView = YearView | keyof typeof CUM_VIEWS;
+const asView = (v: string | null): AnyView | null => (v && (v in YEAR_VIEWS || v in CUM_VIEWS) ? (v as AnyView) : null);
 
 /** F7 입찰 분석 — 성적표(F7-1), 아깝게 놓친 공고(F7-2), 하한선 미달(F7-3), 기관·유형별 */
 export default function AnalysisPage() {
@@ -44,6 +50,29 @@ export default function AnalysisPage() {
   // 2026-12-06 연도 탭: [전년 | 당해 | 다음 해] · 한국시간 1월 1일에 바뀜 · 기본 당해 · 주소(?year=)에 남김
   const { years, thisYear } = yearTabs();
   const [year, setYear] = useState(thisYear);
+  // 2026-12-08 UI 개편 2단계: 분석 카드는 하위 화면(?view=) — 브라우저 뒤로가기로 닫힘
+  const [view, setView] = useState<AnyView | null>(null);
+  const urlFor = (v: AnyView | null, y = year) => {
+    const q = new URLSearchParams();
+    if (y !== thisYear) q.set('year', String(y));
+    if (v) q.set('view', v);
+    return `/analysis${q.size ? `?${q}` : ''}`;
+  };
+  const openView = (v: AnyView) => {
+    setView(v);
+    try { window.history.pushState({ ...window.history.state, bcView: 1 }, '', urlFor(v)); } catch { /* 무시 */ }
+    window.scrollTo(0, 0);
+  };
+  const closeView = () => {
+    if (window.history.state?.bcView) { window.history.back(); return; }
+    setView(null);
+    try { window.history.replaceState(window.history.state, '', urlFor(null)); } catch { /* 무시 */ }
+  };
+  useEffect(() => {
+    const sync = () => setView(asView(new URLSearchParams(window.location.search).get('view')));
+    window.addEventListener('popstate', sync);
+    return () => window.removeEventListener('popstate', sync);
+  }, []);
   // 영업은 2026-11-22 '기관' 탭으로 이동 — 예전 주소(?tab=sales&org=기관, 알림 링크)는 그쪽으로 넘김
   useEffect(() => {
     const q = new URLSearchParams(window.location.search);
@@ -51,6 +80,7 @@ export default function AnalysisPage() {
     else if (q.get('tab') === 'market') setTab('market');
     const y = Number(q.get('year'));
     if (years.includes(y)) setYear(y);
+    setView(asView(q.get('view')));
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
   // 2026-11-29 PPT 피드백 7: 탭을 주소에 남김 — 시장 분석에서 공고를 열었다가 뒤로 오면 시장 분석으로 (예전엔 입찰 성과로 돌아감)
   const pickTab = (t: 'me' | 'market') => {
@@ -108,20 +138,31 @@ export default function AnalysisPage() {
       <div className="space-y-3 lg:space-y-4">
         {tab === 'market' ? <MarketSection /> : (
           <>
-            <YearTabs years={years} thisYear={thisYear} year={year} onPick={pickYear} />
-            {year > thisYear
-              ? <NextYearSection year={year} thisYear={thisYear} />
-              : <YearSection year={year} thisYear={thisYear} openOf={openOf} onPickYear={pickYear} />}
+            {view === 'rate' || view === 'peers' ? (
+              <>
+                <SubHeader title="누적 비교" sub="연도 무관" onBack={closeView} />
+                {/* 투찰률 비교 (2026-11-29, 068) — 우리 vs 낙찰자 · 익명 업계 비교 (로드맵 3, 033) */}
+                {view === 'rate' ? <RateCompareCard /> : <PeersCard />}
+              </>
+            ) : view && year <= thisYear ? (
+              <YearSection year={year} thisYear={thisYear} openOf={openOf} onPickYear={pickYear} view={view} onView={(v) => (v ? openView(v) : closeView())} />
+            ) : (
+              <>
+                <YearTabs years={years} thisYear={thisYear} year={year} onPick={pickYear} />
+                {year > thisYear
+                  ? <NextYearSection year={year} thisYear={thisYear} />
+                  : <YearSection year={year} thisYear={thisYear} openOf={openOf} onPickYear={pickYear} onView={(v) => v && openView(v)} />}
 
-            {/* 기간이 정해진 비교 — 연도 선택과 별개 */}
-            <h3 className="flex flex-wrap items-baseline gap-x-2 px-1 pt-4 text-t4 font-bold">누적 비교
-              <span className="text-t7 font-medium text-mute">연도 무관</span>
-            </h3>
-            {/* 투찰률 비교 (2026-11-29, 068) — 우리 vs 낙찰자 */}
-            <RateCompareCard />
-            {/* 익명 업계 비교 (로드맵 3, 033) */}
-            <PeersCard />
-            {fromHistory.length > 0 && (
+                {/* 기간이 정해진 비교 — 연도 선택과 별개 (2026-12-08: 카드 두 개 → 메뉴 두 줄) */}
+                <Card title={<span className="flex flex-wrap items-baseline gap-x-2">누적 비교<span className="text-t7 font-medium text-mute">연도 무관</span></span>}>
+                  <div className="-my-2 divide-y divide-line">
+                    <ListRow onClick={() => openView('rate')} title={CUM_VIEWS.rate} sub="우리 vs 낙찰자 · 평균·주요 구간" />
+                    <ListRow onClick={() => openView('peers')} title={CUM_VIEWS.peers} sub="같은 시장 업체 익명 비교" />
+                  </div>
+                </Card>
+              </>
+            )}
+            {!view && fromHistory.length > 0 && (
               <Link href="/bids?hist=1" className="flex items-center gap-3 rounded-box bg-white px-5 py-4 text-[15px] hover:bg-white/70">
                 <span className="flex-1 text-sub">실적 기반 공고 <b className="font-semibold tabular-nums text-brand">{fromHistory.length.toLocaleString()}</b> <span className="text-mute">· 추천 <span className="tabular-nums">{matched.length.toLocaleString()}</span></span></span>
                 <ChevronRight className="h-5 w-5 text-mute" />
@@ -141,8 +182,8 @@ export default function AnalysisPage() {
     <Shell wide>
       <Header />
       <main className="space-y-4 px-5 pb-28 lg:px-0 lg:pb-0">
-        <div className="-mx-5 lg:mx-0"><PageTitle title="우리 회사 입찰 분석" sub={`${profile.corpName ? `${profile.corpName} · ` : ''}나라장터 개찰 결과 기준`} /></div>
-        {account && (
+        {!(view && tab === 'me') && <div className="-mx-5 lg:mx-0"><PageTitle title="우리 회사 입찰 분석" sub={`${profile.corpName ? `${profile.corpName} · ` : ''}나라장터 개찰 결과 기준`} /></div>}
+        {account && !(view && tab === 'me') && (
           <div className="flex items-center gap-2">
             <div className="flex flex-1 rounded-btn bg-line/60 p-1 lg:flex-none" role="tablist">
               {([['me', '입찰 성과'], ['market', '시장 분석']] as const).map(([t, label]) => (

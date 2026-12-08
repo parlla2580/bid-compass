@@ -5,7 +5,7 @@ import Link from 'next/link';
 import { ChevronRight } from 'lucide-react';
 import { AccountBanner, Header, Shell, useRequireStart } from '@/components/layout';
 import { NoticeRow, RowList } from '@/components/notice-row';
-import { UrgentStrip } from '@/components/urgent-strip';
+import { TodayCard } from '@/components/today';
 import { profileSummary } from '@/components/ui';
 import { fmtDate, weekdayKo, withEulReul } from '@/lib/format';
 import { NEED_LABEL, topNeed } from '@/lib/needs';
@@ -59,8 +59,8 @@ export default function HomePage() {
         {/* 로그인 전·회사 확인 전에만 — 로그인·회사 확인 입구 (2026-11-21) */}
         <AccountBanner />
 
-        {/* 기한 2일 이하 '해야 할 일'만 한 줄 — 전체는 알림함(🔔) (기획 16장 A1) */}
-        <UrgentStrip />
+        {/* 「오늘」 할 일 (2026-12-08 UI 개편 2단계) — 예전 기한 2일 이하 한 줄(UrgentStrip)과 '마감 임박 · 저장 공고' 목록을 합침 */}
+        <TodayCard soon={soon} />
 
         {/* 2026-12-08 UI 개편 1단계: 상자 3개 → 카드 하나 3칸 · 0건은 회색 · 셋 다 0이면 숨김 (빈 숫자가 첫 화면 주인공이 되지 않게) */}
         {(!judged || stats.some((x) => x.value)) && (
@@ -97,13 +97,6 @@ export default function HomePage() {
 
         {/* 경쟁사 동향 (2026-11-29, 065) — 회사 확인 회원만, 없으면 자리 없음 */}
         <RivalChangesCompact className="mt-8" />
-
-        {soon.length > 0 && (
-          <section className="mt-8">
-            <h2 className="mb-3 text-t4 font-bold">마감 임박 · 저장 공고</h2>
-            <RowList>{soon.slice(0, 3).map((j) => <NoticeRow key={j.notice.id} item={j} lead="none" />)}</RowList>
-          </section>
-        )}
 
         {/* 바로가기 — 상자 셋 → 목록 카드 하나 (2026-12-08) */}
         <section className="mt-8 divide-y divide-line rounded-box bg-white px-5">

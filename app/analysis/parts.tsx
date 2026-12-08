@@ -2,7 +2,7 @@
 
 import Link from 'next/link';
 import { useState, type ReactNode } from 'react';
-import { ChevronRight } from 'lucide-react';
+import { ArrowLeft, ChevronRight } from 'lucide-react';
 import { Card } from '@/components/layout';
 import { Tip } from '@/components/tip';
 import type { NearMiss } from '@/lib/analysis';
@@ -173,3 +173,18 @@ export function More<T>({ items, render }: { items: T[]; render: (x: T) => React
   );
 }
 
+
+/** 하위 화면 머리 — 뒤로 + 제목 (2026-12-08 UI 개편 2단계: 분석 카드를 하위 화면으로) */
+export function SubHeader({ title, sub, onBack }: { title: string; sub?: string; onBack: () => void }) {
+  return (
+    <div className="-ml-2 flex items-center gap-1 pt-1">
+      <button type="button" onClick={onBack} aria-label="뒤로" className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full text-ink hover:bg-white/70">
+        <ArrowLeft className="h-[22px] w-[22px]" />
+      </button>
+      <div className="min-w-0">
+        <h2 className="truncate text-t4 font-bold">{title}</h2>
+        {sub && <p className="text-t7 text-mute">{sub}</p>}
+      </div>
+    </div>
+  );
+}

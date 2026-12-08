@@ -30,50 +30,53 @@ import { LoadingBox } from '@/components/loading';
 const MIN = 10;
 const ym = (d: string | null) => (d ? `${d.slice(2, 4)}.${d.slice(5, 7)}` : '');
 
-type OrgTab = 'find' | 'sales' | 'saved';
-// 2026-12-08 하단 메뉴 '영업'으로 — 기본 탭 = 영업, 기관 찾기·저장은 그 옆 (예전 '/orgs' = 찾기 → '/orgs?tab=find')
-const TABS: [OrgTab, string][] = [['sales', '영업'], ['find', '기관 찾기'], ['saved', '저장']];
+/*
+ * 2026-12-08 UI 개편 2단계: 탭 1단화 — 예전 [영업·기관 찾기·저장] 아래 [계약 만료 예정·신규 발주처·월간 일정·연간 계획] 두 줄을 한 줄로
+ *  주소: /orgs(계약 만료 예정) · ?view=prospects|schedule|plan · ?tab=find · ?tab=saved (예전 ?tab=sales&view= 도 그대로)
+ */
+type OrgKey = SalesView | 'find' | 'saved';
+const TABS: [OrgKey, string][] = [['expiry', '계약 만료 예정'], ['prospects', '신규 발주처'], ['schedule', '월간 일정'], ['plan', '연간 계획'], ['find', '기관 찾기'], ['saved', '저장']];
+const urlOf = (k: OrgKey) => (k === 'expiry' ? '/orgs' : k === 'find' || k === 'saved' ? `/orgs?tab=${k}` : `/orgs?view=${k}`);
 
 export default function OrgPage() {
   const q = useSearchParams();
   const router = useRouter();
   const org = q.get('name') ?? '';
   const t = q.get('tab');
-  const tab: OrgTab = t === 'find' || t === 'saved' ? t : 'sales';
   if (org) return (
     <>
       <BackHeader title="발주기관" fallback="/orgs?tab=find" />
       <OrgView org={org} />
     </>
   );
-  const pick = (x: OrgTab) => router.replace(x === 'sales' ? '/orgs' : `/orgs?tab=${x}`, { scroll: false });
+  // 알림의 기관 링크(?org=)는 계약 만료 예정에서 그 기관을 펼쳐 보여 줌
+  // 2026-12-01: 예전 주소(view=targets, chip=sui, org=) 도 맞는 곳으로
+  const v = q.get('view'), c = q.get('chip');
+  const salesView: SalesView = v === 'plan' || v === 'schedule' || v === 'prospects' ? v
+    : v === 'targets' ? (c === 'sui' || c === 'repeat' ? 'expiry' : 'prospects') : 'expiry';
+  const key: OrgKey = t === 'find' || t === 'saved' ? t : salesView;
   return (
     <>
       <Header />
       <PageTitle title="영업" />
-      <div className="sticky top-14 z-20 bg-canvas/95 px-5 py-3 backdrop-blur lg:static lg:bg-transparent lg:px-0">
-        <div className="flex rounded-btn bg-line/60 p-1 lg:inline-flex" role="tablist">
+      <div className="sticky top-14 z-20 bg-canvas/95 backdrop-blur lg:static lg:bg-transparent">
+        <div className="no-scrollbar flex gap-5 overflow-x-auto border-b border-line px-5 lg:px-0" role="tablist">
           {TABS.map(([k, label]) => (
-            <button key={k} type="button" role="tab" aria-selected={tab === k} onClick={() => pick(k)}
-              className={`flex-1 whitespace-nowrap rounded-[10px] px-5 py-2 text-[15px] font-semibold transition ${tab === k ? 'bg-white text-ink shadow-sm' : 'text-mute'}`}>{label}</button>
+            <button key={k} type="button" role="tab" aria-selected={key === k} onClick={() => router.replace(urlOf(k), { scroll: false })}
+              className={`-mb-px shrink-0 whitespace-nowrap border-b-2 pb-2.5 pt-2 text-t6 font-semibold transition ${key === k ? 'border-ink text-ink' : 'border-transparent text-mute hover:text-sub'}`}>{label}</button>
           ))}
         </div>
       </div>
-      {tab === 'find' ? <OrgHome /> : tab === 'saved' ? <SavedTab /> : <SalesTab focus={q.get('org')} chip={q.get('chip')}
-        // 알림의 기관 링크(?org=)는 영업 대상 › 수의계약 목록에서 그 기관을 펼쳐 보여 줌
-        // 2026-12-01: 영업 = [계약 만료 예정] [신규 발주처] [월간 일정] [연간 계획] · 예전 주소(view=targets, chip=sui, org=) 도 맞는 곳으로
-        view={(() => { const v = q.get('view'), c = q.get('chip');
-          if (v === 'plan' || v === 'schedule' || v === 'prospects') return v;
-          if (v === 'targets') return c === 'sui' || c === 'repeat' || !c || c === 'all' ? (c === 'all' || !c ? 'prospects' : 'expiry') : 'prospects';
-          return 'expiry'; })()}
-        pickView={(v) => router.replace(v === 'expiry' ? '/orgs' : `/orgs?tab=sales&view=${v}`, { scroll: false })} />}
+      <div className="pt-4">
+        {key === 'find' ? <OrgHome /> : key === 'saved' ? <SavedTab /> : <SalesTab focus={q.get('org')} chip={c} view={salesView} />}
+      </div>
     </>
   );
 }
 
 /* ---------- 영업 (수의계약 기관) — 회원만 ---------- */
 type SalesView = 'expiry' | 'prospects' | 'schedule' | 'plan';
-function SalesTab({ focus, chip, view, pickView }: { focus: string | null; chip: string | null; view: SalesView; pickView: (v: SalesView) => void }) {
+function SalesTab({ focus, chip, view }: { focus: string | null; chip: string | null; view: SalesView }) {
   const { account, loaded } = useStore();
   if (!loaded) return <main className="px-5 pt-1 lg:px-0"><LoadingBox className="h-40" /></main>;
   if (!account) return (
@@ -88,13 +91,6 @@ function SalesTab({ focus, chip, view, pickView }: { focus: string | null; chip:
   );
   return (
     <main className="px-5 pb-28 lg:px-0 lg:pb-0">
-      {/* 2026-12-01 2차(사용자 확정): 영업 › [계약 만료 예정] [신규 발주처] [월간 일정] [연간 계획] */}
-      <div className="no-scrollbar -mx-5 mb-3 flex gap-1.5 overflow-x-auto px-5 lg:mx-0 lg:px-0" role="tablist">
-        {([['expiry', '계약 만료 예정'], ['prospects', '신규 발주처'], ['schedule', '월간 일정'], ['plan', '연간 계획']] as const).map(([k, l]) => (
-          <button key={k} type="button" role="tab" aria-selected={view === k} onClick={() => pickView(k)}
-            className={`h-9 shrink-0 whitespace-nowrap rounded-full px-3.5 text-[14px] font-semibold transition ${view === k ? 'bg-ink text-white' : 'bg-white text-sub ring-1 ring-line'}`}>{l}</button>
-        ))}
-      </div>
       {view === 'plan' ? <PlanView /> : view === 'schedule' ? <ScheduleView /> : view === 'prospects' ? <ProspectsView chip={chip} /> : <ExpiryView focus={focus} showAll={chip === 'sui'} />}
     </main>
   );

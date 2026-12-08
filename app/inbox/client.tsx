@@ -12,7 +12,7 @@ import { Tip } from '@/components/tip';
  * 들어오면 모두 '읽음' 처리(종의 숫자만 사라짐). 해야 할 일은 [제출했어요] 등으로 끝낼 때까지 남음
  */
 
-const ICON: Record<InboxIcon, { I: typeof Trophy; c: string }> = {
+export const ICON: Record<InboxIcon, { I: typeof Trophy; c: string }> = {
   trophy: { I: Trophy, c: 'bg-brand-soft text-brand' },
   clock: { I: Clock, c: 'bg-bad/10 text-bad' },
   win: { I: PartyPopper, c: 'bg-brand-soft text-brand' },

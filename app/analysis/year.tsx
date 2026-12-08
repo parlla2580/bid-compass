@@ -1,17 +1,17 @@
 'use client';
 
 import Link from 'next/link';
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useState, type ReactNode } from 'react';
 import { ChevronRight, X } from 'lucide-react';
 import { Card } from '@/components/layout';
 import { Tip } from '@/components/tip';
-import { Delta } from '@/components/list-row';
+import { Delta, ListRow } from '@/components/list-row';
 import { LoadingBox } from '@/components/loading';
 import { BTN_PRIMARY } from '@/components/ui';
 import { bidOutcome, fetchMyBidYear, kstMonth, kstYear, outcomeLabel, type NearMiss, type YearBidItem, type YearBids } from '@/lib/analysis';
 import { fmtDate, fmtRate, fmtShort } from '@/lib/format';
 import { usePlanData } from '@/app/orgs/plan';
-import { BreakdownCard, Coverage, Donut, GapBars, Legend, Mini, More } from './parts';
+import { BreakdownCard, Coverage, Donut, GapBars, Legend, Mini, More, SubHeader } from './parts';
 
 /*
  * 입찰 성과 — 연도 탭 (2026-12-06 사용자 요청)
@@ -80,7 +80,14 @@ function useYear(year: number) {
 }
 
 /* ---------- 전년·당해 ---------- */
-export function YearSection({ year, thisYear, openOf, onPickYear }: { year: number; thisYear: number; openOf: Map<string, { all: number; matched: number }>; onPickYear: (y: number) => void }) {
+/*
+ * 2026-12-08 UI 개편 2단계: 분석 카드 6개를 한 화면에 늘어놓지 않고 '투찰 분석' 메뉴(핵심 숫자 한 줄씩) → 누르면 하위 화면(?view=)
+ *  첫 화면 = 성적 요약 · 월별 · 투찰 내역 · 투찰 분석 메뉴
+ */
+export type YearView = 'comp' | 'rank' | 'amount' | 'mix' | 'near' | 'below';
+export const YEAR_VIEWS: Record<YearView, string> = { comp: '경쟁 규모별 낙찰률', rank: '순위 분포', amount: '금액대별 성과', mix: '유형·기관별 낙찰률', near: '아깝게 놓친 공고', below: '낙찰하한선 미달' };
+
+export function YearSection({ year, thisYear, openOf, onPickYear, view = null, onView }: { year: number; thisYear: number; openOf: Map<string, { all: number; matched: number }>; onPickYear: (y: number) => void; view?: YearView | null; onView: (v: YearView | null) => void }) {
   const d = useYear(year);
   const [month, setMonth] = useState<number | null>(null);
   useEffect(() => setMonth(null), [year]);
@@ -111,6 +118,18 @@ export function YearSection({ year, thisYear, openOf, onPickYear }: { year: numb
     } else prevItems = d.prev.items;
   }
   const cmpLabel = year === thisYear ? '전년 동기' : `${year - 1}년`;
+
+  if (view) {
+    const card = view === 'comp' ? <CompSizeCard items={items} /> : view === 'rank' ? <RankCard items={items} /> : view === 'amount' ? <AmountCard items={items} full={d.cur.full} />
+      : view === 'mix' ? <YearBreakdown items={items} openOf={openOf} /> : view === 'near' ? <NearMissCard items={items} full={d.cur.full} /> : <BelowCard items={items} />;
+    return (
+      <>
+        {/* 머리는 묶음 이름, 카드 제목이 항목 이름 (같은 제목이 두 번 나오지 않게) */}
+        <SubHeader title={`${year}년 투찰 분석`} sub="경쟁 입찰 · 결과 확정분" onBack={() => onView(null)} />
+        {card ?? <p className="rounded-box bg-white px-5 py-10 text-center text-t6 text-mute">표본 부족</p>}
+      </>
+    );
+  }
   const monthItems = month ? items.filter((i) => kstMonth(i.opened_at) === month) : items;
 
   return (
@@ -122,17 +141,7 @@ export function YearSection({ year, thisYear, openOf, onPickYear }: { year: numb
       }} />
       <YearHistory key={`${year}-${month ?? 0}`} items={monthItems} month={month} onClearMonth={() => setMonth(null)} />
 
-      <h3 className="flex flex-wrap items-baseline gap-x-2 px-1 pt-4 text-t4 font-bold">{year}년 투찰 분석
-        <span className="text-t7 font-medium text-mute">경쟁 입찰 · 결과 확정분</span>
-      </h3>
-      <div className="grid gap-3 lg:grid-cols-2 lg:items-start lg:gap-4">
-        <CompSizeCard items={items} />
-        <RankCard items={items} />
-        <AmountCard items={items} full={d.cur.full} />
-        <YearBreakdown items={items} openOf={openOf} />
-        <NearMissCard items={items} full={d.cur.full} />
-        <BelowCard items={items} />
-      </div>
+      <AnalysisMenu year={year} items={items} full={d.cur.full} onView={onView} />
     </>
   );
 }
@@ -229,7 +238,7 @@ function MonthBars({ items, year, thisYear, month, onPick }: { items: YearBidIte
 /** 투찰 내역 — 그 해(또는 고른 달) 전체 */
 function YearHistory({ items, month, onClearMonth }: { items: YearBidItem[]; month: number | null; onClearMonth: () => void }) {
   const [f, setF] = useState<'all' | 'won' | 'pending' | 'lost' | 'below' | 'unknown'>('all');
-  const [n, setN] = useState(10);
+  const [n, setN] = useState(5);
   const by = (o: string) => items.filter((i) => bidOutcome(i) === o);
   const pick = { all: items, won: by('won'), pending: by('pending'), lost: by('lost'), below: by('below'), unknown: by('unknown') };
   const rows = pick[f];
@@ -248,7 +257,7 @@ function YearHistory({ items, month, onClearMonth }: { items: YearBidItem[]; mon
             </button>
           )}
           {([['all', '전체'], ['won', '낙찰'], ['pending', '결정 전'], ['lost', '탈락'], ['below', '하한 미달'], ['unknown', '결과 없음']] as const).filter(([k]) => (k !== 'pending' && k !== 'unknown') || pick[k].length > 0).map(([k, label]) => (
-            <button key={k} type="button" onClick={() => { setF(k); setN(10); }} aria-pressed={f === k}
+            <button key={k} type="button" onClick={() => { setF(k); setN(5); }} aria-pressed={f === k}
               className={`shrink-0 rounded-full border px-3 py-1 text-[13px] font-medium ${f === k ? 'border-ink bg-ink text-white' : 'border-line bg-white text-sub'}`}>
               {label} {pick[k].length}
             </button>
@@ -280,6 +289,37 @@ function YearHistory({ items, month, onClearMonth }: { items: YearBidItem[]; mon
         {rows.length > n && <button type="button" onClick={() => setN(n + 20)} className="w-full py-2 text-[14px] font-medium text-sub">{Math.min(20, rows.length - n)}건 더 보기</button>}
       </Card>
     </div>
+  );
+}
+
+/** 투찰 분석 메뉴 — 줄마다 이름표 + 핵심 숫자, 누르면 하위 화면 (자료가 모자라 카드가 안 나오는 줄은 숨김) */
+function AnalysisMenu({ year, items, full, onView }: { year: number; items: YearBidItem[]; full: boolean; onView: (v: YearView) => void }) {
+  const rows = useMemo(() => {
+    const comp = items.filter(isComp), done = comp.filter(settled);
+    const out: { v: YearView; sub: string; value?: ReactNode }[] = [];
+    const sized = done.filter((i) => i.participants);
+    if (sized.length >= 5) {
+      const won = sized.filter((i) => i.won).length, exp = sized.reduce((x, i) => x + 1 / i.participants!, 0);
+      out.push({ v: 'comp', sub: '실제 낙찰 vs 추첨 기대', value: <>{won}<span className="font-medium text-mute"> / 기대 {exp.toFixed(1)}</span></> });
+    }
+    const ranked = comp.filter((i) => i.rank != null || i.note === 1);
+    if (ranked.length >= 5) out.push({ v: 'rank', sub: '1순위 · 2~3 · 4~10 · 11+ · 하한 미달', value: <>1순위 {ranked.filter((i) => i.rank === 1).length}<span className="font-medium text-mute">건</span></> });
+    if (done.filter((i) => Number((full ? i.base : null) ?? i.amount ?? 0) > 0).length >= 5) out.push({ v: 'amount', sub: `${full ? '기초금액' : '투찰 금액'} 구간별 낙찰률` });
+    if (done.length) out.push({ v: 'mix', sub: `유형 ${new Set(done.map((i) => i.type)).size} · 기관 ${new Set(done.map((i) => i.org).filter(Boolean)).size}곳` });
+    if (full) {
+      const near = comp.filter((i) => !i.won && i.note == null && i.rank != null && i.rank >= 2 && i.rank <= 5 && i.first_rate != null && i.rate != null && bidOutcome(i) === 'lost').length;
+      out.push({ v: 'near', sub: '2~5순위 · 1순위와 차이 작은 순', value: <>{Math.min(near, 10)}<span className="font-medium text-mute">건</span></> });
+    }
+    const below = comp.filter((i) => i.note === 1).length;
+    out.push({ v: 'below', sub: '하한율보다 낮게 투찰', value: <span className={below ? 'text-bad' : ''}>{below}<span className="font-medium text-mute">건</span></span> });
+    return out;
+  }, [items, full]);
+  return (
+    <Card title={<span className="flex flex-wrap items-baseline gap-x-2">{year}년 투찰 분석<span className="text-t7 font-medium text-mute">경쟁 입찰 · 결과 확정분</span></span>}>
+      <div className="-my-2 divide-y divide-line">
+        {rows.map((r) => <ListRow key={r.v} onClick={() => onView(r.v)} title={YEAR_VIEWS[r.v]} sub={r.sub} value={r.value} />)}
+      </div>
+    </Card>
   );
 }
 
