@@ -2,7 +2,7 @@
 
 import Link from 'next/link';
 import { useEffect, useMemo, useState, type ReactNode } from 'react';
-import { ChevronRight } from 'lucide-react';
+import { ChevronRight, Star } from 'lucide-react';
 import { Card } from './layout';
 import { Tip } from './tip';
 import { LoadingBox } from './loading';
@@ -32,20 +32,34 @@ function useBoard() {
 
 /* ---------- 경쟁사 변화 (최근 30일) ---------- */
 
-type ChangeKind = '저장 기관 낙찰' | '낙찰 증가' | '신규 기관';
+type ChangeKind = '관심 경쟁사 낙찰' | '저장 기관 낙찰' | '낙찰 증가' | '신규 기관';
 interface Change { key: string; kind: ChangeKind; name: string; org?: string; extra?: number; nums: string; rank: number }
+
+/** 관심 경쟁사(등록 순) + 주요 경쟁사 — 같은 회사는 한 번 */
+function allRivals(b: RivalBoard): BoardRival[] {
+  const favs = b.favs ?? [];
+  const seen = new Set(favs.map((f) => f.bizno));
+  return [...favs, ...(b.rivals ?? []).filter((r) => !seen.has(r.bizno))];
+}
 
 /** 낙찰 증가 = 최근 30일 낙찰 3건 이상이면서 그 전 11개월 월평균의 2배 이상 */
 const SURGE_MIN = 3;
 function changesOf(b: RivalBoard): Change[] {
-  const name = new Map((b.rivals ?? []).map((r) => [r.bizno, r.name]));
+  const all = allRivals(b);
+  const name = new Map(all.map((r) => [r.bizno, r.name]));
   const out: Change[] = [];
   const saved = new Set<string>();
+  // 081 관심 경쟁사 낙찰 — 같은 일이 저장 기관 낙찰에도 걸리면 한 줄만
+  for (const e of b.fav_wins ?? []) {
+    saved.add(`${e.bizno}|${e.org}`);
+    out.push({ key: `f${e.bizno}${e.org}`, kind: '관심 경쟁사 낙찰', name: name.get(e.bizno) ?? '업체명 미상', org: e.org, nums: `낙찰 ${e.wins} · 투찰 ${e.bids}`, rank: 4 });
+  }
   for (const e of b.saved_wins ?? []) {
+    if (saved.has(`${e.bizno}|${e.org}`)) continue;
     saved.add(`${e.bizno}|${e.org}`);
     out.push({ key: `s${e.bizno}${e.org}`, kind: '저장 기관 낙찰', name: name.get(e.bizno) ?? '업체명 미상', org: e.org, nums: `낙찰 ${e.wins} · 투찰 ${e.bids}`, rank: 3 });
   }
-  for (const r of b.rivals ?? []) {
+  for (const r of all) {
     if (!r.stats) continue;
     const avg = r.stats.wins_prior / 11;
     if (r.wins30 >= SURGE_MIN && r.wins30 >= 2 * Math.max(avg, 0.5)) {
@@ -70,6 +84,7 @@ function changesOf(b: RivalBoard): Change[] {
 }
 
 const KIND_TONE: Record<Change['kind'], string> = {
+  '관심 경쟁사 낙찰': 'bg-[#FFF6D6] text-[#8A6400]',
   '저장 기관 낙찰': 'bg-bad/10 text-bad',
   '낙찰 증가': 'bg-warn/10 text-warn',
   '신규 기관': 'bg-brand-soft text-brand',
@@ -95,11 +110,11 @@ function ChangeRow({ c }: { c: Change }) {
   );
 }
 
-const CHANGE_TIP = '주요 경쟁사 10곳의 최근 30일 개찰 기준입니다. 저장 기관 낙찰은 내가 저장한 기관에서 경쟁사가 낙찰한 경우, 낙찰 증가는 최근 30일 낙찰이 3건 이상이면서 그 전 11개월 월평균의 2배 이상인 경우, 신규 기관은 그 전 11개월 동안 투찰하지 않던 기관에 투찰한 경우입니다(같은 회사는 한 줄로 묶고 외 N곳으로 표시). 투찰은 개찰 때 공개돼서 개찰 후 대개 1~2시간 안에 반영됩니다.';
+const CHANGE_TIP = '주요 경쟁사 10곳과 관심 경쟁사의 최근 30일 개찰 기준입니다. 관심 경쟁사 낙찰은 ☆로 등록한 회사가 낙찰한 경우, 저장 기관 낙찰은 내가 저장한 기관에서 경쟁사가 낙찰한 경우, 낙찰 증가는 최근 30일 낙찰이 3건 이상이면서 그 전 11개월 월평균의 2배 이상인 경우, 신규 기관은 그 전 11개월 동안 투찰하지 않던 기관에 투찰한 경우입니다(같은 회사는 한 줄로 묶고 외 N곳으로 표시). 투찰은 개찰 때 공개돼서 개찰 후 대개 1~2시간 안에 반영됩니다.';
 const ChangeHead = () => <span className="flex items-center gap-1">경쟁사 변화<Tip title="경쟁사 변화">{CHANGE_TIP}</Tip></span>;
 const ChangeAside = () => <span className="whitespace-nowrap text-[12px] text-mute">최근 30일 · 개찰 기준</span>;
 
-const KINDS: ChangeKind[] = ['저장 기관 낙찰', '낙찰 증가', '신규 기관'];
+const KINDS: ChangeKind[] = ['관심 경쟁사 낙찰', '저장 기관 낙찰', '낙찰 증가', '신규 기관'];
 
 function ChangesCard({ b, limit = 5, className = '', more }: { b: RivalBoard; limit?: number; className?: string; more?: ReactNode }) {
   const all = useMemo(() => changesOf(b), [b]);
@@ -158,7 +173,10 @@ function RivalRow({ r, onOpen }: { r: BoardRival; onOpen: OpenRival }) {
     <li>
       <button type="button" onClick={() => onOpen(r.bizno, r.name)} className="flex w-full items-center gap-2 py-3 text-left hover:opacity-80">
         <span className="min-w-0 flex-1">
-          <span className="block truncate text-[15px] font-semibold">{r.name}</span>
+          <span className="flex items-center gap-1">
+            {r.fav && <Star aria-label="관심 경쟁사" className="h-3.5 w-3.5 shrink-0" fill="#F5B301" stroke="#F5B301" />}
+            <span className="truncate text-[15px] font-semibold">{r.name}</span>
+          </span>
           <span className="mt-1 flex flex-wrap items-center gap-x-1.5 gap-y-1 text-[12px] tabular-nums text-mute">
             <span>겹침 {r.shared.toLocaleString()}건</span>
             {s && <span>· 투찰 {s.bids.toLocaleString()}</span>}
@@ -175,7 +193,7 @@ function RivalRow({ r, onOpen }: { r: BoardRival; onOpen: OpenRival }) {
   );
 }
 
-const RIVAL_TIP = '주요 경쟁사는 최근 3년 우리와 투찰 이력이 가장 비슷한 회사 10곳입니다. 겹침은 우리와 같은 공고에 투찰한 횟수(3년)입니다. 투찰·낙찰·낙찰 금액은 우리와 상관없이 그 회사 전체의 최근 12개월 개찰 기준이고, 낙찰은 최종낙찰자 기준입니다. 투찰 추세는 직전 6개월 대비 최근 6개월 투찰 변화(±30% 이상일 때)입니다. 투찰 ▲▼는 직전 6개월 대비 최근 6개월 투찰 변화입니다. 회사를 누르면 월별 투찰·낙찰, 우리와 겹친 공고, 참가 지역, 금액대, 주요 거래 기관을 봅니다. 통계는 3일마다 다시 계산합니다.';
+const RIVAL_TIP = '주요 경쟁사는 ☆로 등록한 관심 경쟁사(최대 10곳, 맨 위)와 최근 3년 우리와 투찰 이력이 가장 비슷한 회사 10곳입니다. 겹침은 우리와 같은 공고에 투찰한 횟수(3년)입니다. 투찰·낙찰·낙찰 금액은 우리와 상관없이 그 회사 전체의 최근 12개월 개찰 기준이고, 낙찰은 최종낙찰자 기준입니다. 투찰 추세는 직전 6개월 대비 최근 6개월 투찰 변화(±30% 이상일 때)입니다. 투찰 ▲▼는 직전 6개월 대비 최근 6개월 투찰 변화입니다. 회사를 누르면 월별 투찰·낙찰, 우리와 겹친 공고, 참가 지역, 금액대, 주요 거래 기관을 봅니다. 통계는 3일마다 다시 계산합니다.';
 const NEW_TIP = '우리 시장(최근 3년 우리가 투찰한 품목·업종)의 최근 12개월 공고에서, 최근 90일 안에 처음 투찰한 회사입니다. 2건 이상 투찰한 회사만 보입니다. 수집 기간보다 전에 투찰한 이력은 반영되지 않습니다.';
 
 function NewcomerList({ d, onOpen }: { d: Newcomers | 'pending' | null | undefined; onOpen: OpenRival }) {
@@ -219,7 +237,12 @@ export function RivalSection({ onOpen, footer, bare = false }: { onOpen: OpenRiv
   if (b === undefined) return <LoadingBox className="h-48" />;
   if (!b) return null; // 074 실행 전 · 회사 확인 전 · 시장 분석 전
 
-  const rivals = [...(b.rivals ?? [])].sort((x, y) => sort === 'amount' ? (y.stats?.amount ?? -1) - (x.stats?.amount ?? -1) : y.shared - x.shared);
+  const order = (x: BoardRival, y: BoardRival) => sort === 'amount' ? (y.stats?.amount ?? -1) - (x.stats?.amount ?? -1) : y.shared - x.shared;
+  // 081: 관심 경쟁사는 위에 고정, 주요 경쟁사는 겹치지 않게
+  const favs = [...(b.favs ?? [])].sort(order);
+  const favSet = new Set(favs.map((f) => f.bizno));
+  const rivals = (b.rivals ?? []).filter((r) => !favSet.has(r.bizno)).sort(order);
+  const autoN = (b.rivals ?? []).length;
   return (
     <>
       {!bare && <div className="px-1 pt-2"><h3 className="text-[17px] font-bold">경쟁사</h3></div>}
@@ -228,7 +251,7 @@ export function RivalSection({ onOpen, footer, bare = false }: { onOpen: OpenRiv
         <Card>
           <div className="flex items-center justify-between gap-2">
             <div className="flex gap-2">
-              <button type="button" onClick={() => setView('rivals')} className={tab(view === 'rivals')}>주요 경쟁사 {rivals.length}</button>
+              <button type="button" onClick={() => setView('rivals')} className={tab(view === 'rivals')}>주요 경쟁사 {autoN + favs.filter((f) => !f.auto).length}</button>
               <button type="button" onClick={() => setView('new')} className={tab(view === 'new')}>신규 진입{nc && nc !== 'pending' ? ` ${nc.new}` : ''}</button>
             </div>
             <Tip title={view === 'rivals' ? '주요 경쟁사' : '신규 진입'}>{view === 'rivals' ? RIVAL_TIP : NEW_TIP}</Tip>
@@ -239,6 +262,15 @@ export function RivalSection({ onOpen, footer, bare = false }: { onOpen: OpenRiv
                 <button type="button" onClick={() => setSort('shared')} className={small(sort === 'shared')}>겹침순</button>
                 <button type="button" onClick={() => setSort('amount')} className={small(sort === 'amount')}>낙찰 금액순</button>
               </div>
+              {favs.length > 0 ? (
+                <>
+                  <p className="mt-3 flex items-center gap-1 text-[12px] font-semibold text-sub"><Star className="h-3 w-3" fill="#F5B301" stroke="#F5B301" />관심 경쟁사 {favs.length}</p>
+                  <ul className="divide-y divide-line">{favs.map((r) => <RivalRow key={r.bizno} r={r} onOpen={onOpen} />)}</ul>
+                  {rivals.length > 0 && <p className="mt-3 border-t border-line pt-3 text-[12px] font-semibold text-sub">유사 이력 경쟁사 {rivals.length}</p>}
+                </>
+              ) : (
+                <p className="mt-2 flex items-center gap-1 text-[12px] text-mute"><Star className="h-3 w-3" />관심 경쟁사 등록 · 개찰 결과·경쟁사 상세의 ☆</p>
+              )}
               <ul className="divide-y divide-line">
                 {rivals.map((r) => <RivalRow key={r.bizno} r={r} onOpen={onOpen} />)}
               </ul>

@@ -224,7 +224,7 @@ export async function fetchMyBidYear(year: number): Promise<YearBids | null> {
   return p;
 }
 
-export interface OpeningBidder { rank: number | null; rate: number | null; amount: number | null; note: number | null; name: string; me: boolean; winner: boolean }
+export interface OpeningBidder { rank: number | null; rate: number | null; amount: number | null; note: number | null; name: string; me: boolean; winner: boolean; /** 081 */ bizno?: number }
 export interface OpeningDetail {
   verified: boolean;
   found?: boolean;
@@ -273,13 +273,16 @@ export interface RivalStats {
   /** 최근 30일 전까지 11개월 낙찰 (낙찰 증가 판단) */
   wins_prior: number; last: string | null;
 }
-export interface BoardRival { bizno: number; name: string; shared: number; stats: RivalStats | null; bids30: number; wins30: number }
+export interface BoardRival { bizno: number; name: string; shared: number; stats: RivalStats | null; bids30: number; wins30: number; /** 081 관심 경쟁사 */ fav?: boolean; /** 관심 경쟁사이면서 주요 경쟁사 */ auto?: boolean }
 export interface RivalOrgEvent { bizno: number; org: string; bids: number; wins: number; last: string }
 export interface RivalBoard {
   verified: boolean; ready?: boolean; stats_at?: string | null;
   rivals?: BoardRival[];
   new_orgs?: RivalOrgEvent[];
   saved_wins?: RivalOrgEvent[];
+  /** 081 관심 경쟁사 (등록 순) · 최근 30일 낙찰 */
+  favs?: BoardRival[];
+  fav_wins?: RivalOrgEvent[];
 }
 /** 실행 전(074)·회사 확인 전·시장 분석 전이면 null */
 export async function fetchRivalBoard(): Promise<RivalBoard | null> {

@@ -2,6 +2,7 @@
 
 import { RivalSection } from '@/components/rivals';
 import { RivalDetail } from '@/components/rival-detail';
+import { FavStar } from '@/components/fav-star';
 import { MarketFlowView, MissedView } from './market-flow';
 import Link from 'next/link';
 import { useEffect, useMemo, useState } from 'react';
@@ -88,7 +89,7 @@ export function MarketSection({ view = null, onView }: { view?: MarketView | nul
   if (view === 'rivals' && rival) {
     return (
       <section className="space-y-3 lg:space-y-4">
-        <SubHeader title={rival.name ?? '경쟁사'} sub="경쟁사 상세" onBack={closeRival} />
+        <SubHeader title={rival.name ?? '경쟁사'} sub="경쟁사 상세" onBack={closeRival} right={<FavStar bizno={rival.bizno} name={rival.name ?? undefined} size="md" />} />
         <RivalDetail bizno={rival.bizno} mySegs={segSet} onName={(n) => setRival((r) => (r ? { ...r, name: n } : r))} />
       </section>
     );

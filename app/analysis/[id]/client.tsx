@@ -1,5 +1,6 @@
 'use client';
 
+import { FavStar } from '@/components/fav-star';
 import Link from 'next/link';
 import { COPY } from '@/lib/copy';
 import { useEffect, useMemo, useState } from 'react';
@@ -316,6 +317,8 @@ function Ranking({ bidders }: { bidders: OpeningBidder[] }) {
             <span className="min-w-0 flex-1 truncate">{b.me ? '우리 회사' : b.name}{b.winner && <span className="ml-1.5 text-[12px] font-semibold text-brand">낙찰</span>}</span>
             <span className="shrink-0 tabular-nums text-sub">{fmtRate(b.rate)}</span>
             <span className="hidden w-28 shrink-0 text-right tabular-nums text-mute sm:block">{b.amount ? fmtWon(b.amount) : ''}</span>
+            {/* 081 관심 경쟁사 ☆ — 사업자번호가 오는 판(081 뒤)부터 */}
+            <span className="-my-1 -mr-2 w-8 shrink-0">{!b.me && b.bizno ? <FavStar bizno={b.bizno} name={b.name} /> : null}</span>
           </li>
         ))}
       </ul>

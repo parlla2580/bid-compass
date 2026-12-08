@@ -1,7 +1,7 @@
 'use client';
 
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
-import { bidOutcome, fetchMyBidList, fetchResultNotes, resultLine, type MyBidItem, type ResultNote } from './analysis';
+import { bidOutcome, fetchMyBidList, fetchResultNotes, fetchRivalBoard, resultLine, type MyBidItem, type ResultNote } from './analysis';
 import { fetchFirstRanks, type FirstRank } from './first-rank';
 import { useJudged, useStore } from './store';
 import { fire, getSupabase, supabaseEnabled } from './supabase';
@@ -108,6 +108,21 @@ export function InboxProvider({ children }: { children: ReactNode }) {
     return () => clearTimeout(t);
   }, [account, profile.products]);
   const [orgServer, setOrgServer] = useState(false);
+  // 081 관심 경쟁사 낙찰 — 관심 경쟁사가 있을 때만 경쟁사 보드를 받음 (없으면 호출하지 않음)
+  const [favWins, setFavWins] = useState<{ bizno: number; name: string; org: string; last: string }[]>([]);
+  useEffect(() => {
+    if (!account || !supabaseEnabled) { setFavWins([]); return; }
+    const t = setTimeout(async () => {
+      try {
+        const { count } = await getSupabase().from('fav_rivals').select('bizno', { count: 'exact', head: true });
+        if (!count) { setFavWins([]); return; }
+        const b = await fetchRivalBoard();
+        const name = new Map((b?.favs ?? []).map((f) => [f.bizno, f.name]));
+        setFavWins((b?.fav_wins ?? []).map((e) => ({ bizno: e.bizno, name: name.get(e.bizno) ?? '업체명 미상', org: e.org, last: e.last })));
+      } catch { setFavWins([]); }
+    }, 3000);
+    return () => clearTimeout(t);
+  }, [account]);
   // 저장 공고의 참가자격 등록 마감 — 입찰 마감 3일 안쪽 공고만 받음
   const [qual, setQual] = useState<Map<number, Date>>(new Map());
   const soonIds = useMemo(() => (notices ?? []).filter((n) => saved.includes(n.id) && n.d >= 0 && n.d <= 3).map((n) => n.id).sort((a, b) => a - b).join(','), [notices, saved]);
@@ -295,6 +310,13 @@ export function InboxProvider({ children }: { children: ReactNode }) {
           sub: `${top.title}${fresh.length > 1 ? ` 외 ${fresh.length - 1}건` : ''} · 공고 전에 규격서를 볼 수 있습니다`, href: '/bids?tab=soon', due: null, at: top.receivedAt! });
       }
     }
+    // 9) 관심 경쟁사 낙찰 — 최근 7일 개찰
+    for (const w of favWins) {
+      const at = new Date(w.last);
+      if (now - at.getTime() > 7 * 86400e3) continue;
+      out.push({ key: `favwin:${w.bizno}:${w.org}:${w.last.slice(0, 10)}`, kind: 'news', icon: 'result', title: '관심 경쟁사 낙찰',
+        sub: `${w.name} · ${w.org}`, href: `/analysis?tab=market&view=rivals&rival=${w.bizno}`, due: null, at });
+    }
     // 8) 이번 주 리포트 — 주마다 하나 (월요일 09:00 기준 정렬)
     if (weekly) {
       const r = weekly.results;
@@ -307,7 +329,7 @@ export function InboxProvider({ children }: { children: ReactNode }) {
     const fresh = (judged ?? []).filter((j) => j.matched && j.notice.isNew && !isCatalog(j.notice)).length;
     if (fresh > 0) out.push({ key: `new:${kstDay()}`, kind: 'news', icon: 'new', title: `오늘 신규 맞춤 공고 ${fresh}건`, sub: '적합도 높은 순', href: '/bids?sort=latest', due: null, at: new Date() });
     return out.sort((a, b) => b.at.getTime() - a.at.getTime());
-  }, [account, firstRanks, notices, saved, savedChanges, qual, bids, notes, judged, orgs, pre, profile, stats, weekly]);
+  }, [account, firstRanks, notices, saved, savedChanges, qual, bids, notes, judged, orgs, pre, profile, stats, weekly, favWins]);
 
   const value = useMemo<InboxValue>(() => {
     const actions = items.filter((i) => i.kind === 'action' && !state(i.key).done_at)
