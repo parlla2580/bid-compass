@@ -1,13 +1,13 @@
 'use client';
 
 import { RivalSection } from '@/components/rivals';
-import { fetchMarketTrend } from '@/lib/analysis';
+import { RivalDetail } from '@/components/rival-detail';
+import { MarketFlowView, MissedView } from './market-flow';
 import Link from 'next/link';
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { ChevronRight, Lightbulb } from 'lucide-react';
 import { Card } from '@/components/layout';
 import { Tip } from '@/components/tip';
-import { fmtDate } from '@/lib/format';
 import { fetchMissed, fetchMyBidList, fetchMyMarket, type Missed, type MyMarket } from '@/lib/analysis';
 import { bucketPhrase, winPattern, type WinPattern } from '@/lib/win-pattern';
 import { LoadingBox } from '@/components/loading';
@@ -51,6 +51,26 @@ export function MarketSection({ view = null, onView }: { view?: MarketView | nul
   const [missed, setMissed] = useState<Missed | null | undefined>(undefined);
   useEffect(() => { setMissed(undefined); fetchMissed(seg).then(setMissed).catch(() => setMissed(null)); }, [seg]);
 
+  // 경쟁사 상세 (2026-12-08: 펼치기 → 하위 화면 ?view=rivals&rival=사업자번호, 뒤로가기로 닫힘)
+  const [rival, setRival] = useState<{ bizno: number; name: string | null } | null>(null);
+  useEffect(() => {
+    const sync = () => { const b = Number(new URLSearchParams(window.location.search).get('rival')); setRival((r) => (b ? (r?.bizno === b ? r : { bizno: b, name: null }) : null)); };
+    sync();
+    window.addEventListener('popstate', sync);
+    return () => window.removeEventListener('popstate', sync);
+  }, []);
+  const openRival = (bizno: number, name: string) => {
+    setRival({ bizno, name });
+    try { window.history.pushState({ ...window.history.state, bcRival: 1 }, '', `/analysis?tab=market&view=rivals&rival=${bizno}`); } catch { /* 무시 */ }
+    window.scrollTo(0, 0);
+  };
+  const closeRival = () => {
+    if (window.history.state?.bcRival) { window.history.back(); return; }
+    setRival(null);
+    try { window.history.replaceState(window.history.state, '', '/analysis?tab=market&view=rivals'); } catch { /* 무시 */ }
+  };
+  const segSet = useMemo(() => new Set((segs ?? []).map((x) => x.key)), [segs]);
+
   const segName = seg ? segs?.find((x) => x.key === seg)?.name : null;
   const chips = segs && segs.length > 1 && (
     <div className="no-scrollbar -mx-1 mt-3 flex gap-2 overflow-x-auto px-1 pb-1">
@@ -65,6 +85,14 @@ export function MarketSection({ view = null, onView }: { view?: MarketView | nul
   const marketTitle = segName ? `'${segName}' 시장` : '우리 시장';
 
   // 하위 화면 — 시장에 따라 바뀌는 화면(흐름·놓친 공고)은 시장 고르기도 함께
+  if (view === 'rivals' && rival) {
+    return (
+      <section className="space-y-3 lg:space-y-4">
+        <SubHeader title={rival.name ?? '경쟁사'} sub="경쟁사 상세" onBack={closeRival} />
+        <RivalDetail bizno={rival.bizno} mySegs={segSet} onName={(n) => setRival((r) => (r ? { ...r, name: n } : r))} />
+      </section>
+    );
+  }
   if (view) {
     const bySeg = view === 'flow' || view === 'missed';
     return (
@@ -73,9 +101,9 @@ export function MarketSection({ view = null, onView }: { view?: MarketView | nul
         {bySeg && chips}
         {m === undefined && !segs ? <LoadingBox className="h-48" /> : m === null || (m && !m.verified) ? null
           : view === 'win' ? <WinPatternCard wp={wp} />
-          : view === 'flow' ? <MarketFlowCard d={missed} seg={seg} />
-          : view === 'missed' ? <MissedCard d={missed} />
-          : <RivalSection bare mySegs={(segs ?? []).map((x) => x.key)} footer={rivalOrgs > 0 ? <div className="mt-3"><ToSales label="경쟁사 진출 기관" n={rivalOrgs} plain chip="rival" /></div> : null} />}
+          : view === 'flow' ? <MarketFlowView d={missed} seg={seg} />
+          : view === 'missed' ? <MissedView d={missed} market={m} />
+          : <RivalSection bare onOpen={openRival} footer={rivalOrgs > 0 ? <div className="mt-3"><ToSales label="경쟁사 진출 기관" n={rivalOrgs} plain chip="rival" /></div> : null} />}
       </section>
     );
   }
@@ -182,37 +210,6 @@ function WinPatternCard({ wp }: { wp: WinPattern | null | undefined }) {
   );
 }
 
-/** Q3 놓친 공고 — 우리 시장에서 들어간 비율, 놓친 공고가 많은 기관, 지금 열린 공고 */
-function MissedCard({ d }: { d: Missed | null | undefined }) {
-  if (d === undefined) return <LoadingBox className="h-48" />;
-  if (!d || !d.total) return null;
-  return (
-    <Card title="미참여 공고" aside={<span className="text-[13px] text-mute">최근 {d.days}일</span>}>
-      {/* 참가율은 2026-11-29 '시장 흐름' 카드로 올림 */}
-      <p className="text-[15px] text-sub">미참여 공고 <b className="text-[22px] font-bold tracking-tight text-ink">{(d.total - d.joined).toLocaleString()}</b><span className="text-[13px] text-mute">건 · 전체 {d.total.toLocaleString()}건</span></p>
-
-      {d.missed_orgs.length > 0 && <div className="mt-4"><ToSales label="미참여 기관" n={d.missed_orgs.length} plain chip="missed" /></div>}
-
-      {d.open_now > 0 && (
-        <div className="mt-4 rounded-xl bg-brand-soft px-4 py-3">
-          <p className="text-[14px] font-semibold text-brand">지금 열린 우리 시장 공고 {d.open_now.toLocaleString()}건</p>
-          <ul className="mt-1.5 space-y-1">
-            {d.open_list.map((o) => (
-              <li key={o.id}>
-                <Link href={`/bids/${o.id}`} className="flex items-baseline justify-between gap-3 text-[14px] hover:underline">
-                  <span className="min-w-0 truncate text-ink">{o.title}</span>
-                  <span className="shrink-0 text-[12px] text-mute">{fmtDate(new Date(o.closes_at))} 마감</span>
-                </Link>
-              </li>
-            ))}
-          </ul>
-        </div>
-      )}
-    </Card>
-  );
-}
-
-
 /** 영업 탭으로 가는 한 줄 (같은 주제의 목록은 영업에) */
 function ToSales({ label, n, plain, chip }: { label: string; n: number; plain?: boolean; chip: 'rival' | 'missed' }) {
   return (
@@ -221,44 +218,5 @@ function ToSales({ label, n, plain, chip }: { label: string; n: number; plain?: 
       <span className="text-[15px] font-bold tabular-nums">{n.toLocaleString()}곳</span>
       <span className="flex items-center text-[13px] font-semibold text-brand">영업<ChevronRight className="h-4 w-4" /></span>
     </Link>
-  );
-}
-
-/** 시장 흐름 — 참가율 + 최근 12개월 우리 시장 공고 수 */
-function MarketFlowCard({ d, seg }: { d: Missed | null | undefined; seg: string | null }) {
-  const [t, setT] = useState<{ ready: boolean; months: { ym: string; n: number }[] } | null | undefined>(undefined);
-  useEffect(() => { setT(undefined); fetchMarketTrend(seg).then(setT).catch(() => setT(null)); }, [seg]);
-  if (d === undefined && t === undefined) return <LoadingBox className="h-40" />;
-  const share = d && d.total ? d.joined / d.total : null;
-  // 이번 달은 아직 덜 찬 달이라 빼고 마지막 12개월 (막대가 낮아 보이는 착시 방지)
-  const thisYm = new Date(Date.now() + 9 * 3600e3).toISOString().slice(0, 7);
-  const months = t?.ready ? t.months.filter((x) => x.ym < thisYm).slice(-12) : [];
-  const max = Math.max(1, ...months.map((x) => x.n));
-  const last = months.at(-1), prev = months[0];
-  return (
-    <Card title={<span className="flex items-center gap-1">시장 흐름<Tip title="시장 흐름">우리 시장은 최근 3년 우리가 투찰한 공고의 품목·분류·업종입니다(추천 설정이 아니라 투찰 이력 기준). 참가율은 최근 {d?.days ?? 90}일 개찰된 우리 시장 공고 중 우리가 투찰한 비율, 막대는 월별 공고 수입니다(하루 한 번 집계).</Tip></span>}>
-      <div className="grid grid-cols-2 gap-2">
-        <div className="rounded-xl bg-fill px-3 py-2.5">
-          <p className="text-[12px] text-mute">참가율 · 최근 {d?.days ?? 90}일</p>
-          <p className="text-[20px] font-bold tabular-nums">{share === null ? '–' : pct(share)}</p>
-          {d && d.total > 0 && <p className="text-[12px] tabular-nums text-mute">{d.joined.toLocaleString()} / {d.total.toLocaleString()}건</p>}
-        </div>
-        <div className="rounded-xl bg-fill px-3 py-2.5">
-          <p className="text-[12px] text-mute">월 공고 · {last ? `${Number(last.ym.slice(5))}월` : '최근 달'}</p>
-          <p className="text-[20px] font-bold tabular-nums">{last ? `${last.n.toLocaleString()}건` : '–'}</p>
-          {last && months.length > 1 && <p className="text-[12px] tabular-nums text-mute">{Number(prev.ym.slice(5))}월 {prev.n.toLocaleString()}건 대비</p>}
-        </div>
-      </div>
-      {t === undefined ? <LoadingBox className="mt-3 h-20" tone="fill" /> : months.length > 1 ? (
-        <div className="mt-4 flex h-20 items-end gap-1">
-          {months.map((x, i) => (
-            <div key={x.ym} className="flex min-w-0 flex-1 flex-col items-center gap-1">
-              <div className={`w-full rounded-t ${i === months.length - 1 ? 'bg-brand' : 'bg-brand-tint'}`} style={{ height: `${Math.max(2, (x.n / max) * 56)}px` }} />
-              <span className="text-[10px] tabular-nums text-mute">{Number(x.ym.slice(5))}</span>
-            </div>
-          ))}
-        </div>
-      ) : <p className="mt-3 text-[13px] text-mute">월별 공고 집계 중 · 매일 04:30 갱신</p>}
-    </Card>
   );
 }

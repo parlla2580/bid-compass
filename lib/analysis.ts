@@ -251,7 +251,9 @@ export interface Missed {
   days: number; total: number; joined: number; missed: number;
   missed_avg_participants: number | null; joined_avg_participants: number | null;
   missed_orgs: { org: string; n: number; avg_participants: number | null }[];
-  recent: { opening_id: number; title: string; org: string; opened_at: string; participants: number | null; winner: string | null }[];
+  recent: { opening_id: number; title: string; org: string; opened_at: string; participants: number | null; winner: string | null; winner_bizno?: number | null }[];
+  /** 079: 미참여 공고를 낙찰한 업체 (없으면 079 전 저장값) */
+  winners?: { bizno: number; name: string | null; n: number }[];
   open_now: number;
   open_list: { id: number; title: string; org: string; closes_at: string }[];
 }
@@ -296,6 +298,20 @@ export interface RivalProfile {
   top_orgs: { org: string; wins: number; amount: number }[];
   sui: { org: string; n: number; amount: number; last: string }[];
   sui_n: number; sui_amount: number;
+  /** 079(v=2) 추가 — 없으면 예전 저장값 */
+  v?: number;
+  months?: { ym: string; bids: number; wins: number; amount: number }[];
+  list?: { id: number; title: string; org: string | null; at: string; type: string; won: boolean; amt: number | null; rank: number | null; note: number | null; parts: number | null }[];
+  regions?: { sido: string; bids: number; wins: number }[];
+  /** 기초금액대 1: 5천만 미만 · 2: 5천만~1억 · 3: 1억~3억 · 4: 3억~10억 · 5: 10억 이상 */
+  bands?: { band: number; bids: number; wins: number }[];
+}
+export interface RivalShared { n: number; items: { id: number; title: string; org: string | null; at: string; parts: number | null; winner: string | null }[] }
+/** 우리와 같은 공고에 투찰한 최근 12개월 (079). 실행 전이면 null */
+export async function fetchRivalShared(bizno: number): Promise<RivalShared | null> {
+  const r = await getSupabase().rpc('rival_shared', { p_bizno: bizno });
+  if (r.error || !r.data?.verified) return null;
+  return { n: r.data.n ?? 0, items: r.data.items ?? [] };
 }
 const profiles = new Map<number, Promise<RivalProfile | null>>();
 export function fetchRivalProfile(bizno: number): Promise<RivalProfile | null> {
@@ -330,7 +346,9 @@ export async function fetchRateCompare(years = 3): Promise<RateGroup[] | null> {
   return (r.data.groups ?? []) as RateGroup[];
 }
 /** 우리 시장 최근 12개월 공고 수 (시장 분석과 같은 시장 키). 집계 전이면 ready=false */
-export async function fetchMarketTrend(market: string | null = null): Promise<{ ready: boolean; months: { ym: string; n: number }[] } | null> {
+/** 079: 공고 금액(추정가격 합) · 개찰 수 · 참가 업체 합 (실행 전이면 없음) · 24개월 */
+export interface TrendMonth { ym: string; n: number; amount?: number; opened?: number; part_sum?: number }
+export async function fetchMarketTrend(market: string | null = null): Promise<{ ready: boolean; months: TrendMonth[] } | null> {
   const r = await getSupabase().rpc('my_market_trend', { p_market: market });
   if (r.error || !r.data?.verified) return null;
   return { ready: !!r.data.ready, months: r.data.months ?? [] };

@@ -2,11 +2,11 @@
 
 import Link from 'next/link';
 import { useEffect, useMemo, useState, type ReactNode } from 'react';
-import { ChevronDown, ChevronRight } from 'lucide-react';
+import { ChevronRight } from 'lucide-react';
 import { Card } from './layout';
 import { Tip } from './tip';
 import { LoadingBox } from './loading';
-import { fetchNewcomers, fetchRivalBoard, fetchRivalProfile, type BoardRival, type Newcomers, type RivalBoard, type RivalProfile } from '@/lib/analysis';
+import { fetchNewcomers, fetchRivalBoard, type BoardRival, type Newcomers, type RivalBoard } from '@/lib/analysis';
 import { fmtShort } from '@/lib/format';
 
 /*
@@ -137,82 +137,9 @@ export function RivalChangesCompact({ className = '' }: { className?: string }) 
   );
 }
 
-/* ---------- 회사 상세 ---------- */
-
-function Sub({ title, aside, children }: { title: string; aside?: ReactNode; children: ReactNode }) {
-  return (
-    <div className="mt-4">
-      <p className="mb-1.5 flex items-center justify-between gap-2 text-[13px] font-semibold text-sub">{title}{aside}</p>
-      {children}
-    </div>
-  );
-}
-const Line = ({ left, right }: { left: ReactNode; right: ReactNode }) => (
-  <li className="flex items-center justify-between gap-3 py-1.5 text-[14px]">
-    <span className="flex min-w-0 items-center gap-1.5">{left}</span>
-    <span className="shrink-0 tabular-nums text-mute">{right}</span>
-  </li>
-);
-const OrgLink = ({ org }: { org: string }) => <Link href={`/orgs?name=${encodeURIComponent(org)}`} className="truncate hover:opacity-80">{org}</Link>;
+/* 회사 상세는 components/rival-detail.tsx (2026-12-08: 펼치기 → 하위 화면) */
 const none = (t: string) => <p className="py-1.5 text-[14px] text-mute">{t}</p>;
-
-function Profile({ bizno, mySegs }: { bizno: number; mySegs: Set<string> }) {
-  const [p, setP] = useState<RivalProfile | null | undefined>(undefined);
-  useEffect(() => { fetchRivalProfile(bizno).then(setP).catch(() => setP(null)); }, [bizno]);
-  if (p === undefined) return <LoadingBox className="mt-3 h-40" tone="fill" />;
-  if (!p) return <p className="mt-3 rounded-xl bg-fill px-3 py-3 text-[14px] text-mute">상세 계산 중 · 잠시 뒤 다시 열어 주세요</p>;
-  const tile = 'rounded-xl bg-fill px-3 py-2.5';
-  const rate = p.bids ? p.wins / p.bids : 0;
-  const news = p.new_markets.length + p.new_orgs.length;
-  return (
-    <div className="mt-3 rounded-2xl bg-fill/40 p-3.5 ring-1 ring-line">
-      <p className="text-[12px] text-mute">최근 12개월 · 개찰 기준</p>
-      <div className="mt-1.5 grid grid-cols-2 gap-2 sm:grid-cols-4">
-        <div className={tile}><p className="text-[12px] text-mute">투찰</p><p className="text-[17px] font-bold tabular-nums">{p.bids.toLocaleString()}</p></div>
-        <div className={tile}><p className="text-[12px] text-mute">낙찰</p><p className="text-[17px] font-bold tabular-nums">{p.wins.toLocaleString()}</p></div>
-        <div className={tile}><p className="text-[12px] text-mute">낙찰률</p><p className="text-[17px] font-bold tabular-nums">{p.bids ? `${(rate * 100).toFixed(rate < 0.1 ? 1 : 0)}%` : '–'}</p></div>
-        <div className={tile}><p className="text-[12px] text-mute">낙찰 금액</p><p className="text-[17px] font-bold tabular-nums">{p.amount ? won(p.amount) : '0원'}</p></div>
-      </div>
-
-      <Sub title="주력 시장">
-        {p.markets.length ? (
-          <ul>{p.markets.map((m) => (
-            <Line key={m.key}
-              left={<><span className="shrink-0 text-[12px] text-mute">{m.type}</span><span className="truncate">{m.name ?? m.key}</span>{mySegs.has(m.key) && <span className={`${badge} bg-brand-soft text-brand`}>우리 시장</span>}</>}
-              right={`투찰 ${m.bids} · 낙찰 ${m.wins}`} />
-          ))}</ul>
-        ) : none('분류된 시장 없음')}
-      </Sub>
-
-      <Sub title="신규 진출" aside={<span className="font-normal text-mute">최근 90일 · {news}건</span>}>
-        {news ? (
-          <ul>
-            {p.new_markets.map((m) => (
-              <Line key={m.key}
-                left={<><span className={`${badge} bg-fill text-sub`}>시장</span><span className="truncate">{m.name ?? m.key}</span>{mySegs.has(m.key) && <span className={`${badge} bg-brand-soft text-brand`}>우리 시장</span>}</>}
-                right={`투찰 ${m.bids} · 낙찰 ${m.wins}`} />
-            ))}
-            {p.new_orgs.map((o) => (
-              <Line key={o.org} left={<><span className={`${badge} bg-fill text-sub`}>기관</span><OrgLink org={o.org} /></>} right={o.wins ? `낙찰 ${o.wins} · 투찰 ${o.bids}` : `투찰 ${o.bids}`} />
-            ))}
-          </ul>
-        ) : none('신규 진출 없음')}
-      </Sub>
-
-      <Sub title="주요 거래 기관">
-        {p.top_orgs.length ? (
-          <ul>{p.top_orgs.map((o) => <Line key={o.org} left={<><span className={`${badge} bg-fill text-sub`}>낙찰</span><OrgLink org={o.org} /></>} right={`${o.wins}건 · ${won(o.amount)}`} />)}</ul>
-        ) : none('최근 12개월 낙찰 없음')}
-        {p.sui.length > 0 && (
-          <>
-            <p className="mt-2 flex items-center justify-between text-[12px] text-mute"><span>수의계약 거래처</span><span className="tabular-nums">{p.sui_n.toLocaleString()}건 · {won(p.sui_amount)}</span></p>
-            <ul>{p.sui.map((o) => <Line key={o.org} left={<><span className={`${badge} bg-warn/10 text-warn`}>수의계약</span><OrgLink org={o.org} /></>} right={`${o.n}건 · ${won(o.amount)}`} />)}</ul>
-          </>
-        )}
-      </Sub>
-    </div>
-  );
-}
+export type OpenRival = (bizno: number, name: string) => void;
 
 /* ---------- 주요 경쟁사 · 신규 진입 ---------- */
 
@@ -224,38 +151,34 @@ function trendOf(r: BoardRival): number | null {
   return Math.abs(c) >= 0.3 ? c : null;
 }
 
-function RivalRow({ r, open, onToggle, mySegs }: { r: BoardRival; open: boolean; onToggle: () => void; mySegs: Set<string> }) {
+function RivalRow({ r, onOpen }: { r: BoardRival; onOpen: OpenRival }) {
   const s = r.stats;
   const t = trendOf(r);
   return (
-    <li className="py-3">
-      <button type="button" onClick={onToggle} aria-expanded={open} className="flex w-full items-start gap-2 text-left">
+    <li>
+      <button type="button" onClick={() => onOpen(r.bizno, r.name)} className="flex w-full items-center gap-2 py-3 text-left hover:opacity-80">
         <span className="min-w-0 flex-1">
-          <span className="flex items-center gap-1">
-            <span className="truncate text-[15px] font-semibold">{r.name}</span>
-            <ChevronDown className={`h-4 w-4 shrink-0 text-mute transition ${open ? 'rotate-180' : ''}`} />
-          </span>
+          <span className="block truncate text-[15px] font-semibold">{r.name}</span>
           <span className="mt-1 flex flex-wrap items-center gap-x-1.5 gap-y-1 text-[12px] tabular-nums text-mute">
-            {s ? <span>투찰 {s.bids.toLocaleString()}{s.amount ? ` · 낙찰 금액 ${won(s.amount)}` : ''}</span> : <span>통계 계산 중</span>}
-            <span className="rounded bg-fill px-1.5 py-0.5 text-sub">겹침 {r.shared.toLocaleString()}건</span>
-            {t !== null && <span className={`${badge} ${t > 0 ? 'bg-warn/10 text-warn' : 'bg-fill text-sub'}`}>투찰 추세 {t > 0 ? '+' : '−'}{Math.round(Math.abs(t) * 100)}%</span>}
+            <span>겹침 {r.shared.toLocaleString()}건</span>
+            {s && <span>· 투찰 {s.bids.toLocaleString()}</span>}
+            {t !== null && <span className={`${badge} ${t > 0 ? 'bg-caution-soft text-caution' : 'bg-fill text-sub'}`}>투찰 {t > 0 ? '▲' : '▼'}{Math.round(Math.abs(t) * 100)}%</span>}
           </span>
         </span>
-        <span className="shrink-0 pt-0.5 text-right">
-          <span className="block text-[12px] text-mute">낙찰</span>
-          <span className="block text-[17px] font-bold tabular-nums leading-tight">{s ? s.wins.toLocaleString() : '–'}</span>
+        <span className="shrink-0 text-right">
+          <span className="block text-[17px] font-bold tabular-nums leading-tight">{s ? `낙찰 ${s.wins.toLocaleString()}` : '계산 중'}</span>
+          {s && s.amount > 0 && <span className="block text-[12px] tabular-nums text-mute">{won(s.amount)}</span>}
         </span>
+        <ChevronRight className="h-4 w-4 shrink-0 text-mute" />
       </button>
-      {open && <Profile bizno={r.bizno} mySegs={mySegs} />}
     </li>
   );
 }
 
-const RIVAL_TIP = '주요 경쟁사는 최근 3년 우리와 투찰 이력이 가장 비슷한 회사 10곳입니다. 겹침은 우리와 같은 공고에 투찰한 횟수(3년)입니다. 투찰·낙찰·낙찰 금액은 우리와 상관없이 그 회사 전체의 최근 12개월 개찰 기준이고, 낙찰은 최종낙찰자 기준입니다. 투찰 추세는 직전 6개월 대비 최근 6개월 투찰 변화(±30% 이상일 때)입니다. 회사를 누르면 주력 시장·신규 진출·주요 거래 기관(수의계약 포함)을 볼 수 있습니다. 통계는 3일마다 다시 계산합니다.';
+const RIVAL_TIP = '주요 경쟁사는 최근 3년 우리와 투찰 이력이 가장 비슷한 회사 10곳입니다. 겹침은 우리와 같은 공고에 투찰한 횟수(3년)입니다. 투찰·낙찰·낙찰 금액은 우리와 상관없이 그 회사 전체의 최근 12개월 개찰 기준이고, 낙찰은 최종낙찰자 기준입니다. 투찰 추세는 직전 6개월 대비 최근 6개월 투찰 변화(±30% 이상일 때)입니다. 투찰 ▲▼는 직전 6개월 대비 최근 6개월 투찰 변화입니다. 회사를 누르면 월별 투찰·낙찰, 우리와 겹친 공고, 참가 지역, 금액대, 주요 거래 기관을 봅니다. 통계는 3일마다 다시 계산합니다.';
 const NEW_TIP = '우리 시장(최근 3년 우리가 투찰한 품목·업종)의 최근 12개월 공고에서, 최근 90일 안에 처음 투찰한 회사입니다. 2건 이상 투찰한 회사만 보입니다. 수집 기간보다 전에 투찰한 이력은 반영되지 않습니다.';
 
-function NewcomerList({ d, mySegs }: { d: Newcomers | 'pending' | null | undefined; mySegs: Set<string> }) {
-  const [open, setOpen] = useState<number | null>(null);
+function NewcomerList({ d, onOpen }: { d: Newcomers | 'pending' | null | undefined; onOpen: OpenRival }) {
   if (d === undefined) return <LoadingBox className="h-32" tone="fill" />;
   if (d === null) return none('불러오지 못함');
   if (d === 'pending') return <p className="py-4 text-center text-[14px] text-mute">계산 중 · 다음 미리 계산 때 표시됩니다</p>;
@@ -268,15 +191,15 @@ function NewcomerList({ d, mySegs }: { d: Newcomers | 'pending' | null | undefin
       {d.items.length ? (
         <ul className="mt-1 divide-y divide-line">
           {d.items.map((c) => (
-            <li key={c.bizno} className="py-3">
-              <button type="button" onClick={() => setOpen(open === c.bizno ? null : c.bizno)} aria-expanded={open === c.bizno} className="flex w-full items-center gap-2 text-left">
+            <li key={c.bizno}>
+              <button type="button" onClick={() => onOpen(c.bizno, c.name)} className="flex w-full items-center gap-2 py-3 text-left hover:opacity-80">
                 <span className="min-w-0 flex-1">
-                  <span className="flex items-center gap-1"><span className="truncate text-[15px] font-semibold">{c.name}</span><ChevronDown className={`h-4 w-4 shrink-0 text-mute transition ${open === c.bizno ? 'rotate-180' : ''}`} /></span>
-                  <span className="mt-1 flex gap-1.5 text-[12px] tabular-nums"><span className="rounded bg-fill px-1.5 py-0.5 text-sub">첫 투찰 {md(c.first)}</span></span>
+                  <span className="block truncate text-[15px] font-semibold">{c.name}</span>
+                  <span className="mt-1 block text-[12px] tabular-nums text-mute">첫 투찰 {md(c.first)}</span>
                 </span>
                 <span className="shrink-0 text-[13px] tabular-nums text-mute">투찰 {c.bids} · 낙찰 {c.wins}</span>
+                <ChevronRight className="h-4 w-4 shrink-0 text-mute" />
               </button>
-              {open === c.bizno && <Profile bizno={c.bizno} mySegs={mySegs} />}
             </li>
           ))}
         </ul>
@@ -286,12 +209,10 @@ function NewcomerList({ d, mySegs }: { d: Newcomers | 'pending' | null | undefin
 }
 
 /** 시장 분석 — 경쟁사 (주요 경쟁사 · 신규 진입) + 경쟁사 변화 */
-export function RivalSection({ mySegs, footer, bare = false }: { mySegs: string[]; footer?: ReactNode; bare?: boolean }) {
+export function RivalSection({ onOpen, footer, bare = false }: { onOpen: OpenRival; footer?: ReactNode; bare?: boolean }) {
   const b = useBoard();
-  const segSet = useMemo(() => new Set(mySegs), [mySegs]);
   const [view, setView] = useState<'rivals' | 'new'>('rivals');
   const [sort, setSort] = useState<'shared' | 'amount'>('shared');
-  const [open, setOpen] = useState<number | null>(null);
   const [nc, setNc] = useState<Newcomers | 'pending' | null | undefined>(undefined);
   useEffect(() => { if (view === 'new' && nc === undefined) fetchNewcomers().then(setNc).catch(() => setNc(null)); }, [view, nc]);
 
@@ -319,11 +240,11 @@ export function RivalSection({ mySegs, footer, bare = false }: { mySegs: string[
                 <button type="button" onClick={() => setSort('amount')} className={small(sort === 'amount')}>낙찰 금액순</button>
               </div>
               <ul className="divide-y divide-line">
-                {rivals.map((r) => <RivalRow key={r.bizno} r={r} open={open === r.bizno} onToggle={() => setOpen(open === r.bizno ? null : r.bizno)} mySegs={segSet} />)}
+                {rivals.map((r) => <RivalRow key={r.bizno} r={r} onOpen={onOpen} />)}
               </ul>
               {footer}
             </div>
-          ) : <div className="mt-3"><NewcomerList d={nc} mySegs={segSet} /></div>}
+          ) : <div className="mt-3"><NewcomerList d={nc} onOpen={onOpen} /></div>}
         </Card>
         <ChangesCard b={b} />
       </div>
