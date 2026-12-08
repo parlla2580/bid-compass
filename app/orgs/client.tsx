@@ -4,7 +4,7 @@ import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { useEffect, useMemo, useState } from 'react';
 import { Bookmark, ChevronRight, Lock, Search } from 'lucide-react';
-import { BackHeader, Card, Header, PageTitle } from '@/components/layout';
+import { BackHeader, Card, Header } from '@/components/layout';
 import { Tip } from '@/components/tip';
 import { BTN_PRIMARY } from '@/components/ui';
 import { PlanView } from './plan';
@@ -34,13 +34,15 @@ const ym = (d: string | null) => (d ? `${d.slice(2, 4)}.${d.slice(5, 7)}` : '');
  * 2026-12-08 UI 개편 2단계: 탭 1단화 — 예전 [영업·기관 찾기·저장] 아래 [계약 만료 예정·신규 발주처·월간 일정·연간 계획] 두 줄을 한 줄로
  *  주소: /orgs(계약 만료 예정) · ?view=prospects|schedule|plan · ?tab=find · ?tab=saved (예전 ?tab=sales&view= 도 그대로)
  */
+/*  2026-12-08 후보3: 탭 6개가 모바일에서 가로로 넘쳐 → 탭은 영업 질문 4개만, 기관 찾기·저장은 제목 옆 버튼(도구) */
 type OrgKey = SalesView | 'find' | 'saved';
-const TABS: [OrgKey, string][] = [['expiry', '계약 만료 예정'], ['prospects', '신규 발주처'], ['schedule', '월간 일정'], ['plan', '연간 계획'], ['find', '기관 찾기'], ['saved', '저장']];
+const TABS: [SalesView, string][] = [['expiry', '계약 만료 예정'], ['prospects', '신규 발주처'], ['schedule', '월간 일정'], ['plan', '연간 계획']];
 const urlOf = (k: OrgKey) => (k === 'expiry' ? '/orgs' : k === 'find' || k === 'saved' ? `/orgs?tab=${k}` : `/orgs?view=${k}`);
 
 export default function OrgPage() {
   const q = useSearchParams();
   const router = useRouter();
+  const { savedOrgs } = useInbox();
   const org = q.get('name') ?? '';
   const t = q.get('tab');
   if (org) return (
@@ -55,14 +57,24 @@ export default function OrgPage() {
   const salesView: SalesView = v === 'plan' || v === 'schedule' || v === 'prospects' ? v
     : v === 'targets' ? (c === 'sui' || c === 'repeat' ? 'expiry' : 'prospects') : 'expiry';
   const key: OrgKey = t === 'find' || t === 'saved' ? t : salesView;
+  const go = (k: OrgKey) => router.replace(urlOf(k), { scroll: false });
+  const tool = (on: boolean) => `inline-flex h-9 items-center gap-1 whitespace-nowrap rounded-full px-3 text-[13px] font-semibold transition ${on ? 'bg-ink text-white' : 'bg-white text-sub ring-1 ring-line hover:text-ink'}`;
   return (
     <>
       <Header />
-      <PageTitle title="영업" />
+      <div className="flex items-end justify-between gap-2 px-5 pb-2 pt-3 lg:px-0 lg:pt-6">
+        <h1 className="text-[24px] font-bold leading-snug tracking-tight lg:text-[28px]">영업</h1>
+        <div className="flex gap-1.5 pb-0.5">
+          <button type="button" onClick={() => go(key === 'find' ? 'expiry' : 'find')} aria-pressed={key === 'find'} className={tool(key === 'find')}><Search className="h-4 w-4" />기관 찾기</button>
+          <button type="button" onClick={() => go(key === 'saved' ? 'expiry' : 'saved')} aria-pressed={key === 'saved'} className={tool(key === 'saved')}>
+            <Bookmark className="h-4 w-4" />저장{savedOrgs.length > 0 && <span className={`tabular-nums ${key === 'saved' ? 'text-white/70' : 'text-mute'}`}>{savedOrgs.length}</span>}
+          </button>
+        </div>
+      </div>
       <div className="sticky top-14 z-20 bg-canvas/95 backdrop-blur lg:static lg:bg-transparent">
-        <div className="no-scrollbar flex gap-5 overflow-x-auto border-b border-line px-5 lg:px-0" role="tablist">
+        <div className="no-scrollbar flex gap-4 overflow-x-auto border-b border-line px-5 sm:gap-5 lg:px-0" role="tablist">
           {TABS.map(([k, label]) => (
-            <button key={k} type="button" role="tab" aria-selected={key === k} onClick={() => router.replace(urlOf(k), { scroll: false })}
+            <button key={k} type="button" role="tab" aria-selected={key === k} onClick={() => go(k)}
               className={`-mb-px shrink-0 whitespace-nowrap border-b-2 pb-2.5 pt-2 text-t6 font-semibold transition ${key === k ? 'border-ink text-ink' : 'border-transparent text-mute hover:text-sub'}`}>{label}</button>
           ))}
         </div>

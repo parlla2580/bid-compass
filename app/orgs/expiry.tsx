@@ -1,7 +1,7 @@
 'use client';
 
 import Link from 'next/link';
-import { useEffect, useMemo, useState } from 'react';
+import { Fragment, useEffect, useMemo, useState } from 'react';
 import { ChevronDown, ChevronRight } from 'lucide-react';
 import { Card } from '@/components/layout';
 import { Tip } from '@/components/tip';
@@ -67,6 +67,51 @@ function ExpiryCard({ e, saved, onSave, open }: { e: Expiring; saved: boolean; o
   );
 }
 
+/** PC(1024px+) 표 — 줄을 누르면 계약 이력 펼침 */
+function ExpiryTable({ rows, isSaved, onSave, openOf }: { rows: Expiring[]; isSaved: (o: string) => boolean; onSave: (o: SalesOrg) => void; openOf: (o: string) => number }) {
+  const [show, setShow] = useState<string | null>(null);
+  return (
+    <table className="hidden w-full table-fixed text-[14px] lg:table">
+      <colgroup><col className="w-[64px]" /><col className="w-[156px]" /><col /><col className="w-[72px]" /><col className="w-[72px]" /><col className="w-[40px]" /></colgroup>
+      <thead>
+        <tr className="border-b border-line text-left text-[12px] text-mute">
+          <th className="py-2 font-medium">종료</th><th className="py-2 font-medium">기관</th><th className="py-2 font-medium">계약명 · 현재 업체</th>
+          <th className="py-2 text-right font-medium">금액</th><th className="py-2 text-right font-medium">진행 공고</th><th />
+        </tr>
+      </thead>
+      <tbody>
+        {rows.map((e) => {
+          const { org: o, c, d } = e, open = openOf(o.name), on = show === o.name;
+          return (
+            <Fragment key={o.name}>
+              <tr onClick={() => setShow(on ? null : o.name)} aria-expanded={on} className={`cursor-pointer border-b border-line align-top hover:bg-fill/50 ${on ? 'bg-fill/50' : ''}`}>
+                <td className="py-3">
+                  <p className={`font-bold tabular-nums ${d <= 30 ? 'text-warn' : 'text-ink'}`}>D-{d}</p>
+                  <p className="text-cap tabular-nums text-mute">{md(c.endDate!)}</p>
+                </td>
+                <td className="py-3 pr-3">
+                  <Link href={`/orgs?name=${encodeURIComponent(o.name)}`} onClick={(ev) => ev.stopPropagation()} className="block truncate font-semibold hover:underline">{o.name}</Link>
+                  <p className="truncate text-[12px] text-mute">{c.dept ? `${c.dept} · ` : ''}수의계약 {o.count}건{e.more > 0 ? ` · 만료 예정 +${e.more}` : ''}</p>
+                </td>
+                <td className="py-3 pr-3">
+                  <p className="line-clamp-2 leading-snug">{c.title}</p>
+                  {c.vendors[0] && <p className="mt-0.5 truncate text-[12px] text-mute">현재 업체 {c.vendors[0]}</p>}
+                </td>
+                <td className="py-3 text-right tabular-nums">{c.amount > 0 ? fmtShort(c.amount) : '-'}</td>
+                <td className="py-3 text-right tabular-nums">
+                  {open > 0 ? <Link href={`/bids?tab=all&org=${encodeURIComponent(o.name)}`} onClick={(ev) => ev.stopPropagation()} className="font-semibold text-brand hover:underline">{open}건</Link> : <span className="text-dim">-</span>}
+                </td>
+                <td className="py-2" onClick={(ev) => ev.stopPropagation()}><div className="flex justify-end"><SaveBtn saved={isSaved(o.name)} onSave={() => onSave(o)} /></div></td>
+              </tr>
+              {on && <tr className="border-b border-line"><td /><td colSpan={5} className="pb-3 pr-2"><Contracts o={o} /></td></tr>}
+            </Fragment>
+          );
+        })}
+      </tbody>
+    </table>
+  );
+}
+
 export function ExpiryView({ focus, showAll }: { focus?: string | null; showAll?: boolean }) {
   const { profile } = useStore();
   const judged = useJudged();
@@ -126,7 +171,8 @@ export function ExpiryView({ focus, showAll }: { focus?: string | null; showAll?
         </div>
         {list === undefined ? <LoadingBox className="h-40" tone="fill" /> : list === null ? <p className="py-6 text-center text-[14px] text-mute">잠시 뒤 다시 시도해 주세요</p> : rows.length ? (
           <>
-            <ul className="-my-1 divide-y divide-line">
+            <ExpiryTable rows={rows.slice(0, n)} isSaved={isSavedOrg} onSave={toggleSave} openOf={(o) => openByOrg.get(o) ?? 0} />
+            <ul className="-my-1 divide-y divide-line lg:hidden">
               {rows.slice(0, n).map((e) => <ExpiryCard key={e.org.name} e={e} saved={isSavedOrg(e.org.name)} onSave={() => toggleSave(e.org)} open={openByOrg.get(e.org.name) ?? 0} />)}
             </ul>
             {rows.length > n && <button type="button" onClick={() => setN((v) => v + 10)} className="mt-1 h-10 w-full rounded-btn bg-fill text-[14px] font-semibold text-sub">{rows.length - n}곳 더 보기</button>}

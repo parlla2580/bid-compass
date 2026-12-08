@@ -32,7 +32,8 @@ function useBoard() {
 
 /* ---------- 경쟁사 변화 (최근 30일) ---------- */
 
-interface Change { key: string; kind: '저장 기관 낙찰' | '낙찰 증가' | '신규 기관'; name: string; org?: string; nums: string; rank: number }
+type ChangeKind = '저장 기관 낙찰' | '낙찰 증가' | '신규 기관';
+interface Change { key: string; kind: ChangeKind; name: string; org?: string; extra?: number; nums: string; rank: number }
 
 /** 낙찰 증가 = 최근 30일 낙찰 3건 이상이면서 그 전 11개월 월평균의 2배 이상 */
 const SURGE_MIN = 3;
@@ -51,9 +52,19 @@ function changesOf(b: RivalBoard): Change[] {
       out.push({ key: `w${r.bizno}`, kind: '낙찰 증가', name: r.name, nums: `최근 30일 낙찰 ${r.wins30} · 월평균 ${avg.toFixed(1)}`, rank: 2 });
     }
   }
+  // 신규 기관은 같은 회사끼리 한 줄로 (2026-12-08: 한 회사가 여러 기관에 들어가면 줄이 길어짐)
+  const byCo = new Map<number, { orgs: { org: string; bids: number; wins: number }[] }>();
   for (const e of b.new_orgs ?? []) {
     if (saved.has(`${e.bizno}|${e.org}`)) continue;
-    out.push({ key: `n${e.bizno}${e.org}`, kind: '신규 기관', name: name.get(e.bizno) ?? '업체명 미상', org: e.org, nums: e.wins ? `낙찰 ${e.wins} · 투찰 ${e.bids}` : `투찰 ${e.bids}`, rank: e.wins ? 1.5 : 1 });
+    const g = byCo.get(e.bizno) ?? { orgs: [] };
+    g.orgs.push({ org: e.org, bids: e.bids, wins: e.wins });
+    byCo.set(e.bizno, g);
+  }
+  for (const [bizno, g] of byCo) {
+    g.orgs.sort((x, y) => y.wins - x.wins || y.bids - x.bids);
+    const bids = g.orgs.reduce((a, o) => a + o.bids, 0), wins = g.orgs.reduce((a, o) => a + o.wins, 0);
+    out.push({ key: `n${bizno}`, kind: '신규 기관', name: name.get(bizno) ?? '업체명 미상', org: g.orgs[0].org, extra: g.orgs.length - 1,
+      nums: wins ? `낙찰 ${wins} · 투찰 ${bids}` : `투찰 ${bids}`, rank: wins ? 1.5 : 1 });
   }
   return out.sort((x, y) => y.rank - x.rank);
 }
@@ -72,26 +83,43 @@ function ChangeRow({ c }: { c: Change }) {
         <span className="truncate text-[15px] font-semibold">{c.name}</span>
       </p>
       <p className="mt-1 flex items-center justify-between gap-3 text-[13px] tabular-nums">
-        {c.org ? <Link href={`/orgs?name=${encodeURIComponent(c.org)}`} className="min-w-0 truncate text-sub hover:opacity-80">{c.org}</Link> : <span />}
+        {c.org ? (
+          <span className="flex min-w-0 items-center gap-1">
+            <Link href={`/orgs?name=${encodeURIComponent(c.org)}`} className="min-w-0 truncate text-sub hover:opacity-80">{c.org}</Link>
+            {!!c.extra && <span className="shrink-0 text-mute">외 {c.extra}곳</span>}
+          </span>
+        ) : <span />}
         <span className="shrink-0 text-mute">{c.nums}</span>
       </p>
     </li>
   );
 }
 
-const CHANGE_TIP = '주요 경쟁사 10곳의 최근 30일 개찰 기준이에요. 저장 기관 낙찰은 내가 저장한 기관에서 경쟁사가 낙찰한 경우, 낙찰 증가는 최근 30일 낙찰이 3건 이상이면서 그 전 11개월 월평균의 2배 이상인 경우, 신규 기관은 그 전 11개월 동안 투찰하지 않던 기관에 투찰한 경우예요. 투찰은 개찰 때 공개돼서 개찰 후 대개 1~2시간 안에 반영돼요.';
+const CHANGE_TIP = '주요 경쟁사 10곳의 최근 30일 개찰 기준이에요. 저장 기관 낙찰은 내가 저장한 기관에서 경쟁사가 낙찰한 경우, 낙찰 증가는 최근 30일 낙찰이 3건 이상이면서 그 전 11개월 월평균의 2배 이상인 경우, 신규 기관은 그 전 11개월 동안 투찰하지 않던 기관에 투찰한 경우예요(같은 회사는 한 줄로 묶고 외 N곳으로 표시). 투찰은 개찰 때 공개돼서 개찰 후 대개 1~2시간 안에 반영돼요.';
 const ChangeHead = () => <span className="flex items-center gap-1">경쟁사 변화<Tip title="경쟁사 변화">{CHANGE_TIP}</Tip></span>;
 const ChangeAside = () => <span className="whitespace-nowrap text-[12px] text-mute">최근 30일 · 개찰 기준</span>;
 
-function ChangesCard({ b, limit = 8, className = '', more }: { b: RivalBoard; limit?: number; className?: string; more?: ReactNode }) {
-  const list = useMemo(() => changesOf(b), [b]);
+const KINDS: ChangeKind[] = ['저장 기관 낙찰', '낙찰 증가', '신규 기관'];
+
+function ChangesCard({ b, limit = 5, className = '', more }: { b: RivalBoard; limit?: number; className?: string; more?: ReactNode }) {
+  const all = useMemo(() => changesOf(b), [b]);
+  const [kind, setKind] = useState<ChangeKind | null>(null);
   const [n, setN] = useState(limit);
+  const counts = KINDS.map((k) => [k, all.filter((c) => c.kind === k).length] as const).filter(([, c]) => c > 0);
+  const list = kind ? all.filter((c) => c.kind === kind) : all;
   return (
     <Card title={<ChangeHead />} aside={<ChangeAside />} className={className}>
-      {list.length ? (
+      {all.length ? (
         <>
+          {/* 종류 칩 — 전체 화면에서 두 종류 이상일 때만 */}
+          {!more && counts.length > 1 && (
+            <div className="no-scrollbar -mt-1 mb-1 flex gap-1 overflow-x-auto">
+              <button type="button" onClick={() => { setKind(null); setN(limit); }} className={small(kind === null)}>전체 {all.length}</button>
+              {counts.map(([k, c]) => <button key={k} type="button" onClick={() => { setKind(k); setN(limit); }} className={small(kind === k)}>{k} {c}</button>)}
+            </div>
+          )}
           <ul className="-mt-2 divide-y divide-line">{list.slice(0, n).map((c) => <ChangeRow key={c.key} c={c} />)}</ul>
-          {!more && list.length > n && <button type="button" onClick={() => setN((v) => v + 8)} className="mt-1 h-10 w-full rounded-btn bg-fill text-[14px] font-semibold text-sub">{list.length - n}건 더 보기</button>}
+          {!more && list.length > n && <button type="button" onClick={() => setN((v) => v + 10)} className="mt-1 h-10 w-full rounded-btn bg-fill text-[14px] font-semibold text-sub">{list.length - n}건 더 보기</button>}
         </>
       ) : <p className="py-4 text-center text-[14px] text-mute">최근 30일 경쟁사 변화 없음</p>}
       {more}
@@ -208,7 +236,7 @@ function RivalRow({ r, open, onToggle, mySegs }: { r: BoardRival; open: boolean;
             <ChevronDown className={`h-4 w-4 shrink-0 text-mute transition ${open ? 'rotate-180' : ''}`} />
           </span>
           <span className="mt-1 flex flex-wrap items-center gap-x-1.5 gap-y-1 text-[12px] tabular-nums text-mute">
-            {s ? <span>투찰 {s.bids.toLocaleString()} · 낙찰 금액 {won(s.amount)}</span> : <span>통계 계산 중</span>}
+            {s ? <span>투찰 {s.bids.toLocaleString()}{s.amount ? ` · 낙찰 금액 ${won(s.amount)}` : ''}</span> : <span>통계 계산 중</span>}
             <span className="rounded bg-fill px-1.5 py-0.5 text-sub">겹침 {r.shared.toLocaleString()}건</span>
             {t !== null && <span className={`${badge} ${t > 0 ? 'bg-warn/10 text-warn' : 'bg-fill text-sub'}`}>투찰 추세 {t > 0 ? '+' : '−'}{Math.round(Math.abs(t) * 100)}%</span>}
           </span>
@@ -274,7 +302,8 @@ export function RivalSection({ mySegs, footer, bare = false }: { mySegs: string[
   return (
     <>
       {!bare && <div className="px-1 pt-2"><h3 className="text-[17px] font-bold">경쟁사</h3></div>}
-      <div className="grid gap-3 lg:grid-cols-2 lg:items-start lg:gap-4">
+      {/* bare = 하위 화면(폭 760) → 한 줄로 쌓음 */}
+      <div className={`grid gap-3 lg:items-start lg:gap-4 ${bare ? '' : 'lg:grid-cols-2'}`}>
         <Card>
           <div className="flex items-center justify-between gap-2">
             <div className="flex gap-2">
