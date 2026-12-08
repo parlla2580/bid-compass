@@ -6,11 +6,13 @@ import { ArrowLeft, BarChart3, Bell, Briefcase, Calculator, ChevronRight, Circle
 import { useEffect, type ReactNode } from 'react';
 import { useStore } from '@/lib/store';
 import { useInbox } from '@/lib/inbox';
+import { SidePanel } from '@/components/side-panel';
 
 /*
  * 화면 틀 (v3 투트랙)
  *  - 모바일(1024px 미만): 상단 바 + 하단 탭, 한 칸 세로 배치
  *  - 데스크탑(1024px 이상): 왼쪽 메뉴 + 넓은 본문 (wide: 최대 1200px / 기본: 최대 760px)
+ *  - 넓은 화면(1280px 이상): + 오른쪽 내 패널 (2026-12-08 UI 개편 3단계, components/side-panel.tsx)
  */
 export function Shell({ children, nav = true, tabs = nav, wide = false }: { children: ReactNode; nav?: boolean; tabs?: boolean; wide?: boolean }) {
   return (
@@ -19,6 +21,7 @@ export function Shell({ children, nav = true, tabs = nav, wide = false }: { chil
       <div className="min-w-0 flex-1">
         <div className={`mx-auto ${wide ? 'max-w-[1200px]' : 'max-w-[760px]'} lg:px-6 lg:pb-16 lg:pt-4`}>{children}</div>
       </div>
+      {nav && <SidePanel />}
       {tabs && <BottomNav />}
     </div>
   );

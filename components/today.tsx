@@ -17,7 +17,7 @@ const dday = (due: Date) => {
   const d = Math.ceil((due.getTime() - Date.now()) / 86400e3);
   return d < 0 ? '기한 경과' : d === 0 ? '오늘' : `D-${d}`;
 };
-function label(i: InboxItem): string {
+export function label(i: InboxItem): string {
   const k = i.key.split(':')[0];
   if (k === 'first') return i.title.includes('견적') ? '견적 1순위 · 서류 확인' : i.title.includes('적격') ? '1순위 · 적격심사 서류' : '1순위 · 결정 대기';
   if (k === 'due') return '입찰 마감';
@@ -29,7 +29,7 @@ function label(i: InboxItem): string {
   if (k === 'orgnew') return '저장 기관 신규 공고';
   return i.title;
 }
-function value(i: InboxItem) {
+export function value(i: InboxItem) {
   if (i.due) {
     const d = Math.ceil((i.due.getTime() - Date.now()) / 86400e3);
     return <span className={d <= 1 ? 'text-bad' : ''}>{dday(i.due)}</span>;

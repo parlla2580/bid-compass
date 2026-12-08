@@ -140,7 +140,8 @@ export default function AnalysisPage() {
     );
   } else {
     body = (
-      <div className="space-y-3 lg:space-y-4">
+      // 하위 화면은 PC에서도 읽기 좋은 폭으로 (카드 하나가 1200px로 늘어나지 않게)
+      <div className={`space-y-3 lg:space-y-4 ${subOpen ? 'lg:max-w-[760px]' : ''}`}>
         {tab === 'market' ? <MarketSection view={isMarketView(view) ? view : null} onView={(v) => (v ? openView(v) : closeView())} /> : (
           <>
             {view === 'rate' || view === 'peers' ? (

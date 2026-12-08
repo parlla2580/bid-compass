@@ -1,6 +1,7 @@
 'use client';
 
 import Link from 'next/link';
+import { useRouter } from 'next/navigation';
 import { useEffect, useMemo, useState, type ReactNode } from 'react';
 import { ChevronRight, X } from 'lucide-react';
 import { Card } from '@/components/layout';
@@ -237,6 +238,7 @@ function MonthBars({ items, year, thisYear, month, onPick }: { items: YearBidIte
 
 /** 투찰 내역 — 그 해(또는 고른 달) 전체 */
 function YearHistory({ items, month, onClearMonth }: { items: YearBidItem[]; month: number | null; onClearMonth: () => void }) {
+  const router = useRouter();
   const [f, setF] = useState<'all' | 'won' | 'pending' | 'lost' | 'below' | 'unknown'>('all');
   const [n, setN] = useState(5);
   const by = (o: string) => items.filter((i) => bidOutcome(i) === o);
@@ -265,8 +267,38 @@ function YearHistory({ items, month, onClearMonth }: { items: YearBidItem[]; mon
         </div>
         {rows.length ? (
           <>
-            <p className="flex justify-end pr-7 text-cap text-mute">투찰률</p>
-            <ul className="divide-y divide-line">
+            {/* PC: 표 (2026-12-08 UI 개편 3단계) — 결과 · 공고명 · 기관 · 개찰일 · 참가 · 투찰률 · 낙찰 업체 */}
+            <table className="hidden w-full table-fixed text-t7 lg:table">
+              <thead>
+                <tr className="border-b border-line text-left text-cap text-mute">
+                  <th className="w-[76px] py-2 font-medium">결과</th>
+                  <th className="py-2 font-medium">공고명</th>
+                  <th className="w-[18%] py-2 font-medium">기관</th>
+                  <th className="w-[84px] py-2 font-medium">개찰일</th>
+                  <th className="w-[56px] py-2 text-right font-medium">참가</th>
+                  <th className="w-[84px] py-2 text-right font-medium">투찰률</th>
+                  <th className="w-[16%] py-2 pl-4 font-medium">낙찰 업체</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-line">
+                {rows.slice(0, n).map((i) => {
+                  const t = tag(i);
+                  return (
+                    <tr key={`t${i.id}`} className="cursor-pointer hover:bg-fill/60" onClick={() => router.push(`/analysis/${i.id}`)}>
+                      <td className="py-2.5"><span className={`inline-block min-w-[52px] rounded-full px-2 py-0.5 text-center text-cap font-semibold ${t.c}`}>{t.t}</span></td>
+                      <td className="truncate py-2.5 pr-3"><Link href={`/analysis/${i.id}`} onClick={(e) => e.stopPropagation()} className="font-medium text-ink hover:underline">{i.title}</Link></td>
+                      <td className="truncate py-2.5 pr-3 text-sub">{i.org ?? ''}</td>
+                      <td className="py-2.5 tabular-nums text-mute">{fmtDate(new Date(i.opened_at))}</td>
+                      <td className="py-2.5 text-right tabular-nums text-sub">{i.participants ?? ''}</td>
+                      <td className="py-2.5 text-right tabular-nums text-ink">{i.rate ? fmtRate(i.rate) : ''}</td>
+                      <td className="truncate py-2.5 pl-4 text-mute">{i.won ? '우리' : i.winner ?? ''}</td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+            <p className="flex justify-end pr-7 text-cap text-mute lg:hidden">투찰률</p>
+            <ul className="divide-y divide-line lg:hidden">
               {rows.slice(0, n).map((i) => {
                 const t = tag(i);
                 return (
