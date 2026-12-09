@@ -184,7 +184,7 @@ const canJoin = (loc: string, r: string[]) => {
 };
 
 type SigunRow = { key: string; name: string; rv: number; rw: number; me: number; mine: boolean; blocked: number };
-const REGION_TIP = '발주 기관의 소재지 기준입니다. 기관 주소 데이터가 없어 기관 이름으로 추정합니다(예: 경상남도교육청 김해교육지원청 → 경남 김해). 이름에 지역이 없는 기관(예: 한국과학기술정보연구원)은 지역 미상으로 세고, 아래 주요 투찰 기관(최근 300건 기준)에서 확인할 수 있습니다. 진할수록 상대 투찰이 많은 지역이고, 📍는 추천 설정의 우리 소재지입니다. 시도를 누르면 아래에 시군별로 상대와 우리(최근 12개월 투찰)를 비교합니다. 지역 제한은 그 시군에서 상대가 투찰한 공고의 절반 이상이 우리 소재지로는 참가할 수 없는 지역 제한 공고인 경우입니다.';
+const REGION_TIP = '발주 기관의 소재지 기준입니다. 나라장터 수요기관 주소를 먼저 쓰고, 주소를 찾지 못한 기관은 기관 이름으로 추정합니다(예: 경상남도교육청 김해교육지원청 → 경남 김해). 둘 다 확인되지 않으면 지역 미상으로 세고, 아래 주요 투찰 기관(최근 300건 기준)에서 확인할 수 있습니다. 진할수록 상대 투찰이 많은 지역이고, 📍는 추천 설정의 우리 소재지입니다. 시도를 누르면 아래에 시군별로 상대와 우리(최근 12개월 투찰)를 비교합니다. 지역 제한은 그 시군에서 상대가 투찰한 공고의 절반 이상이 우리 소재지로는 참가할 수 없는 지역 제한 공고인 경우입니다.';
 
 function Regions({ p }: { p: RivalProfile }) {
   const { profile } = useStore();
@@ -230,7 +230,7 @@ function Regions({ p }: { p: RivalProfile }) {
       {known === 0 ? (
         <p className="flex flex-wrap items-center gap-1.5 text-[13px]">
           <span className={`${badge} bg-fill text-sub`}>지역 미상 {unknown.toLocaleString()}건</span>
-          <span className="text-mute">기관 이름에 지역 정보 없음</span>
+          <span className="text-mute">기관 소재지 확인 불가</span>
         </p>
       ) : <>
       <div className="mx-auto grid max-w-[300px] grid-cols-4 gap-1.5">

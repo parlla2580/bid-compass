@@ -744,6 +744,54 @@ async function collectPlanDays(sb, t0) {
   return msg;
 }
 
+/* ---------- 수요기관 주소 (083) ----------
+ * 나라장터 사용자정보 서비스 getDminsttInfo02 (12/9 시험 호출 확인) — inqryDiv 1 등록일시 · 2 변경일시 구간
+ *  · 기관 코드만으로 조회하는 방식이 없어 등록월 기준으로 전체를 한 번 거꾸로 받고, 매시간 등록·변경분을 받음
+ *  · 기관 이름·코드·지역·도로명 주소·기관 유형만 저장 (전화·팩스·사업자번호·상세 주소 저장 안 함)
+ *  · 쓰는 곳: org_loc(기관 이름 → 시도·시군) — 경쟁사 상세 '투찰 지역'
+ */
+const USR = 'https://apis.data.go.kr/1230000/ao/UsrInfoService02';
+function dminsttRow(r) {
+  const str = (v) => (v === undefined || v === null || String(v).trim() === '' ? null : String(v).trim());
+  return {
+    code: str(r.dminsttCd), name: str(r.dminsttNm), rgn_cd: str(r.rgnCd), rgn_nm: str(r.rgnNm), adrs: str(r.adrs),
+    kind: str(r.insttTyCdLrgclsfcNm), deleted: str(r.dltYn) === 'Y', changed_at: kstIso(str(r.chgDt)), updated_at: new Date().toISOString(),
+  };
+}
+async function collectDminstt(sb, from, to, divs = ['1', '2']) {
+  const rows = new Map();
+  for (const inqryDiv of divs) {
+    for (const r of await fetchAll(`${USR}/getDminsttInfo02`, { inqryDiv, inqryBgnDt: ymdhm(from), inqryEndDt: ymdhm(to) })) {
+      const row = dminsttRow(r);
+      if (row.code && row.name) rows.set(row.code, row);
+    }
+  }
+  if (sb && rows.size) await upsert(sb, 'dminstt', [...rows.values()], 'code');
+  return rows.size;
+}
+
+/** 수요기관 전체 받기 — 등록월 거꾸로 (083 dminstt_backfill). 한 실행에 최대 DMINSTT_MAX_MONTHS 개월 */
+const DMINSTT_MAX_MONTHS = Number(process.env.DMINSTT_MAX_MONTHS ?? 120);
+const prevMonth = (d) => { const t = new Date(`${d}T00:00:00Z`); t.setUTCMonth(t.getUTCMonth() - 1); return t.toISOString().slice(0, 10); };
+async function collectDminsttMonths(sb, t0) {
+  const { data: st, error } = await sb.from('dminstt_backfill').select('next_month,stop_month,fails').eq('id', 1).maybeSingle();
+  if (error) { if (/dminstt_backfill/.test(error.message)) return null; throw new Error(error.message); }
+  if (!st || st.next_month < st.stop_month) return null;
+  let month = st.next_month, fails = st.fails ?? 0, n = 0, rows = 0;
+  for (; n < DMINSTT_MAX_MONTHS && month >= st.stop_month && Date.now() - t0 < LITE_BUDGET; n++) {
+    const a = new Date(`${month}T00:00:00+09:00`);
+    const end = new Date(`${month}T00:00:00Z`); end.setUTCMonth(end.getUTCMonth() + 1);
+    const b = new Date(new Date(`${end.toISOString().slice(0, 10)}T00:00:00+09:00`).getTime() - 60e3);
+    try { rows += await collectDminstt(sb, a, b, ['1']); fails = 0; month = prevMonth(month); }
+    catch (e) { fails += 1; console.log(`  수요기관 ${month.slice(0, 7)} 실패: ${e.message}`); if (fails >= 3) { fails = 0; month = prevMonth(month); } else break; }
+    const { error: ue } = await sb.from('dminstt_backfill').update({ next_month: month, fails, updated_at: new Date().toISOString() }).eq('id', 1);
+    if (ue) throw new Error(`수요기관 진행 위치 저장 실패: ${ue.message}`);
+  }
+  const msg = `수요기관 ${rows.toLocaleString()}곳 · 다음 ${month.slice(0, 7)}`;
+  console.log(msg);
+  return msg;
+}
+
 const prevDay = (d) => new Date(Date.parse(`${d}T00:00:00Z`) - 86400e3).toISOString().slice(0, 10);
 async function collectPastDays(sb, t0) {
   const { data: st, error } = await sb.from('backfill_state').select('next_day,stop_day,fails,skipped').eq('id', 1).maybeSingle();
@@ -886,6 +934,9 @@ async function main() {
   if (sb && MODE !== 'snapshot') {
     try { result.plans = await collectOrderPlans(sb, from, to); console.log(`발주계획: ${result.plans}건`); }
     catch (e) { if (/order_plans/.test(e.message)) console.log('  발주계획 건너뜀 — SQL 067 실행 필요'); else result.errors.push(`발주계획: ${e.message}`); }
+    // 수요기관 등록·변경분 (083) — 실패해도 수집 결과에는 넣지 않음 (경쟁사 지역 보조 자료)
+    try { console.log(`수요기관: ${await collectDminstt(sb, from, to)}곳`); }
+    catch (e) { console.log(/dminstt/.test(e.message) ? '  수요기관 건너뜀 — SQL 083 실행 필요' : `  수요기관 실패(무시): ${e.message}`); }
   }
 
   // 투찰업체 순위 — 구간과 상관없이 아직 받지 않은 개찰완료 공고를 최근 것부터
@@ -903,6 +954,8 @@ async function main() {
     catch (e) { console.log(`공고 과거분 실패: ${e.message}`); }
     try { const pl = await collectPlanDays(sb, T0); if (pl) result.past = [result.past, pl].filter(Boolean).join(' / '); }
     catch (e) { console.log(`발주계획 과거분 실패: ${e.message}`); }
+    try { const dm = await collectDminsttMonths(sb, T0); if (dm) result.past = [result.past, dm].filter(Boolean).join(' / '); }
+    catch (e) { console.log(`수요기관 전체 받기 실패: ${e.message}`); }
   }
 
   // 수집 예약 토큰 만료일 (044) — 30일 전부터 alert.mjs 가 GitHub 이슈로 알림. 실패해도 수집 결과에는 영향 없음
