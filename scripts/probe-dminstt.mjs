@@ -1,27 +1,39 @@
-// 수요기관 주소 시험 (2026-12-08) — 나라장터 사용자정보 서비스(UsrInfoService02, 이미 운영 승인)에서
-// 수요기관 정보(주소)를 받을 수 있는지 작업 이름·항목만 확인. 인증키는 출력하지 않고, 전화·이메일·담당자 값도 출력하지 않음
+// 수요기관 주소 시험 (2026-12-09, 2차) — 나라장터 사용자정보 서비스(UsrInfoService02)의 getDminsttInfo02
+// 1차 결과: inqryDiv=1(기간) 정상 · 주소 항목 rgnCd·rgnNm·adrs 있음 · inqryDiv=2·3 은 오류 08
+// 2차 확인: ① 넓은 기간으로 전체 건수(한 번에 다 받을 수 있는지) ② 한 번에 받을 수 있는 줄 수 ③ 코드·이름 조회 변수
+// 인증키는 출력하지 않고, 전화·팩스·사업자번호 등은 출력하지 않음 (기관 이름·코드·지역만)
 const KEY = process.env.NARA_API_KEY;
-const BASE = 'https://apis.data.go.kr/1230000/ao/UsrInfoService02';
-// 작업 이름 후보 (공식 명세를 확인하지 못해 여러 개를 시험) · 시험 기관 = 한국과학기술정보연구원(Z004831), 조달청(1230000)
-const OPS = ['getDminsttInfo02', 'getDminsttInfo', 'getDmndInsttInfo02', 'getDminsttList02', 'getDminsttInfoList02', 'getPrcrmntDminsttInfo02'];
-const PARAMS = [
+const URL0 = 'https://apis.data.go.kr/1230000/ao/UsrInfoService02/getDminsttInfo02';
+const pick = (it) => it && { cd: it.dminsttCd, nm: it.dminsttNm, rgnCd: it.rgnCd, rgnNm: it.rgnNm, adrs: it.adrs, chg: it.chgDt, rgst: it.rgstDt, del: it.dltYn };
+
+async function call(p, rows = '2') {
+  const qs = new URLSearchParams({ serviceKey: KEY, pageNo: '1', numOfRows: rows, type: 'json', ...p });
+  const res = await fetch(`${URL0}?${qs}`).catch(() => null);
+  const text = res ? await res.text() : '';
+  let j = null; try { j = JSON.parse(text); } catch { /* XML */ }
+  const h = j?.response?.header;
+  const body = j?.response?.body;
+  const items = Array.isArray(body?.items) ? body.items : body?.items?.item ? [].concat(body.items.item) : [];
+  const err = j?.['nkoneps.com.response.ResponseError']?.header;
+  console.log(`${JSON.stringify(p)} rows=${rows} → HTTP ${res?.status} ${h?.resultCode ?? err?.resultCode ?? ''} ${h?.resultMsg ?? err?.resultMsg ?? text.replace(/\s+/g, ' ').slice(0, 160)} · total ${body?.totalCount ?? '-'} · got ${items.length}`);
+  return items;
+}
+
+// ① 기간을 넓혀 전체 건수
+for (const [b, e] of [['200001010000', '202612092359'], ['201001010000', '202612092359'], ['202501010000', '202612092359']]) {
+  const it = await call({ inqryDiv: '1', inqryBgnDt: b, inqryEndDt: e });
+  if (it[0]) console.log('   첫 줄', JSON.stringify(pick(it[0])));
+}
+// ② 한 번에 받을 수 있는 줄 수
+await call({ inqryDiv: '1', inqryBgnDt: '202501010000', inqryEndDt: '202612092359' }, '999');
+// ③ 코드·이름 조회 변수 후보 (한국과학기술정보연구원 Z004831)
+for (const p of [
+  { inqryDiv: '2', dminsttCd: 'Z004831', inqryBgnDt: '200001010000', inqryEndDt: '202612092359' },
   { inqryDiv: '2', dminsttCd: 'Z004831' },
-  { inqryDiv: '3', dminsttNm: '한국과학기술정보연구원' },
-  { inqryDiv: '1', inqryBgnDt: '202611010000', inqryEndDt: '202611302359' },
-];
-// 기관 이름·코드·주소·지역 항목만 값을 보이고, 나머지는 항목 이름만
-const hide = (k) => !/dminstt(Nm|Cd)|adrs|addr|rgn|zip|sido|sgg|insttTy|Clsfc/i.test(k);
-for (const op of OPS) {
-  for (const p of PARAMS) {
-    const qs = new URLSearchParams({ serviceKey: KEY, pageNo: '1', numOfRows: '2', type: 'json', ...p });
-    const res = await fetch(`${BASE}/${op}?${qs}`).catch(() => null);
-    const text = res ? await res.text() : '';
-    let j = null; try { j = JSON.parse(text); } catch { /* XML 오류 */ }
-    const h = j?.response?.header;
-    const items = j?.response?.body?.items;
-    const first = Array.isArray(items) ? items[0] : items?.item ? [].concat(items.item)[0] : null;
-    const shown = first ? Object.fromEntries(Object.entries(first).map(([k, v]) => [k, hide(k) ? '(생략)' : v])) : null;
-    console.log(`${op} ${JSON.stringify(p)} → HTTP ${res?.status} ${h?.resultCode ?? ''} ${h?.resultMsg ?? text.replace(/\s+/g, ' ').slice(0, 80)} · total ${j?.response?.body?.totalCount ?? '-'}`);
-    if (shown) console.log('  항목:', JSON.stringify(shown));
-  }
+  { inqryDiv: '3', dminsttNm: '한국과학기술정보연구원', inqryBgnDt: '200001010000', inqryEndDt: '202612092359' },
+  { inqryDiv: '1', dminsttCd: 'Z004831', inqryBgnDt: '200001010000', inqryEndDt: '202612092359' },
+  { inqryDiv: '1', dminsttNm: '한국과학기술정보연구원', inqryBgnDt: '200001010000', inqryEndDt: '202612092359' },
+]) {
+  const it = await call(p, '5');
+  for (const x of it.slice(0, 3)) console.log('   ', JSON.stringify(pick(x)));
 }
