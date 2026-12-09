@@ -5,7 +5,7 @@ import { useEffect, useState, type ReactNode } from 'react';
 import { Card } from './layout';
 import { Tip } from './tip';
 import { LoadingBox } from './loading';
-import { fetchMyOrgRegions, fetchRivalProfile, fetchRivalShared, type OrgRegion, type RivalProfile, type RivalShared } from '@/lib/analysis';
+import { fetchMyOrgRegions, fetchRivalMonth, fetchRivalProfile, fetchRivalShared, type OrgRegion, type RivalBid, type RivalProfile, type RivalShared } from '@/lib/analysis';
 import { canonicalRegion, hasSigungu, splitLocation } from '@/lib/data';
 import { useStore } from '@/lib/store';
 import { MapPin } from 'lucide-react';
@@ -36,8 +36,7 @@ const Line = ({ left, right }: { left: ReactNode; right: ReactNode }) => (
 );
 const Title = ({ t, tip }: { t: string; tip?: string }) => <span className="flex items-center gap-1">{t}{tip && <Tip title={t}>{tip}</Tip>}</span>;
 
-type Item = NonNullable<RivalProfile['list']>[number];
-function Result({ i }: { i: Item }) {
+function Result({ i }: { i: RivalBid }) {
   if (i.won) return <span className={`${badge} bg-ok-soft text-ok`}>낙찰</span>;
   if (i.note === 1) return <span className={`${badge} bg-bad-soft text-bad`}>하한 미달</span>;
   if (i.rank) return <span className={`${badge} bg-fill text-sub`}>{i.rank}순위</span>;
@@ -63,11 +62,21 @@ function Monthly({ p }: { p: RivalProfile }) {
   const [n, setN] = useState(10);
   const max = Math.max(1, ...cells.map((c) => (metric === 'bids' ? c.bids : c.amount)));
   const cur = cells.find((c) => c.ym === pick)!;
-  const items = (p.list ?? []).filter((i) => ymOf(i.at) === pick);
-  const cut = items.length < cur.bids; // 내역은 최근 300건까지
+  // 086: 달을 누를 때 그 달 내역을 불러옴 · 실패(086 실행 전 등)하면 예전 저장값(최근 300건)으로
+  const [got, setGot] = useState<{ ym: string; items: RivalBid[] | null } | null>(null);
+  useEffect(() => {
+    let on = true;
+    if (!cur.bids) { setGot({ ym: pick, items: [] }); return; }
+    setGot(null);
+    fetchRivalMonth(p.bizno, pick).then((r) => { if (on) setGot({ ym: pick, items: r }); }).catch(() => { if (on) setGot({ ym: pick, items: null }); });
+    return () => { on = false; };
+  }, [p.bizno, pick, cur.bids]);
+  const live = got?.ym === pick ? got.items : undefined;
+  const items = live ?? (live === null ? (p.list ?? []).filter((i) => ymOf(i.at) === pick) : []);
+  const cut = live === null && items.length < cur.bids; // 예전 저장값은 최근 300건까지
   const small = (on: boolean) => `h-8 rounded-full px-3 text-[13px] font-semibold ${on ? 'bg-fill text-ink' : 'text-mute'}`;
   return (
-    <Card title={<Title t="월별 투찰 · 낙찰" tip="그 회사 전체의 최근 12개월 개찰 기준입니다(우리와 겹친 공고만이 아닙니다). 막대를 누르면 그 달 투찰 내역을 봅니다. 기관은 수요기관 기준이고, 내역은 최근 300건까지 보관합니다." />}>
+    <Card title={<Title t="월별 투찰 · 낙찰" tip="그 회사 전체의 최근 12개월 개찰 기준입니다(우리와 겹친 공고만이 아닙니다). 막대를 누르면 그 달 투찰 내역을 봅니다. 기관은 수요기관 기준입니다." />}>
       <div className="flex gap-1">
         <button type="button" onClick={() => setMetric('bids')} className={small(metric === 'bids')}>투찰 · 낙찰</button>
         <button type="button" onClick={() => setMetric('amount')} className={small(metric === 'amount')}>낙찰 금액</button>
@@ -98,7 +107,7 @@ function Monthly({ p }: { p: RivalProfile }) {
       {metric === 'bids' && <p className="mt-2 flex gap-3 text-[11px] text-mute"><span className="flex items-center gap-1"><i className="h-2 w-2 rounded-sm bg-brand-tint" />투찰</span><span className="flex items-center gap-1"><i className="h-2 w-2 rounded-sm bg-brand" />낙찰</span></p>}
 
       <div className="mt-3 border-t border-line pt-1">
-        {items.length ? (
+        {live === undefined && cur.bids > 0 ? <p className="py-6 text-center text-[13px] text-mute">불러오는 중</p> : items.length ? (
           <ul className="divide-y divide-line">
             {items.slice(0, n).map((i) => (
               <li key={i.id}>
@@ -176,7 +185,7 @@ const canJoin = (loc: string, r: string[]) => {
 };
 
 type SigunRow = { key: string; name: string; rv: number; rw: number; me: number; mine: boolean; blocked: number };
-const REGION_TIP = '발주 기관의 소재지 기준입니다. 나라장터 수요기관 주소를 먼저 쓰고, 주소를 찾지 못한 기관은 기관 이름으로 추정합니다(예: 경상남도교육청 김해교육지원청 → 경남 김해). 둘 다 확인되지 않으면 지역 미상으로 세고, 아래 주요 투찰 기관(최근 300건 기준)에서 확인할 수 있습니다. 진할수록 상대 투찰이 많은 지역이고, 📍는 추천 설정의 우리 소재지입니다. 시도를 누르면 아래에 시군별로 상대와 우리(최근 12개월 투찰)를 비교합니다. 지역 제한은 그 시군에서 상대가 투찰한 공고의 절반 이상이 우리 소재지로는 참가할 수 없는 지역 제한 공고인 경우입니다.';
+const REGION_TIP = '발주 기관의 소재지 기준입니다. 나라장터 수요기관 주소를 먼저 쓰고, 주소를 찾지 못한 기관은 기관 이름으로 추정합니다(예: 경상남도교육청 김해교육지원청 → 경남 김해). 둘 다 확인되지 않으면 지역 미상으로 세고, 아래 주요 투찰 기관(12개월 투찰 상위)에서 확인할 수 있습니다. 진할수록 상대 투찰이 많은 지역이고, 📍는 추천 설정의 우리 소재지입니다. 시도를 누르면 아래에 시군별로 상대와 우리(최근 12개월 투찰)를 비교합니다. 지역 제한은 그 시군에서 상대가 투찰한 공고의 절반 이상이 우리 소재지로는 참가할 수 없는 지역 제한 공고인 경우입니다.';
 
 function Regions({ p }: { p: RivalProfile }) {
   const { profile } = useStore();
@@ -190,6 +199,7 @@ function Regions({ p }: { p: RivalProfile }) {
   const known = total - unknown;
   const topOrgs = (() => {
     const m = new Map<string, [number, number]>();
+    if (p.bid_orgs) return p.bid_orgs.slice(0, 5).map((x) => [x.org, x.bids, x.wins] as const);  // 086: 12개월 전체
     for (const i of p.list ?? []) if (i.org) { const x = m.get(i.org) ?? [0, 0]; x[0]++; if (i.won) x[1]++; m.set(i.org, x); }
     return [...m].sort((a, b) => b[1][0] - a[1][0]).slice(0, 5).map(([o, [n, w]]) => [o, n, w] as const);
   })();
@@ -275,7 +285,7 @@ function Regions({ p }: { p: RivalProfile }) {
       </div>
       </>}
 
-      {/* 주요 투찰 기관 — 지역을 모르는 기관(전국 기관 등)도 여기서 보임 (최근 300건 기준) */}
+      {/* 주요 투찰 기관 — 지역을 모르는 기관(전국 기관 등)도 여기서 보임 (086부터 12개월 전체, 그 전 저장값은 최근 300건) */}
       {topOrgs.length > 0 && (
         <div className="mt-4 border-t border-line pt-3">
           <p className="text-[13px] font-semibold text-sub">주요 투찰 기관</p>

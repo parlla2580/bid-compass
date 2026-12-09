@@ -304,12 +304,29 @@ export interface RivalProfile {
   /** 079(v=2) 추가 — 없으면 예전 저장값 */
   v?: number;
   months?: { ym: string; bids: number; wins: number; amount: number }[];
-  list?: { id: number; title: string; org: string | null; at: string; type: string; won: boolean; amt: number | null; rank: number | null; note: number | null; parts: number | null }[];
+  /** 079~v3: 최근 300건 내역 (086 v4부터 저장 안 함 → fetchRivalMonth) */
+  list?: RivalBid[];
+  /** 086(v=4): 12개월 전체 기준 투찰 상위 기관 10곳 */
+  bid_orgs?: { org: string; bids: number; wins: number }[];
   regions?: { sido: string; bids: number; wins: number }[];
   /** 기초금액대 1: 5천만 미만 · 2: 5천만~1억 · 3: 1억~3억 · 4: 3억~10억 · 5: 10억 이상 */
   bands?: { band: number; bids: number; wins: number }[];
   /** 080(v=3): 발주 기관 소재지(기관 이름으로 추정)별 투찰·낙찰 + 공고 지역 제한 묶음(rl) */
   org_regions?: OrgRegion[];
+}
+export interface RivalBid { id: number; title: string; org: string | null; at: string; type: string; won: boolean; amt: number | null; rank: number | null; note: number | null; parts: number | null }
+const months = new Map<string, Promise<RivalBid[] | null>>();
+/** 그 회사의 한 달 투찰 내역 (086). 실행 전이거나 실패하면 null → 화면은 저장값(list)으로 대체 */
+export function fetchRivalMonth(bizno: number, ym: string): Promise<RivalBid[] | null> {
+  const k = `${bizno}|${ym}`;
+  if (!months.has(k)) {
+    months.set(k, (async () => {
+      const r = await getSupabase().rpc('rival_month_bids', { p_bizno: bizno, p_ym: ym });
+      if (r.error || !Array.isArray(r.data)) { months.delete(k); return null; }
+      return r.data as RivalBid[];
+    })());
+  }
+  return months.get(k)!;
 }
 export interface OrgRegion { sido: string | null; sigun: string | null; bids: number; wins: number; rl?: { r: string[] | null; n: number }[] }
 let myRegions: Promise<{ n: number; items: OrgRegion[] } | null> | null = null;
