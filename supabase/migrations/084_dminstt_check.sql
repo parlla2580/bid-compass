@@ -2,9 +2,10 @@
 --  083 전체 받기 완료(12/9 오후) 뒤: 개찰 기관 이름이 수요기관 이름과 얼마나 일치하는지,
 --  지역을 아는 비율이 이름 추정(org_loc_name) 대비 얼마나 올랐는지, 두 방식이 시도를 다르게 본 경우는 몇인지
 --  대상: 최근 12개월 개찰 (화면의 경쟁사 투찰 지역과 같은 기준 = 수요기관 이름, 없으면 공고 기관 이름)
---  결과는 한 줄(jsonb). 수십 초 걸릴 수 있음
+--  결과는 한 항목 한 줄 표 (목록 항목은 여러 줄). 수십 초 걸릴 수 있음
 set statement_timeout = '5min';
 
+with x as (
 with o as (
   select coalesce(demand_org, org) as org, count(*) as n
   from openings
@@ -53,5 +54,10 @@ select jsonb_build_object(
       cross join lateral (select org_loc(coalesce(op.demand_org, op.org)) as l) z
       where r.bizno = 3148154888 and op.opened_at >= now() - interval '12 months' and op.opened_at <= now()
       group by l[1], l[2] order by count(*) desc limit 5) t)
-) as "수요기관 주소 점검"
-from s;
+) as r
+from s
+)
+select e.key as "항목", coalesce(a.v, e.value #>> '{}') as "값"
+from x cross join jsonb_each(x.r) e
+left join lateral jsonb_array_elements_text(case when jsonb_typeof(e.value) = 'array' then e.value end) a(v) on true
+order by e.key;
