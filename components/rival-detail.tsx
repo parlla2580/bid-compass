@@ -17,6 +17,8 @@ import { fmtShort } from '@/lib/format';
  *  요약(12개월) · 월별 투찰·낙찰(달을 누르면 그 달 내역) · 우리와 겹친 공고 · 참가 지역(시도 타일 지도) · 금액대 ·
  *  주력 시장 · 신규 진출 · 주요 거래 기관(수의계약 포함)
  *  우위 전적·투찰률 습관은 넣지 않음 (12/6 사용자 결정)
+ *  (12/9 사용자 확정) 순서 = 질문 우선순위: 12개월 → 경쟁 관계(겹침·참가 가능·우리 투찰 지역) → 월별 → 주요 거래 기관 →
+ *  겹친 공고 → 신규 진출 → 지역·금액대 → 주력 시장 · 시군별 막대 비교는 숫자가 작아 의미가 없어 삭제
  */
 
 const won = (n: number) => `${fmtShort(n)}원`;
@@ -186,8 +188,7 @@ const canJoin = (loc: string, r: string[]) => {
   return r.some((x) => { const c = canonicalRegion(x); return l === c || l.startsWith(c + ' ') || (!hasSigungu(loc) && c.startsWith(l + ' ')); });
 };
 
-type SigunRow = { key: string; name: string; rv: number; rw: number; me: number; mine: boolean; blocked: number };
-const REGION_TIP = '발주 기관의 소재지 기준입니다. 나라장터 수요기관 주소를 먼저 쓰고, 주소를 찾지 못한 기관은 기관 이름으로 추정합니다(예: 경상남도교육청 김해교육지원청 → 경남 김해). 둘 다 확인되지 않으면 지역 미상으로 세고, 아래 주요 투찰 기관(12개월 투찰 상위)에서 확인할 수 있습니다. 진할수록 상대 투찰이 많은 지역이고, 📍는 추천 설정의 우리 소재지입니다. 시도를 누르면 아래에 시군별로 상대와 우리(최근 12개월 투찰)를 비교합니다. 지역 제한은 그 시군에서 상대가 투찰한 공고의 절반 이상이 우리 소재지로는 참가할 수 없는 지역 제한 공고인 경우입니다.';
+const REGION_TIP = '발주 기관의 소재지 기준입니다. 나라장터 수요기관 주소를 먼저 쓰고, 주소를 찾지 못한 기관은 기관 이름으로 추정합니다(예: 경상남도교육청 김해교육지원청 → 경남 김해). 둘 다 확인되지 않으면 지역 미상으로 세고, 아래 주요 투찰 기관(12개월 투찰 상위)에서 확인할 수 있습니다. 진할수록 상대 투찰이 많은 지역이고, 📍는 추천 설정의 우리 소재지입니다. 울릉도·독도는 오른쪽 위 상자에 경북 값으로 표시합니다. 시도를 누르면 그 시도의 상대·우리 투찰과 상대 투찰 상위 시군을 봅니다.';
 
 function Regions({ p }: { p: RivalProfile }) {
   const { profile } = useStore();
@@ -211,20 +212,8 @@ function Regions({ p }: { p: RivalProfile }) {
   const cur = pick ?? top;
   if (!total) return null;
 
-  // 고른 시도의 시군 비교 — 상대·우리 합집합, 시군 미상은 '기타'
-  const list: SigunRow[] = (() => {
-    const m = new Map<string, SigunRow>();
-    const get = (sg: string | null) => { const k = sg ?? ''; if (!m.has(k)) m.set(k, { key: k, name: sg ?? `${cur} 기타`, rv: 0, rw: 0, me: 0, mine: !!sg && cur === home.sido && sg === home.sigun, blocked: 0 }); return m.get(k)!; };
-    for (const r of rows) if (r.sido === cur) {
-      const x = get(r.sigun); x.rv += r.bids; x.rw += r.wins;
-      if (profile.location) for (const g of r.rl ?? []) if (g.r?.length && !canJoin(profile.location, g.r)) x.blocked += g.n;
-    }
-    for (const r of my?.items ?? []) if (r.sido === cur) get(r.sigun).me += r.bids;
-    if (cur === home.sido && home.sigun) get(home.sigun);
-    return [...m.values()].sort((a, b) => (a.key === '' ? 1 : 0) - (b.key === '' ? 1 : 0) || b.rv - a.rv || b.me - a.me);
-  })();
-  const lmax = Math.max(1, ...list.map((x) => Math.max(x.rv, x.me)));
-  const tag = (x: SigunRow) => !x.key ? null : x.rv && x.me ? ['공통', 'bg-fill text-sub'] : x.rv ? ['상대만', 'bg-brand-soft text-brand'] : x.me ? ['우리만', 'bg-ok-soft text-ok'] : null;
+  // 고른 시도의 상대 투찰 상위 시군 (시군 미상은 제외)
+  const topSg = rows.filter((r) => r.sido === cur && r.sigun).sort((a, b) => b.bids - a.bids).slice(0, 3);
   const rc = rs.get(cur), mc = ms.get(cur);
 
   return (
@@ -251,39 +240,13 @@ function Regions({ p }: { p: RivalProfile }) {
         {home.sido && <span className="flex items-center gap-0.5"><MapPin className="h-3 w-3 text-bad" />우리 소재지</span>}
       </p>
 
-      <div className="mt-4 border-t border-line pt-3">
+      <div className="mt-3 border-t border-line pt-3">
         <p className="flex flex-wrap items-baseline gap-x-2 text-[14px]">
           <b className="font-semibold">{cur}</b>
           <span className="tabular-nums text-sub">상대 투찰 {(rc?.bids ?? 0).toLocaleString()} · 낙찰 {(rc?.wins ?? 0).toLocaleString()}</span>
           {my && <span className="tabular-nums text-mute">우리 투찰 {(mc?.bids ?? 0).toLocaleString()}</span>}
         </p>
-        {my && my.n < 10 && <p className="mt-1"><span className={`${badge} bg-fill text-mute`}>우리 표본 적음 · 12개월 {my.n}건</span></p>}
-        <ul className="mt-2 space-y-2.5">
-          {list.slice(0, 12).map((x) => {
-            const t = tag(x);
-            return (
-              <li key={x.key || 'etc'}>
-                <div className="flex items-center gap-1.5 text-[13px]">
-                  <span className={`truncate ${x.key ? 'font-medium' : 'text-mute'}`}>{x.name}</span>
-                  {x.mine && <span className={`${badge} bg-bad-soft text-bad`}>우리 소재지</span>}
-                  {t && <span className={`${badge} ${t[1]}`}>{t[0]}</span>}
-                  {x.rv > 0 && x.blocked * 2 >= x.rv && <span className={`${badge} bg-caution-soft text-caution`}>지역 제한</span>}
-                </div>
-                <div className="mt-1 grid grid-cols-[28px_1fr_32px] items-center gap-x-1.5 gap-y-1 text-[11px] tabular-nums">
-                  <span className="text-mute">상대</span>
-                  <span className="h-2 overflow-hidden rounded-full bg-fill"><span className="block h-full rounded-full bg-brand" style={{ width: `${(x.rv / lmax) * 100}%` }} /></span>
-                  <span className="text-right text-sub">{x.rv}</span>
-                  {my && <>
-                    <span className="text-mute">우리</span>
-                    <span className="h-2 overflow-hidden rounded-full bg-fill"><span className="block h-full rounded-full bg-ok" style={{ width: `${(x.me / lmax) * 100}%` }} /></span>
-                    <span className="text-right text-sub">{x.me}</span>
-                  </>}
-                </div>
-              </li>
-            );
-          })}
-        </ul>
-        {list.length > 12 && <p className="mt-2 text-[12px] text-mute">외 {list.length - 12}곳</p>}
+        {topSg.length > 0 && <p className="mt-1 text-[13px] tabular-nums text-mute">{topSg.map((r) => `${r.sigun} ${r.bids}`).join(' · ')}</p>}
       </div>
       </>}
 
@@ -301,6 +264,45 @@ function Regions({ p }: { p: RivalProfile }) {
           </ul>
         </div>
       )}
+    </Card>
+  );
+}
+
+const REL_TIP = '최근 12개월 기준입니다. 겹침은 우리 회사와 이 회사가 함께 투찰한 공고 수이고, 비율은 이 회사 전체 투찰 중 그 비중입니다. 비중이 높을수록 우리 시장에 집중한 회사입니다. 참가 가능은 이 회사가 투찰한 공고 중 우리 소재지(추천 설정)로도 참가할 수 있는 공고의 비율이며, 공고의 지역 제한만 봅니다(업종 면허·실적 제한은 보지 않음). 우리 투찰 지역은 이 회사 투찰 중 우리가 최근 12개월 투찰한 시군(발주 기관 소재지)에서 나온 비율입니다.';
+/** 경쟁 관계 — '진짜 경쟁자인가' (12/9 사용자 확정) */
+function Relation({ p }: { p: RivalProfile }) {
+  const { profile } = useStore();
+  const [sh, setSh] = useState<RivalShared | null | undefined>(undefined);
+  const [my, setMy] = useState<{ n: number; items: OrgRegion[] } | null | undefined>(undefined);
+  useEffect(() => { fetchRivalShared(p.bizno).then(setSh).catch(() => setSh(null)); }, [p.bizno]);
+  useEffect(() => { fetchMyOrgRegions().then(setMy).catch(() => setMy(null)); }, []);
+  const rows = p.org_regions ?? [];
+  // 참가 가능 — 지역 제한 묶음(rl) 기준 · 제한 없음(r null)은 참가 가능
+  let can = 0, all = 0;
+  if (profile.location) for (const r of rows) for (const g of r.rl ?? []) { all += g.n; if (!g.r?.length || canJoin(profile.location, g.r)) can += g.n; }
+  // 우리 투찰 지역 — 같은 시도·시군
+  const mine = new Set((my?.items ?? []).filter((r) => r.sido).map((r) => `${r.sido}|${r.sigun ?? ''}`));
+  const known = rows.filter((r) => r.sido).reduce((s, r) => s + r.bids, 0);
+  const inMine = rows.filter((r) => r.sido && mine.has(`${r.sido}|${r.sigun ?? ''}`)).reduce((s, r) => s + r.bids, 0);
+  const pct = (a: number, b: number) => `${Math.round((a / b) * 100)}%`;
+  const cells: { k: string; v: string; sub: string }[] = [];
+  if (sh) cells.push({ k: '겹침', v: `${sh.n.toLocaleString()}건`, sub: p.bids ? `비중 ${pct(sh.n, p.bids)}` : '' });
+  if (all > 0) cells.push({ k: '참가 가능', v: pct(can, all), sub: '지역 제한 기준' });
+  if (my && my.n > 0 && known > 0) cells.push({ k: '우리 투찰 지역', v: pct(inMine, known), sub: '상대 투찰 중' });
+  if (sh === undefined || my === undefined) return <LoadingBox className="h-24" />;
+  if (!cells.length) return null;
+  return (
+    <Card title={<Title t="경쟁 관계" tip={REL_TIP} />} aside={<span className="text-[13px] text-mute">12개월</span>}>
+      <div className={`grid gap-2 ${cells.length === 3 ? 'grid-cols-3' : cells.length === 2 ? 'grid-cols-2' : 'grid-cols-1'}`}>
+        {cells.map((c) => (
+          <div key={c.k} className={tile}>
+            <p className="text-[12px] text-mute">{c.k}</p>
+            <p className="text-[18px] font-bold tabular-nums">{c.v}</p>
+            {c.sub && <p className="text-[12px] tabular-nums text-mute">{c.sub}</p>}
+          </div>
+        ))}
+      </div>
+      {my && my.n > 0 && my.n < 10 && <p className="mt-2"><span className={`${badge} bg-fill text-mute`}>우리 표본 적음 · 12개월 {my.n}건</span></p>}
     </Card>
   );
 }
@@ -352,21 +354,20 @@ export function RivalDetail({ bizno, mySegs, onName }: { bizno: number; mySegs: 
         </div>
       </Card>
 
+      {v2 && p.org_regions && <Relation p={p} />}
       {v2 && <Monthly p={p} />}
-      <Shared bizno={bizno} />
-      {v2 && (p.org_regions ? <Regions p={p} /> : null)}
-      {v2 && <Bands p={p} />}
-
-      <Card title="주력 시장">
-        {p.markets.length ? (
-          <ul className="-my-1">{p.markets.map((m) => (
-            <Line key={m.key}
-              left={<><span className="shrink-0 text-[12px] text-mute">{m.type}</span><span className="truncate">{m.name ?? m.key}</span>{mySegs.has(m.key) && <span className={`${badge} bg-brand-soft text-brand`}>우리 시장</span>}</>}
-              right={`투찰 ${m.bids} · 낙찰 ${m.wins}`} />
-          ))}</ul>
-        ) : none('분류된 시장 없음')}
+      <Card title={<Title t="주요 거래 기관" tip="최근 12개월 낙찰 금액 상위 기관(개찰 기준)과, 계약 데이터의 수의계약 거래처입니다." />}>
+        {p.top_orgs.length ? (
+          <ul className="-my-1">{p.top_orgs.map((o) => <Line key={o.org} left={<><span className={`${badge} bg-ok-soft text-ok`}>낙찰</span><OrgLink org={o.org} /></>} right={`${o.wins}건 · ${won(o.amount)}`} />)}</ul>
+        ) : none('최근 12개월 낙찰 없음')}
+        {p.sui.length > 0 && (
+          <>
+            <p className="mt-3 flex items-center justify-between border-t border-line pt-3 text-[12px] text-mute"><span>수의계약 거래처</span><span className="tabular-nums">{p.sui_n.toLocaleString()}건 · {won(p.sui_amount)}</span></p>
+            <ul>{p.sui.map((o) => <Line key={o.org} left={<><span className={`${badge} bg-caution-soft text-caution`}>수의계약</span><OrgLink org={o.org} /></>} right={`${o.n}건 · ${won(o.amount)}`} />)}</ul>
+          </>
+        )}
       </Card>
-
+      <Shared bizno={bizno} />
       <Card title="신규 진출" aside={<span className="text-[13px] text-mute">최근 90일 · {news}건</span>}>
         {news ? (
           <ul className="-my-1">
@@ -381,18 +382,20 @@ export function RivalDetail({ bizno, mySegs, onName }: { bizno: number; mySegs: 
           </ul>
         ) : none('신규 진출 없음')}
       </Card>
+      {v2 && (p.org_regions ? <Regions p={p} /> : null)}
+      {v2 && <Bands p={p} />}
 
-      <Card title={<Title t="주요 거래 기관" tip="최근 12개월 낙찰 금액 상위 기관(개찰 기준)과, 계약 데이터의 수의계약 거래처입니다." />}>
-        {p.top_orgs.length ? (
-          <ul className="-my-1">{p.top_orgs.map((o) => <Line key={o.org} left={<><span className={`${badge} bg-ok-soft text-ok`}>낙찰</span><OrgLink org={o.org} /></>} right={`${o.wins}건 · ${won(o.amount)}`} />)}</ul>
-        ) : none('최근 12개월 낙찰 없음')}
-        {p.sui.length > 0 && (
-          <>
-            <p className="mt-3 flex items-center justify-between border-t border-line pt-3 text-[12px] text-mute"><span>수의계약 거래처</span><span className="tabular-nums">{p.sui_n.toLocaleString()}건 · {won(p.sui_amount)}</span></p>
-            <ul>{p.sui.map((o) => <Line key={o.org} left={<><span className={`${badge} bg-caution-soft text-caution`}>수의계약</span><OrgLink org={o.org} /></>} right={`${o.n}건 · ${won(o.amount)}`} />)}</ul>
-          </>
-        )}
+      <Card title="주력 시장">
+        {p.markets.length ? (
+          <ul className="-my-1">{p.markets.map((m) => (
+            <Line key={m.key}
+              left={<><span className="shrink-0 text-[12px] text-mute">{m.type}</span><span className="truncate">{m.name ?? m.key}</span>{mySegs.has(m.key) && <span className={`${badge} bg-brand-soft text-brand`}>우리 시장</span>}</>}
+              right={`투찰 ${m.bids} · 낙찰 ${m.wins}`} />
+          ))}</ul>
+        ) : none('분류된 시장 없음')}
       </Card>
+
+
     </div>
   );
 }

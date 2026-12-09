@@ -343,10 +343,16 @@ export function fetchMyOrgRegions() {
 }
 export interface RivalShared { n: number; items: { id: number; title: string; org: string | null; at: string; parts: number | null; winner: string | null }[] }
 /** 우리와 같은 공고에 투찰한 최근 12개월 (079). 실행 전이면 null */
-export async function fetchRivalShared(bizno: number): Promise<RivalShared | null> {
-  const r = await getSupabase().rpc('rival_shared', { p_bizno: bizno });
-  if (r.error || !r.data?.verified) return null;
-  return { n: r.data.n ?? 0, items: r.data.items ?? [] };
+const shareds = new Map<number, Promise<RivalShared | null>>();
+export function fetchRivalShared(bizno: number): Promise<RivalShared | null> {
+  if (!shareds.has(bizno)) {
+    shareds.set(bizno, (async () => {
+      const r = await getSupabase().rpc('rival_shared', { p_bizno: bizno });
+      if (r.error || !r.data?.verified) { shareds.delete(bizno); return null; }
+      return { n: r.data.n ?? 0, items: r.data.items ?? [] };
+    })());
+  }
+  return shareds.get(bizno)!;
 }
 const profiles = new Map<number, Promise<RivalProfile | 'timeout' | null>>();
 /** 'timeout' = 투찰이 아주 많은 회사라 계산 시간(20초) 초과 (1건당 약 4ms, 12/8 측정) */
