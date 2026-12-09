@@ -9,6 +9,7 @@ import { fetchMyOrgRegions, fetchRivalProfile, fetchRivalShared, type OrgRegion,
 import { canonicalRegion, hasSigungu, splitLocation } from '@/lib/data';
 import { useStore } from '@/lib/store';
 import { MapPin } from 'lucide-react';
+import { KoreaMap } from './korea-map';
 import { fmtShort } from '@/lib/format';
 
 /*
@@ -154,15 +155,6 @@ function Shared({ bizno }: { bizno: number }) {
   );
 }
 
-/* 시도 타일 지도 — 대략적인 위치 (열, 행) */
-const SIDO: [string, number, number][] = [
-  ['서울', 1, 0], ['강원', 2, 0],
-  ['인천', 0, 1], ['경기', 1, 1], ['충북', 2, 1], ['경북', 3, 1],
-  ['충남', 0, 2], ['세종', 1, 2], ['대전', 2, 2], ['대구', 3, 2],
-  ['전북', 0, 3], ['경남', 2, 3], ['울산', 3, 3],
-  ['광주', 0, 4], ['전남', 1, 4], ['부산', 3, 4],
-  ['제주', 0, 5],
-];
 /** 추천 설정 소재지('경상남도 창원시 의창구') → 지도 칸 이름('경남', '창원') */
 const SIDO_SHORT: Record<string, string> = {
   서울특별시: '서울', 부산광역시: '부산', 대구광역시: '대구', 인천광역시: '인천', 대전광역시: '대전', 울산광역시: '울산', 세종특별자치시: '세종',
@@ -201,7 +193,6 @@ function Regions({ p }: { p: RivalProfile }) {
     for (const i of p.list ?? []) if (i.org) { const x = m.get(i.org) ?? [0, 0]; x[0]++; if (i.won) x[1]++; m.set(i.org, x); }
     return [...m].sort((a, b) => b[1][0] - a[1][0]).slice(0, 5).map(([o, [n, w]]) => [o, n, w] as const);
   })();
-  const max = Math.max(1, ...[...rs.values()].map((x) => x.bids));
   const home = myPlace(profile.location);
   const top = [...rs].sort((a, b) => b[1].bids - a[1].bids)[0]?.[0] ?? home.sido;
   const [pick, setPick] = useState<string | null>(null);
@@ -221,7 +212,6 @@ function Regions({ p }: { p: RivalProfile }) {
     return [...m.values()].sort((a, b) => (a.key === '' ? 1 : 0) - (b.key === '' ? 1 : 0) || b.rv - a.rv || b.me - a.me);
   })();
   const lmax = Math.max(1, ...list.map((x) => Math.max(x.rv, x.me)));
-  const tone = (n: number) => { const x = n / max; return !n ? 'bg-fill text-mute' : x > 0.66 ? 'bg-brand text-white' : x > 0.33 ? 'bg-brand/60 text-white' : x > 0.1 ? 'bg-brand-tint text-brand-strong' : 'bg-brand-soft text-brand'; };
   const tag = (x: SigunRow) => !x.key ? null : x.rv && x.me ? ['공통', 'bg-fill text-sub'] : x.rv ? ['상대만', 'bg-brand-soft text-brand'] : x.me ? ['우리만', 'bg-ok-soft text-ok'] : null;
   const rc = rs.get(cur), mc = ms.get(cur);
 
@@ -233,18 +223,15 @@ function Regions({ p }: { p: RivalProfile }) {
           <span className="text-mute">기관 소재지 확인 불가</span>
         </p>
       ) : <>
-      <div className="mx-auto grid max-w-[300px] grid-cols-4 gap-1.5">
-        {SIDO.map(([sd, c, r]) => {
-          const n = rs.get(sd)?.bids ?? 0;
-          return (
-            <button key={sd} type="button" onClick={() => setPick(sd)} style={{ gridColumn: c + 1, gridRow: r + 1 }}
-              className={`relative flex h-12 flex-col items-center justify-center rounded-lg text-[12px] leading-tight ${tone(n)} ${cur === sd ? 'ring-2 ring-ink ring-offset-1' : ''}`}>
-              {home.sido === sd && <MapPin aria-label="우리 소재지" className="absolute right-0.5 top-0.5 h-3.5 w-3.5 fill-white text-bad" />}
-              <span className="font-semibold">{sd}</span>
-              <span className="tabular-nums opacity-80">{n ? n.toLocaleString() : '·'}</span>
-            </button>
-          );
-        })}
+      <KoreaMap values={new Map([...rs].map(([k, v]) => [k, v.bids]))} pick={cur} home={home.sido} onPick={setPick} />
+      {/* 상위 시도 칩 — 지도에서 작은 광역시도 바로 고를 수 있게 */}
+      <div className="mt-2 flex flex-wrap justify-center gap-1.5">
+        {[...rs].sort((x, y) => y[1].bids - x[1].bids).slice(0, 6).map(([sd, v]) => (
+          <button key={sd} type="button" onClick={() => setPick(sd)}
+            className={`h-7 rounded-full px-2.5 text-[12px] tabular-nums ${cur === sd ? 'bg-ink text-white' : 'bg-fill text-sub'}`}>
+            {sd} {v.bids.toLocaleString()}
+          </button>
+        ))}
       </div>
       <p className="mt-2 flex flex-wrap justify-center gap-x-3 text-[11px] text-mute">
         <span>상대 투찰 {total.toLocaleString()}건</span>
