@@ -71,7 +71,9 @@ function Monthly({ p }: { p: RivalProfile }) {
     fetchRivalMonth(p.bizno, pick).then((r) => { if (on) setGot({ ym: pick, items: r }); }).catch(() => { if (on) setGot({ ym: pick, items: null }); });
     return () => { on = false; };
   }, [p.bizno, pick, cur.bids]);
-  const live = got?.ym === pick ? got.items : undefined;
+  // 막대(months)는 '지금부터 12개월' 기준이라 맨 앞 달은 일부만 셈 → 내역도 같은 범위로 자름
+  const from = (() => { const d = new Date(); d.setMonth(d.getMonth() - 12); return d.getTime(); })();
+  const live = got?.ym === pick ? got.items?.filter((i) => new Date(i.at).getTime() >= from) ?? null : undefined;
   const items = live ?? (live === null ? (p.list ?? []).filter((i) => ymOf(i.at) === pick) : []);
   const cut = live === null && items.length < cur.bids; // 예전 저장값은 최근 300건까지
   const small = (on: boolean) => `h-8 rounded-full px-3 text-[13px] font-semibold ${on ? 'bg-fill text-ink' : 'text-mute'}`;
