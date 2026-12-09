@@ -332,9 +332,9 @@ function AnalysisMenu({ year, items, full, onView }: { year: number; items: Year
     const sized = done.filter((i) => i.participants);
     if (sized.length >= 5) {
       const won = sized.filter((i) => i.won).length, exp = sized.reduce((x, i) => x + 1 / i.participants!, 0);
-      // 2026-12-08 사용자: '66 / 기대 39.6'은 이해하기 어려움 → '평균 업체 대비 N배' 하나로
+      // 2026-12-08 사용자: '66 / 기대 39.6'·'평균 업체 40.4건'도 이해하기 어려움 → 건수 대신 낙찰률 두 개(우리 vs 참가 업체 평균)
       const x = exp ? won / exp : 0;
-      out.push({ v: 'comp', sub: `낙찰 ${won}건 · 평균 업체 ${exp.toFixed(1)}건`,
+      out.push({ v: 'comp', sub: `우리 낙찰률 ${pctR(won / sized.length)} · 참가 업체 평균 ${pctR(exp / sized.length)}`,
         value: exp >= 2
           ? <span className={x >= 1.2 ? 'text-ok' : x <= 0.8 ? 'text-bad' : ''}>{x.toFixed(1)}<span className="font-medium text-mute">배</span></span>
           : <span className="text-[12px] font-semibold text-mute">표본 적음</span> });
@@ -365,6 +365,8 @@ const Bar = ({ v, tone = 'bg-brand' }: { v: number; tone?: string }) => (
   <div className="h-2 rounded-full bg-fill"><div className={`h-2 rounded-full ${tone}`} style={{ width: `${Math.max(0, Math.min(1, v)) * 100}%` }} /></div>
 );
 const pct0 = (v: number) => `${Math.round(v * 100)}%`;
+/** 낙찰률 — 10% 미만은 소수 한 자리 (참가 업체 평균은 1~2%대가 많음) */
+const pctR = (v: number) => (v < 0.1 ? `${(v * 100).toFixed(1)}%` : `${Math.round(v * 100)}%`);
 
 /** 경쟁 규모별 낙찰률 vs 추첨 기대 — 사정률 추첨이라 '참가 수 대비 얼마나 땄나'가 실력에 더 가까움 (12/1 측정) */
 function CompSizeCard({ items }: { items: YearBidItem[] }) {
@@ -380,10 +382,10 @@ function CompSizeCard({ items }: { items: YearBidItem[] }) {
   const maxR = Math.max(0.01, ...rows.map((r) => r.won / r.n));
   return (
     <Card title={<span className="flex items-center gap-1.5">경쟁 규모별 낙찰률
-      <Tip title="평균 업체 대비">평균 업체는 참가한 모든 업체가 같은 확률로 낙찰된다고 볼 때, 같은 공고들에서 한 업체가 받는 낙찰 건수입니다(개찰마다 1 ÷ 참가 업체 수를 더한 값). 1.0배면 평균 수준, 1.7배면 평균 업체보다 1.7배 더 낙찰했다는 뜻입니다. 사정률이 추첨으로 정해져 참가 업체 수가 낙찰 가능성을 크게 좌우하므로, 낙찰 건수만 보는 것보다 이 비교가 실력에 더 가깝습니다. 건수가 적으면 우연일 수 있고, 1순위 뒤 심사에서 바뀐 결과도 포함합니다.</Tip></span>}>
+      <Tip title="참가 업체 평균">모든 참가 업체가 같은 확률로 낙찰된다고 볼 때의 낙찰률입니다. 10곳이 참가한 공고는 10%, 100곳이 참가한 공고는 1%이며, 우리가 투찰한 공고마다 이 값을 평균했습니다. 우리 낙찰률이 참가 업체 평균의 1.7배면 같은 경쟁 조건에서 평균보다 1.7배 자주 낙찰했다는 뜻입니다. 사정률이 추첨으로 정해져 참가 업체 수가 낙찰 가능성을 크게 좌우하므로 낙찰 건수보다 이 비교가 실력에 더 가깝습니다. 건수가 적으면 우연일 수 있고, 1순위 뒤 심사에서 바뀐 결과도 포함합니다.</Tip></span>}>
       <div className="grid grid-cols-3 gap-2">
-        <div className="rounded-2xl bg-fill px-3 py-3"><p className="text-[12px] text-mute">실제 낙찰</p><p className="mt-0.5 text-[20px] font-bold tabular-nums text-brand">{won}<span className="text-[13px] font-medium text-mute">건</span></p></div>
-        <div className="rounded-2xl bg-fill px-3 py-3"><p className="text-[12px] text-mute">평균 업체</p><p className="mt-0.5 text-[20px] font-bold tabular-nums">{exp.toFixed(1)}<span className="text-[13px] font-medium text-mute">건</span></p></div>
+        <div className="rounded-2xl bg-fill px-3 py-3"><p className="text-[12px] text-mute">우리 낙찰률</p><p className="mt-0.5 text-[20px] font-bold tabular-nums text-brand">{pctR(won / base.length)}</p><p className="text-cap tabular-nums text-mute">{base.length}건 중 {won}건</p></div>
+        <div className="rounded-2xl bg-fill px-3 py-3"><p className="text-[12px] text-mute">참가 업체 평균</p><p className="mt-0.5 text-[20px] font-bold tabular-nums">{pctR(exp / base.length)}</p><p className="text-cap text-mute">추첨 확률</p></div>
         {/* 기대가 2건 미만이면 1~2건 낙찰로 배수가 크게 흔들림 → 배수 대신 '표본 적음' */}
         <div className="rounded-2xl bg-fill px-3 py-3"><p className="text-[12px] text-mute">평균 대비</p>
           {exp >= 2
@@ -401,11 +403,11 @@ function CompSizeCard({ items }: { items: YearBidItem[] }) {
                 <span className="flex items-center gap-1.5 tabular-nums text-mute">
                   {r.n >= 10 && r.exp >= 2 && x >= 1.5 && <span className="rounded bg-ok/10 px-1.5 py-0.5 text-cap font-semibold text-ok">평균 이상</span>}
                   {r.n >= 10 && r.exp >= 2 && x <= 0.5 && <span className="rounded bg-bad/10 px-1.5 py-0.5 text-cap font-semibold text-bad">평균 이하</span>}
-                  {r.won}/{r.n}건 · <b className="font-semibold text-ink">{pct0(rt)}</b>
+                  {r.won}/{r.n}건 · <b className="font-semibold text-ink">{pctR(rt)}</b>
                 </span>
               </div>
               <Bar v={rt / maxR} />
-              <p className="mt-1 text-[12px] tabular-nums text-mute">평균 업체 {r.exp < 0.05 ? '0.1건 미만' : `${r.exp.toFixed(1)}건`}</p>
+              <p className="mt-1 text-[12px] tabular-nums text-mute">참가 업체 평균 {pctR(r.exp / r.n)}</p>
             </li>
           );
         })}
