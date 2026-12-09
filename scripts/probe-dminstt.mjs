@@ -19,20 +19,17 @@ async function call(p, rows = '2') {
   return items;
 }
 
-// ① 기간을 넓혀 전체 건수
-for (const [b, e] of [['200001010000', '202612092359'], ['201001010000', '202612092359'], ['202501010000', '202612092359']]) {
-  const it = await call({ inqryDiv: '1', inqryBgnDt: b, inqryEndDt: e });
-  if (it[0]) console.log('   첫 줄', JSON.stringify(pick(it[0])));
+// 3차 (2026-12-09): 2차에서 1년 이상 범위는 07(입력범위 초과), 코드만 넣으면 08(필수값) → 한 달 단위·옛 날짜·코드+한 달 확인
+for (const [b, e] of [['202611010000', '202611302359'], ['202610010000', '202611302359'], ['200501010000', '200501312359'], ['200201010000', '200201312359'], ['201201010000', '201201312359']]) {
+  const it = await call({ inqryDiv: '1', inqryBgnDt: b, inqryEndDt: e }, '999');
+  if (it[0]) console.log('   첫 줄', JSON.stringify(pick(it[0])), '· 시도 있는 비율', it.filter((x) => x.rgnNm).length + '/' + it.length);
 }
-// ② 한 번에 받을 수 있는 줄 수
-await call({ inqryDiv: '1', inqryBgnDt: '202501010000', inqryEndDt: '202612092359' }, '999');
-// ③ 코드·이름 조회 변수 후보 (한국과학기술정보연구원 Z004831)
 for (const p of [
-  { inqryDiv: '2', dminsttCd: 'Z004831', inqryBgnDt: '200001010000', inqryEndDt: '202612092359' },
-  { inqryDiv: '2', dminsttCd: 'Z004831' },
-  { inqryDiv: '3', dminsttNm: '한국과학기술정보연구원', inqryBgnDt: '200001010000', inqryEndDt: '202612092359' },
-  { inqryDiv: '1', dminsttCd: 'Z004831', inqryBgnDt: '200001010000', inqryEndDt: '202612092359' },
-  { inqryDiv: '1', dminsttNm: '한국과학기술정보연구원', inqryBgnDt: '200001010000', inqryEndDt: '202612092359' },
+  { inqryDiv: '2', inqryBgnDt: '202611010000', inqryEndDt: '202611302359' },
+  { inqryDiv: '2', dminsttCd: 'Z004831', inqryBgnDt: '202611010000', inqryEndDt: '202611302359' },
+  { inqryDiv: '1', dminsttCd: 'Z004831', inqryBgnDt: '202611010000', inqryEndDt: '202611302359' },
+  { inqryDiv: '3', dminsttNm: '한국과학기술정보연구원', inqryBgnDt: '202611010000', inqryEndDt: '202611302359' },
+  { inqryDiv: '2', dminsttCd: 'Z004831', inqryBgnDt: '202612010000', inqryEndDt: '202612092359' },
 ]) {
   const it = await call(p, '5');
   for (const x of it.slice(0, 3)) console.log('   ', JSON.stringify(pick(x)));
