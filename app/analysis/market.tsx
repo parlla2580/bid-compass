@@ -4,6 +4,7 @@ import { RivalSection } from '@/components/rivals';
 import { RivalDetail } from '@/components/rival-detail';
 import { FavStar } from '@/components/fav-star';
 import { MarketFlowView, MissedView } from './market-flow';
+import { GroupView } from './group';
 import Link from 'next/link';
 import { useEffect, useMemo, useState } from 'react';
 import { ChevronRight, Lightbulb } from 'lucide-react';
@@ -31,8 +32,8 @@ const chip = (on: boolean) => `h-9 shrink-0 rounded-full px-3.5 text-[14px] font
 /*
  * 2026-12-08 UI 개편: 카드 늘어놓기 → 시장 고르기 + 핵심 숫자 3칸 + '시장 분석' 메뉴(줄마다 핵심 숫자) → 하위 화면(?tab=market&view=)
  */
-export type MarketView = 'win' | 'flow' | 'missed' | 'rivals';
-export const MARKET_VIEWS: Record<MarketView, string> = { win: '강점 구간', flow: '시장 흐름', missed: '미참여 공고', rivals: '경쟁사' };
+export type MarketView = 'win' | 'flow' | 'missed' | 'rivals' | 'group';
+export const MARKET_VIEWS: Record<MarketView, string> = { win: '강점 구간', flow: '시장 흐름', missed: '미참여 공고', rivals: '경쟁사', group: '업종 그룹' };
 
 export function MarketSection({ view = null, onView }: { view?: MarketView | null; onView: (v: MarketView | null) => void }) {
   const [m, setM] = useState<MyMarket | null | undefined>(undefined);
@@ -95,6 +96,15 @@ export function MarketSection({ view = null, onView }: { view?: MarketView | nul
       </section>
     );
   }
+  // 업종 그룹 (088) — 투찰 시장이 아니라 업종·지역 묶음이라 시장 고르기 없음
+  if (view === 'group') {
+    return (
+      <section className="space-y-3 lg:space-y-4">
+        <SubHeader title="업종 그룹" sub="같은 업종·지역 업체 · 최근 12개월" onBack={() => onView(null)} />
+        <GroupView verified />
+      </section>
+    );
+  }
   if (view) {
     const bySeg = view === 'flow' || view === 'missed';
     return (
@@ -125,6 +135,7 @@ export function MarketSection({ view = null, onView }: { view?: MarketView | nul
   if (missed === undefined || (missed && missed.total)) rows.push({ v: 'missed', sub: missed ? `최근 ${missed.days}일 · 미참여 기관 ${missed.missed_orgs.length}곳` : '불러오는 중',
     value: missed ? <>{(missed.total - missed.joined).toLocaleString()}<span className="font-medium text-mute">건</span></> : undefined });
   rows.push({ v: 'rivals', sub: '주요 경쟁사 · 신규 진입 · 최근 30일 변화' });
+  rows.push({ v: 'group', sub: '같은 업종·지역 업체 · 공고·참가·상위 업체' });
 
   return (
     <section className="space-y-3 lg:space-y-4">

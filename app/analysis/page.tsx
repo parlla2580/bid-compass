@@ -11,6 +11,7 @@ import { Card, Header, PageTitle, Shell } from '@/components/layout';
 import { BTN_PRIMARY } from '@/components/ui';
 import { fetchMyReport, type BidReport } from '@/lib/analysis';
 import { MARKET_VIEWS, MarketSection, type MarketView } from './market';
+import { GroupView } from './group';
 import { PeersCard } from './peers';
 import { RateCompareCard } from './rate-compare';
 import { useJudged, useStore } from '@/lib/store';
@@ -122,6 +123,18 @@ export default function AnalysisPage() {
     );
   } else if (error) { console.warn('분석 불러오기 실패:', error); body = <p className="rounded-box bg-white p-5 text-[15px] text-sub">잠시 뒤 다시 시도해 주세요 <span className="text-mute">· 분석 불러오기 실패</span></p>; }
   else if (!report) body = <LoadingBox className="h-40" />;
+  // 회사 미확인·투찰 이력 없음 — 시장 분석은 업종 그룹이 본문 (2026-12-15, 088)
+  else if (tab === 'market' && (!report.verified || !report.total)) {
+    body = (
+      <section className="space-y-3 lg:max-w-[760px] lg:space-y-4">
+        <div className="px-1 pt-4">
+          <h2 className="text-t4 font-bold">업종 그룹</h2>
+          <p className="mt-1 text-t7 text-mute">같은 업종·지역 업체 · 최근 12개월{report.verified ? '' : ' · 추천 설정 업종·품목 기준'}</p>
+        </div>
+        <GroupView verified={!!report.verified} />
+      </section>
+    );
+  }
   else if (!report.verified) {
     body = (
       <Empty title="회사 확인 후 열림" text="우리 회사 입찰 기록 · 확인된 회원 본인만" note="타사 기록 조회 불가">
