@@ -115,6 +115,11 @@ function costCols(b) {
 }
 
 /* ---------- API 호출 (재시도 + 페이지 넘김) ---------- */
+// 연결 오류(API 서버 응답 없음) — 12/10~15 '전부 fetch failed' 실패가 6번, 몇 분씩 이어짐 → 길게 기다리며 재시도
+const NET_RE = /fetch failed|timeout|aborted|ECONN|ENOTFOUND|EAI_AGAIN|socket|network/i;
+const NET_WAIT = [15e3, 45e3, 90e3];
+let netDown = false; // 이번 실행에서 연결 재시도를 다 쓰면 뒤 호출은 바로 실패 (청크 재시도 때 다시 풂)
+
 async function call(url) {
   for (let attempt = 1; attempt <= 4; attempt++) {
     apiCalls++;
@@ -127,8 +132,10 @@ async function call(url) {
         ?? json.OpenAPI_ServiceResponse?.cmmMsgHeader?.returnAuthMsg ?? text.slice(0, 200);
       throw new Error(`API 오류: ${err}`);
     } catch (e) {
+      const net = e.name === 'TimeoutError' || NET_RE.test(e.message);
+      if (net && (attempt === 4 || netDown)) { netDown = true; throw e; }
       if (attempt === 4 || /서비스키|SERVICE_KEY/.test(e.message)) throw e;
-      await sleep(2000 * attempt);
+      await sleep(net ? NET_WAIT[attempt - 1] : 2000 * attempt);
     }
   }
 }
@@ -921,6 +928,20 @@ async function main() {
     if (RANGE_FROM && s > from.getTime()) await sleep(Number(process.env.BACKFILL_PAUSE_SEC ?? 30) * 1000); // DB 쉬어 가기
     if (LONG) console.log(`- 구간 ${ymdhm(a)} ~ ${ymdhm(b)}`);
     await collectChunk(sb, a, b, result, (m) => result.errors.push(m));
+  }
+  // 매시 수집이 연결 오류로만 실패하면 3분 뒤 실패한 부분만 한 번 더 (같은 구간이라 저장은 덮어쓰기)
+  if (!LONG && result.errors.length && result.errors.every((m) => NET_RE.test(m))) {
+    const PART = { '공고': 'notices', '개찰': 'openings', '계약': 'contracts', '계약 세부': 'contracts', '사전규격': 'prespecs' };
+    const parts = [...new Set(result.errors.map((m) => PART[m.split('(')[0]]).filter(Boolean))];
+    console.log(`연결 오류 — 3분 뒤 다시 시도: ${parts.join(', ')}`);
+    await sleep(180e3);
+    netDown = false;
+    const again = [];
+    for (let s = from.getTime(); s < to.getTime(); s += CHUNK) {
+      await collectChunk(sb, new Date(s), new Date(Math.min(s + CHUNK, to.getTime())), result, (m) => again.push(m), parts);
+    }
+    console.log(again.length ? `  다시 시도도 실패 ${again.length}건` : '  다시 시도 성공');
+    result.errors = again;
   }
 
   // 공고 목록 스냅샷 — 공고 저장 직후에 만들어, 오래 걸리는 투찰 순위 수집을 기다리지 않게
