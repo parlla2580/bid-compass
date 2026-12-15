@@ -9,7 +9,7 @@ import { Badge } from '@/components/list-row';
 import { LoadingBox } from '@/components/loading';
 import { useStore } from '@/lib/store';
 import { rivalHref } from '@/lib/analysis';
-import { fetchGroup, fetchMyGroupKeys, groupPicks, scopeLabel, type GroupPick, type GroupStats } from '@/lib/group';
+import { fetchGroup, fetchMyGroupKeys, groupLoc, groupPicks, scopeLabel, type GroupPick, type GroupStats } from '@/lib/group';
 import { fmtShort } from '@/lib/format';
 
 /*
@@ -30,7 +30,7 @@ export function useGroupPicks(verified: boolean) {
   const [ours, setOurs] = useState<{ type: string; gkey: string; name: string | null }[] | undefined>(verified ? undefined : []);
   useEffect(() => { if (verified) fetchMyGroupKeys().then(setOurs).catch(() => setOurs([])); }, [verified]);
   const picks = useMemo(() => (ours ? groupPicks(profile, ours) : undefined), [profile, ours]);
-  return { picks, loc: profile.location ?? null };
+  return { picks, loc: groupLoc(profile.location) };
 }
 
 export function GroupView({ verified }: { verified: boolean }) {
@@ -78,7 +78,17 @@ export function GroupView({ verified }: { verified: boolean }) {
 function GroupBody({ g, pick, loc, verified }: { g: GroupStats; pick: GroupPick; loc: string | null; verified: boolean }) {
   const thin = g.opens < MIN_OPENS;
   const pctTop = g.mine && g.rank && g.firms ? Math.max(1, Math.ceil((g.rank / g.firms) * 100)) : null;
-  const max = Math.max(1, ...g.months.map((m) => m.n));
+  // 최근 12개월(이번 달 포함)을 0건 달까지 채움 — 개찰이 없는 달이 빠지면 막대 간격이 달라 보임
+  const months = useMemo(() => {
+    const by = new Map(g.months.map((m) => [m.ym, m.n]));
+    const k = new Date(Date.now() + 9 * 3600e3);
+    return Array.from({ length: 12 }, (_, i) => {
+      const d = new Date(Date.UTC(k.getUTCFullYear(), k.getUTCMonth() - 11 + i, 1));
+      const ym = `${d.getUTCFullYear()}-${String(d.getUTCMonth() + 1).padStart(2, '0')}`;
+      return { ym, n: by.get(ym) ?? 0 };
+    });
+  }, [g.months]);
+  const max = Math.max(1, ...months.map((m) => m.n));
   // 공사·용역은 시군까지 넣어야 시군 제한 공고를 봄
   const needSgg = g.type !== '물품' && !(loc && loc.includes(' '));
   return (
@@ -131,13 +141,13 @@ function GroupBody({ g, pick, loc, verified }: { g: GroupStats; pick: GroupPick;
         </div>
       </Card>
 
-      {g.months.length > 1 && (
+      {g.months.length > 0 && (
         <Card title="월별 개찰">
           <div className="flex h-28 items-end gap-1">
-            {g.months.map((m) => (
+            {months.map((m) => (
               <div key={m.ym} className="flex flex-1 flex-col items-center gap-1">
                 <span className="text-[11px] tabular-nums text-mute">{m.n}</span>
-                <div className="w-full rounded-t bg-brand/70" style={{ height: `${Math.max(4, (m.n / max) * 72)}px` }} />
+                <div className={`w-full rounded-t ${m.n ? 'bg-brand/70' : 'bg-line'}`} style={{ height: `${m.n ? Math.max(4, (m.n / max) * 72) : 2}px` }} />
                 <span className="text-[11px] tabular-nums text-mute">{Number(m.ym.slice(5))}월</span>
               </div>
             ))}

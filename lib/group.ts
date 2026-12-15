@@ -78,6 +78,12 @@ export function fetchGroup(p: GroupPick, loc: string | null): Promise<GroupStats
   return cache.get(k)!;
 }
 
+/** 소재지 → '시도 시군' (공고 지역 제한 표기와 맞춤 — 프로필엔 '경상남도 창원시 마산합포구 오동동'처럼 동까지 있을 수 있음) */
+export function groupLoc(loc: string | null | undefined): string | null {
+  const w = (loc ?? '').trim().split(/\s+/).filter(Boolean);
+  return w.length ? w.slice(0, 2).join(' ') : null;
+}
+
 /** 범위 이름표 — 시군 + 시도 / 시도 / 전국 */
 export function scopeLabel(g: Pick<GroupStats, 'scope' | 'sgg' | 'sido'>): string {
   if (g.scope === 'sgg' && g.sgg) return `${g.sgg.split(' ').slice(1).join(' ')} · ${g.sido}`;
