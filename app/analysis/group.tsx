@@ -78,6 +78,10 @@ export function GroupView({ verified }: { verified: boolean }) {
 function GroupBody({ g, pick, loc, verified }: { g: GroupStats; pick: GroupPick; loc: string | null; verified: boolean }) {
   const thin = g.opens < MIN_OPENS;
   const pctTop = g.mine && g.rank && g.firms ? Math.max(1, Math.ceil((g.rank / g.firms) * 100)) : null;
+  /** 그룹 개찰 대비 투찰 비율(%) */
+  const share = (n: number) => (g.opens ? Math.min(100, Math.round((n / g.opens) * 100)) : 0);
+  /** 상시 투찰 업체(개찰 80%+) — 표본 적음·0곳이면 숨김 (089 전 저장값엔 없음) */
+  const always = !thin && g.cover?.c80 ? g.cover.c80 : 0;
   // 최근 12개월(이번 달 포함)을 0건 달까지 채움 — 개찰이 없는 달이 빠지면 막대 간격이 달라 보임
   const months = useMemo(() => {
     const by = new Map(g.months.map((m) => [m.ym, m.n]));
@@ -110,6 +114,7 @@ function GroupBody({ g, pick, loc, verified }: { g: GroupStats; pick: GroupPick;
             <span className="text-t7 text-mute">우리 투찰</span>
             <span className="text-t2 font-bold tabular-nums">{g.mine.toLocaleString()}<span className="ml-0.5 text-t6 font-medium text-mute">건</span></span>
             {pctTop != null && <span className="text-t5 font-bold tabular-nums text-brand">상위 {pctTop}%</span>}
+            <span className="text-t7 tabular-nums text-mute">개찰 대비 {share(g.mine)}%</span>
           </div>
         ) : null}
 
@@ -126,16 +131,17 @@ function GroupBody({ g, pick, loc, verified }: { g: GroupStats; pick: GroupPick;
         </div>
       </section>
 
-      <Card title={<span className="flex items-center gap-1.5">업체 활동<Tip title="업체 활동">이 그룹 공고에 최근 12개월 동안 한 번 이상 투찰한 업체 기준입니다. 대부분의 업체는 1년에 몇 건만 투찰하고 소수 업체가 많이 투찰하므로, 업체 수와 연 10건 이상 업체를 함께 표시합니다.</Tip></span>}>
-        <div className="grid grid-cols-3 divide-x divide-line">
+      <Card title={<span className="flex items-center gap-1.5">업체 활동<Tip title="업체 활동">이 그룹 공고에 최근 12개월 동안 한 번 이상 투찰한 업체 기준입니다. 대부분의 업체는 1년에 몇 건만 투찰하고 소수 업체가 많이 투찰하므로, 업체 수와 연 10건 이상 업체를 함께 표시합니다. 상시 투찰은 이 그룹 개찰의 80% 이상에 투찰한 업체입니다.</Tip></span>}>
+        <div className={`grid ${always ? 'grid-cols-4' : 'grid-cols-3'} divide-x divide-line`}>
           {[
             { k: '투찰 업체', v: g.firms.toLocaleString(), u: '곳' },
             { k: '연 10건+', v: g.active10.toLocaleString(), u: '곳' },
+            ...(always ? [{ k: '상시 투찰', v: always.toLocaleString(), u: '곳' }] : []),
             { k: '낙찰 업체', v: g.firms ? `${Math.round((g.win_firms / g.firms) * 100)}` : '–', u: '%' },
           ].map((x) => (
             <div key={x.k} className="min-w-0 px-2 text-center first:pl-0 last:pr-0">
               <p className="whitespace-nowrap text-cap text-mute sm:text-t7">{x.k}</p>
-              <p className="mt-1 text-t4 font-bold tabular-nums">{x.v}<span className="ml-0.5 text-t7 font-medium text-mute">{x.u}</span></p>
+              <p className={`mt-1 whitespace-nowrap font-bold tabular-nums ${always ? 'text-t5' : 'text-t4'}`}>{x.v}<span className="ml-0.5 text-t7 font-medium text-mute">{x.u}</span></p>
             </div>
           ))}
         </div>
@@ -156,13 +162,13 @@ function GroupBody({ g, pick, loc, verified }: { g: GroupStats; pick: GroupPick;
       )}
 
       {g.top.length > 0 && (
-        <Card title={<span className="flex items-center gap-1.5">상위 업체<Tip title="상위 업체">최근 12개월 이 그룹에서 투찰 건수가 많은 업체입니다. 기간에 따라 순서가 바뀔 수 있습니다.</Tip></span>}>
+        <Card title={<span className="flex items-center gap-1.5">상위 업체<Tip title="상위 업체">최근 12개월 이 그룹에서 투찰 건수가 많은 업체입니다. 괄호 안은 그룹 개찰 대비 투찰 비율입니다. 기간에 따라 순서가 바뀔 수 있습니다.</Tip></span>}>
           <ul className="-my-1 divide-y divide-line">
             {g.top.map((t) => {
               const row = (
                 <>
                   <span className="min-w-0 flex-1 truncate text-[15px] font-medium">{t.name ?? '업체명 미상'}</span>
-                  <span className="shrink-0 text-[13px] tabular-nums text-mute">투찰 {t.n.toLocaleString()} · 낙찰 <b className="font-semibold text-ink">{t.w.toLocaleString()}</b></span>
+                  <span className="shrink-0 text-[13px] tabular-nums text-mute">투찰 {t.n.toLocaleString()}({share(t.n)}%) · 낙찰 <b className="font-semibold text-ink">{t.w.toLocaleString()}</b></span>
                 </>
               );
               return (

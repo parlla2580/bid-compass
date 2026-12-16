@@ -28,6 +28,8 @@ export interface GroupStats {
   months: { ym: string; n: number }[];
   top: { bizno: number; name: string | null; n: number; w: number }[];
   orgs: { org: string; n: number }[];
+  /** 089: 그룹 개찰 중 50·80·90·100% 이상 투찰한 업체 수 */
+  cover?: { c50: number; c80: number; c90: number; c100: number };
   /** 회사 확인 회원: 이 그룹에서 우리 투찰 건수 · 순위(1 = 가장 많음) */
   mine?: number;
   rank?: number;
