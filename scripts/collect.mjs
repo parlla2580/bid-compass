@@ -41,6 +41,8 @@ if (RANGE_TO && !RANGE_FROM) {
   process.exit(1);
 }
 const LONG = HOURS > 24 || !!RANGE_FROM;
+// 연결 오류로 실패한 실행이 요청한 새 실행 (12/18) — 이 실행에서는 또 요청하지 않음
+const REDISPATCHED = process.env.COLLECT_REDISPATCH === '1';
 const CATCHUP_MAX_H = 48; // 빈틈 메우기 최대 시간
 // snapshot: 수집 없이 공고 목록 스냅샷만 다시 만듦 (수동 실행용)
 const MODE = process.env.COLLECT_MODE || 'full';
@@ -120,6 +122,16 @@ const NET_RE = /fetch failed|timeout|aborted|ECONN|ENOTFOUND|EAI_AGAIN|socket|ne
 const NET_WAIT = [15e3, 45e3, 90e3];
 let netDown = false; // 이번 실행에서 연결 재시도를 다 쓰면 뒤 호출은 바로 실패 (청크 재시도 때 다시 풂)
 
+// 12/18: 'fetch failed' 만으로는 원인(주소 조회·접속 거부·시간 초과)을 알 수 없어 원인 코드를 붙임 — 예: fetch failed [ETIMEDOUT]
+function netError(e) {
+  const c = e.cause;
+  const why = [c?.code, c?.errors?.[0]?.code, c?.name !== 'Error' ? c?.name : null].find(Boolean) ?? (c?.message ? c.message.slice(0, 60) : null);
+  if (!why || e.message.includes(`[${why}]`)) return e;
+  const err = new Error(`${e.message} [${why}]`);
+  err.name = e.name;
+  return err;
+}
+
 async function call(url) {
   for (let attempt = 1; attempt <= 4; attempt++) {
     apiCalls++;
@@ -133,7 +145,7 @@ async function call(url) {
       throw new Error(`API 오류: ${err}`);
     } catch (e) {
       const net = e.name === 'TimeoutError' || NET_RE.test(e.message);
-      if (net && (attempt === 4 || netDown)) { netDown = true; throw e; }
+      if (net && (attempt === 4 || netDown)) { netDown = true; throw netError(e); }
       if (attempt === 4 || /서비스키|SERVICE_KEY/.test(e.message)) throw e;
       await sleep(net ? NET_WAIT[attempt - 1] : 2000 * attempt);
     }
@@ -929,8 +941,17 @@ async function main() {
     if (LONG) console.log(`- 구간 ${ymdhm(a)} ~ ${ymdhm(b)}`);
     await collectChunk(sb, a, b, result, (m) => result.errors.push(m));
   }
-  // 매시 수집이 연결 오류로만 실패하면 3분 뒤 실패한 부분만 한 번 더 (같은 구간이라 저장은 덮어쓰기)
-  if (!LONG && result.errors.length && result.errors.every((m) => NET_RE.test(m))) {
+  // 매시 수집이 연결 오류로만 실패하면
+  //  ① 새 실행을 요청(다른 실행 서버)하고 이 실행은 다시 시도하지 않음 — 12/16~17 실패 7번 모두 같은 서버에서 3분 뒤 다시 시도해도
+  //     실패했고 바로 앞뒤 실행은 정상 → 일부 실행 서버만 공공데이터포털에 닿지 못하는 것으로 추정. 새 실행은 빈틈 메우기로 이 구간을 받음
+  //  ② 새 실행에서도 연결 오류면(포털 장애일 수 있음) 3분 뒤 실패한 부분만 한 번 더 (같은 구간이라 저장은 덮어쓰기)
+  const netOnly = !LONG && result.errors.length > 0 && result.errors.every((m) => NET_RE.test(m));
+  if (netOnly && !REDISPATCHED && MODE === 'full') {
+    const r = await redispatch();
+    result.handedOff = r.ok;
+    console.log(r.msg);
+  }
+  if (netOnly && !result.handedOff) {
     const PART = { '공고': 'notices', '개찰': 'openings', '계약': 'contracts', '계약 세부': 'contracts', '사전규격': 'prespecs' };
     const parts = [...new Set(result.errors.map((m) => PART[m.split('(')[0]]).filter(Boolean))];
     console.log(`연결 오류 — 3분 뒤 다시 시도: ${parts.join(', ')}`);
@@ -1012,6 +1033,7 @@ async function main() {
   }
 
   const status = result.errors.length === 0 ? 'ok' : result.notices + result.contracts === 0 ? 'failed' : 'partial';
+  const handedOff = status === 'failed' && !!result.handedOff;
   console.log(`결과: ${status} — 공고 ${result.notices}건, 계약 ${result.contracts}건(세부 ${result.lines ?? 0}행), 개찰 ${result.openings ?? 0}건, 투찰 기록 ${result.bidRows ?? 0}행, API 호출 ${apiCalls}회`);
   result.errors.forEach((e) => console.error('  오류:', e));
 
@@ -1019,12 +1041,31 @@ async function main() {
     await sb.from('collect_runs').update({
       finished_at: new Date().toISOString(), status,
       notices_upserted: result.notices, contracts_upserted: result.contracts,
-      api_calls: apiCalls, message: [`개찰 ${result.openings ?? 0}건, 투찰 기록 ${result.bidRows ?? 0}행, 사전규격 ${result.prespecs ?? 0}건`, ...result.errors, ...(result.past ? [result.past] : [])].join(' / '),
+      api_calls: apiCalls, message: [`개찰 ${result.openings ?? 0}건, 투찰 기록 ${result.bidRows ?? 0}행, 사전규격 ${result.prespecs ?? 0}건`, ...(handedOff ? ['[새 실행으로 다시 받음]'] : []), ...result.errors, ...(result.past ? [result.past] : [])].join(' / '),
     }).eq('id', runId);
   }
   // 장애 알림(scripts/alert.mjs)이 읽는 결과
-  writeResult({ status, errors: result.errors, token: result.token, summary: `공고 ${result.notices}건, 계약 ${result.contracts}건, 개찰 ${result.openings ?? 0}건, 사전규격 ${result.prespecs ?? 0}건, 투찰 기록 ${result.bidRows ?? 0}행, API 호출 ${apiCalls}회` });
-  if (status === 'failed') process.exit(1);
+  // 새 실행에 넘긴 실패는 알림·실패 표시를 하지 않음 (새 실행이 실패하면 그때 알림)
+  writeResult({ status: handedOff ? 'handed_off' : status, errors: result.errors, token: result.token, summary: `공고 ${result.notices}건, 계약 ${result.contracts}건, 개찰 ${result.openings ?? 0}건, 사전규격 ${result.prespecs ?? 0}건, 투찰 기록 ${result.bidRows ?? 0}행, API 호출 ${apiCalls}회` });
+  if (status === 'failed' && !handedOff) process.exit(1);
+}
+
+/** 같은 수집을 새 실행으로 요청 (GitHub Actions workflow_dispatch — GITHUB_TOKEN 으로도 새 실행이 만들어지는 이벤트) */
+async function redispatch() {
+  const token = process.env.GH_TOKEN, repo = process.env.GITHUB_REPOSITORY;
+  if (!token || !repo) return { ok: false, msg: '새 실행 요청 불가 — GH_TOKEN 없음' };
+  try {
+    const res = await fetch(`https://api.github.com/repos/${repo}/actions/workflows/collect.yml/dispatches`, {
+      method: 'POST',
+      headers: { Authorization: `Bearer ${token}`, Accept: 'application/vnd.github+json', 'X-GitHub-Api-Version': '2022-11-28' },
+      body: JSON.stringify({ ref: process.env.GITHUB_REF_NAME || 'main', inputs: { hours: String(HOURS), mode: 'full', redispatch: '1' } }),
+      signal: AbortSignal.timeout(20_000),
+    });
+    if (res.status === 204 || res.status === 200) return { ok: true, msg: '연결 오류 — 새 실행 요청(다른 실행 서버에서 다시 받음)' };
+    return { ok: false, msg: `새 실행 요청 실패 (${res.status}) — 이 실행에서 다시 시도` };
+  } catch (e) {
+    return { ok: false, msg: `새 실행 요청 실패 (${e.message}) — 이 실행에서 다시 시도` };
+  }
 }
 
 function writeResult(r) {

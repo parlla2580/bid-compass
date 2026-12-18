@@ -26,6 +26,10 @@ on:
         default: 'full'
         type: choice
         options: [full, snapshot]
+      redispatch:
+        description: '(자동) 연결 오류로 실패한 실행이 요청한 새 실행이면 1 — 직접 실행할 때는 비워 두세요'
+        required: false
+        default: ''
   push:
     branches: [main]
     paths:
@@ -35,6 +39,7 @@ on:
 permissions:
   contents: read
   issues: write
+  actions: write   # 연결 오류 시 새 실행 요청 (12/18)
 
 concurrency:
   group: collect
@@ -81,6 +86,8 @@ jobs:
           COLLECT_FROM: ${{ github.event.inputs.from || '' }}
           COLLECT_TO: ${{ github.event.inputs.to || '' }}
           COLLECT_EVENT: ${{ github.event_name }}
+          COLLECT_REDISPATCH: ${{ github.event.inputs.redispatch || '' }}
+          GH_TOKEN: ${{ github.token }}
         run: node scripts/collect.mjs
 
       - name: 문제가 있으면 알림 (GitHub 이슈)
