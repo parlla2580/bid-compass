@@ -127,12 +127,13 @@ export function MarketSection({ view = null, onView }: { view?: MarketView | nul
   const n = m.my_openings ?? 0;
   const thin = n < MIN_RELIABLE;
   const share = missed && missed.total ? missed.joined / missed.total : null;
+  const canOnly = (missed?.v ?? 0) >= 3; // 090: 지역·업종상 참가 가능한 공고만
   const h = wp?.headline;
   const rows: { v: MarketView; sub: string; value?: React.ReactNode }[] = [];
   if (wp === undefined || (wp && wp.dims.length)) rows.push({ v: 'win', sub: wp === undefined ? '불러오는 중' : h ? `${bucketPhrase(h.key, h.hi.label)} ${pct(h.hi.rate)} vs ${pct(h.lo.rate)}` : '조건별 차이 뚜렷하지 않음',
     value: wp ? <><span className="font-medium text-mute">평균 </span>{pct(wp.rate)}</> : undefined });
   rows.push({ v: 'flow', sub: '참가율 · 월별 공고 12개월', value: share === null ? undefined : pct(share) });
-  if (missed === undefined || (missed && missed.total)) rows.push({ v: 'missed', sub: missed ? `최근 ${missed.days}일 · 미참여 기관 ${missed.missed_orgs.length}곳` : '불러오는 중',
+  if (missed === undefined || (missed && missed.total)) rows.push({ v: 'missed', sub: missed ? `${canOnly ? '참가 가능 기준 · ' : ''}미참여 기관 ${(missed.missed_org_n ?? missed.missed_orgs.length).toLocaleString()}곳` : '불러오는 중',
     value: missed ? <>{(missed.total - missed.joined).toLocaleString()}<span className="font-medium text-mute">건</span></> : undefined });
   rows.push({ v: 'rivals', sub: '주요 경쟁사 · 신규 진입 · 최근 30일 변화' });
   rows.push({ v: 'group', sub: '같은 업종·지역 업체 · 공고·참가·상위 업체' });
@@ -159,7 +160,7 @@ export function MarketSection({ view = null, onView }: { view?: MarketView | nul
         ))}
       </div>
 
-      <Card title={<span className="flex flex-wrap items-baseline gap-x-2">시장 분석<span className="text-t7 font-medium text-mute">최근 {missed?.days ?? 90}일 · 3년 투찰 시장</span></span>}>
+      <Card title={<span className="flex flex-wrap items-baseline gap-x-2">시장 분석<span className="text-t7 font-medium text-mute">최근 {missed?.days ?? 90}일 · {canOnly ? '참가 가능 공고 기준' : '3년 투찰 시장'}</span>{canOnly && <Tip title="참가 가능 공고 기준">참가율·미참여 공고·진행 공고는 최근 3년 투찰한 시장의 공고 중 우리 소재지와 등록 업종으로 참가할 수 있는 공고만 셉니다. 소재지와 업종은 추천 설정 기준이며, 바꾸면 다시 계산합니다.</Tip>}</span>}>
         <div className="-my-2 divide-y divide-line">
           {rows.map((r) => <ListRow key={r.v} onClick={() => onView(r.v)} title={MARKET_VIEWS[r.v]} sub={r.sub} value={r.value} />)}
         </div>

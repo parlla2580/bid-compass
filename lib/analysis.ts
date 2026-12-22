@@ -254,6 +254,14 @@ export interface Missed {
   recent: { opening_id: number; title: string; org: string; opened_at: string; participants: number | null; winner: string | null; winner_bizno?: number | null }[];
   /** 079: 미참여 공고를 낙찰한 업체 (없으면 079 전 저장값) */
   winners?: { bizno: number; name: string | null; n: number }[];
+  /** 090: 3 이상이면 total·missed·목록·진행 공고가 모두 '참가 가능' 기준 (그 전 저장값은 시장 전체 기준) */
+  v?: number;
+  /** 090: 시장 전체 개찰 · 지역·업종상 참가 불가 · 확인 필요(정보 부족·지명경쟁) */
+  market_total?: number; cannot?: number; unsure?: number;
+  /** 090: 미참여 기관 수 전체 (missed_orgs 는 상위 20곳) */
+  missed_org_n?: number;
+  /** 090: 진행 공고 중 시장 전체 */
+  open_market?: number;
   open_now: number;
   open_list: { id: number; title: string; org: string; closes_at: string }[];
 }

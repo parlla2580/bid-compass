@@ -101,7 +101,7 @@ export function MarketFlowView({ d, seg }: { d: Missed | null | undefined; seg: 
 
   return (
     <div className="space-y-3 lg:space-y-4">
-      <Card title={<span className="flex items-center gap-1">시장 흐름<Tip title="시장 흐름">우리 시장은 최근 3년 우리가 투찰한 공고의 품목·분류·업종입니다(추천 설정이 아니라 투찰 이력 기준). 참가율은 최근 {d?.days ?? 90}일 우리 시장 개찰 중 우리가 투찰한 비율입니다. 월별 막대는 공고 게시 기준이며 이번 달(집계 중)은 뺍니다. 옅은 막대는 전년 동기입니다. 막대를 누르면 그 달 숫자를 봅니다.</Tip></span>}>
+      <Card title={<span className="flex items-center gap-1">시장 흐름<Tip title="시장 흐름">우리 시장은 최근 3년 우리가 투찰한 공고의 품목·분류·업종입니다(추천 설정이 아니라 투찰 이력 기준). 참가율은 최근 {d?.days ?? 90}일 우리 시장 개찰 중 {(d?.v ?? 0) >= 3 ? '소재지·업종으로 참가할 수 있었던 공고에' : ''} 우리가 투찰한 비율입니다. 월별 공고는 지역과 관계없이 시장 전체입니다. 월별 막대는 공고 게시 기준이며 이번 달(집계 중)은 뺍니다. 옅은 막대는 전년 동기입니다. 막대를 누르면 그 달 숫자를 봅니다.</Tip></span>}>
         <div className="grid grid-cols-2 gap-2">
           <Tile label={`참가율 · 최근 ${d?.days ?? 90}일`} value={share === null ? '–' : pct(share)}
             sub={d && d.total > 0 ? `${d.joined.toLocaleString()} / ${d.total.toLocaleString()}건` : undefined} />
@@ -175,7 +175,8 @@ export function MissedView({ d, market }: { d: Missed | null | undefined; market
   const [n, setN] = useState(10);
   const rivals = useMemo(() => new Set((market?.competitors ?? []).map((c) => c.bizno)), [market]);
   if (d === undefined) return <LoadingBox className="h-48" />;
-  if (!d || !d.total) return <p className="rounded-box bg-white px-5 py-10 text-center text-[15px] text-mute">최근 {d?.days ?? 90}일 우리 시장 개찰 없음</p>;
+  const can = (d?.v ?? 0) >= 3; // 090: 참가 가능 기준
+  if (!d || !d.total) return <p className="rounded-box bg-white px-5 py-10 text-center text-[15px] text-mute">최근 {d?.days ?? 90}일 {can && d?.market_total ? '참가 가능한' : '우리 시장'} 개찰 없음</p>;
   const missed = d.total - d.joined;
   const rivalWins = (d.winners ?? []).filter((w) => rivals.has(w.bizno));
   const rivalWinN = rivalWins.reduce((s, w) => s + w.n, 0);
@@ -183,14 +184,21 @@ export function MissedView({ d, market }: { d: Missed | null | undefined; market
 
   return (
     <div className="space-y-3 lg:space-y-4">
-      <Card title={<span className="flex items-center gap-1">미참여 공고<Tip title="미참여 공고">최근 {d.days}일 마감·개찰된 우리 시장(최근 3년 투찰 이력의 품목·분류·업종) 공고 중 우리가 투찰하지 않은 공고입니다. 평균 참가는 산술평균이고, 주요 경쟁사는 시장 분석의 경쟁사 10곳입니다.</Tip></span>}
+      <Card title={<span className="flex items-center gap-1">미참여 공고<Tip title="미참여 공고">최근 {d.days}일 마감·개찰된 우리 시장(최근 3년 투찰 이력의 품목·분류·업종) 공고 중 {can ? '우리 소재지와 등록 업종으로 참가할 수 있었으나 ' : '우리가 '}투찰하지 않은 공고입니다. {can && '공동수급·지사 참가와 공고문의 실적·기술 조건은 반영되지 않습니다. '}평균 참가는 산술평균이고, 주요 경쟁사는 시장 분석의 경쟁사 10곳입니다.</Tip></span>}
         aside={<span className="text-[13px] text-mute">최근 {d.days}일</span>}>
         <div className={`grid gap-2 ${d.winners ? 'grid-cols-3' : 'grid-cols-2'}`}>
-          <Tile label="미참여" value={<>{missed.toLocaleString()}<span className="text-[13px] font-medium text-mute">건</span></>} sub={`전체 ${d.total.toLocaleString()}건`} />
+          <Tile label="미참여" value={<>{missed.toLocaleString()}<span className="text-[13px] font-medium text-mute">건</span></>} sub={`${can ? '참가 가능' : '전체'} ${d.total.toLocaleString()}건`} />
           <Tile label="평균 참가" value={d.missed_avg_participants != null ? <>{d.missed_avg_participants.toLocaleString()}<span className="text-[13px] font-medium text-mute">곳</span></> : '–'}
             sub={d.joined_avg_participants != null ? `참가 공고 ${d.joined_avg_participants.toLocaleString()}곳` : undefined} />
           {d.winners && <Tile label="경쟁사 낙찰" value={<>{rivalWinN.toLocaleString()}<span className="text-[13px] font-medium text-mute">건</span></>} sub={`${rivalWins.length}곳`} />}
         </div>
+        {can && ((d.cannot ?? 0) > 0 || (d.unsure ?? 0) > 0) && (
+          <p className="mt-3 flex flex-wrap items-center gap-1.5 text-[12px] font-medium text-sub">
+            {(d.cannot ?? 0) > 0 && <span className="rounded bg-fill px-1.5 py-0.5 tabular-nums">참가 불가 제외 {d.cannot!.toLocaleString()}건</span>}
+            {(d.unsure ?? 0) > 0 && <span className="rounded bg-fill px-1.5 py-0.5 tabular-nums">확인 필요 제외 {d.unsure!.toLocaleString()}건</span>}
+            <Tip title="제외한 공고">참가 불가는 지역 제한이나 업종(면허) 제한에 우리 회사가 해당하지 않는 공고입니다. 확인 필요는 지명경쟁이거나 제한 내용·회사 정보가 부족해 판정할 수 없는 공고입니다.</Tip>
+          </p>
+        )}
         {d.missed_avg_participants != null && d.joined_avg_participants != null && d.joined_avg_participants > 0 && (() => {
           const r = d.missed_avg_participants / d.joined_avg_participants;
           if (r > 0.8 && r < 1.25) return null;
@@ -222,7 +230,7 @@ export function MissedView({ d, market }: { d: Missed | null | undefined; market
       )}
 
       {d.open_now > 0 && (
-        <Card title="진행 중 공고" aside={<span className="text-[13px] tabular-nums text-mute">{d.open_now.toLocaleString()}건</span>}>
+        <Card title={can ? '진행 중 공고 · 참가 가능' : '진행 중 공고'} aside={<span className="text-[13px] tabular-nums text-mute">{d.open_now.toLocaleString()}건</span>}>
           <ul className="-mt-1 divide-y divide-line">
             {d.open_list.map((o) => (
               <li key={o.id}>
