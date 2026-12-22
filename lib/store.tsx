@@ -6,9 +6,10 @@ import { authErrorText, loadMember, saveProfile, setSaved as setSavedRemote, upl
 import { judge, relevance, type Judgment } from './judge';
 import { cachedOpenNotices, fetchCompetition, fetchOpenNotices, findSavedChanges, type Competition, type SavedChange } from './notices';
 import { fetchMyHistory, prepareHistory, similarity, type HistoryItem, type Similarity } from './analysis';
-import { fitScore, type Fit } from './fit';
+import type { Fit } from './fit';
+import { matchNotice } from './matching';
 import { buildStats, type Stats } from './stats';
-import { isRelevant, productMatch, relevanceOf, type ProductMatch, type RelevanceReason } from './match';
+import type { ProductMatch, RelevanceReason } from './match';
 import { getSupabase, supabaseEnabled } from './supabase';
 
 /*
@@ -315,6 +316,8 @@ export interface Judged {
   rel: RelevanceReason;
   /** 맞춤 공고 = 참여 가능 + 관련 있음 */
   matched: boolean;
+  /** 업종 일치 공고 = 참여 가능 + 우리 업종 요구, 맞춤에는 못 든 공고 */
+  industryOnly: boolean;
 }
 
 /** 판정 결과를 앱 전체가 한 번만 계산해 나눠 씀 (화면마다 다시 계산하지 않게) */
@@ -342,14 +345,10 @@ function useComputeJudged(): Judged[] | null {
         const similar = hist.length ? similarity(notice, hist, stats) : null;
         // 이력과 닮은 공고를 위로 (유사도는 순서에만 쓰고 판정에는 쓰지 않음)
         const boost = similar ? Math.min(40, similar.score * 40) : 0;
-        const product = productMatch(notice, profile.products, stats);
-        const fit = fitScore(notice, profile, judgment, similar, history, product, competition, stats);
-        let rel = relevanceOf(notice, profile, judgment, product, similar);
-        // 맞춤 점수 v4 관문 — 흔한 품목·업종만 맞는 공고는 '다른 참여 가능'으로 (꼭 볼 단어는 예외)
-        if (fit && !fit.gate && isRelevant(rel) && rel !== 'keyword') rel = 'weak';
+        const m = matchNotice(notice, profile, judgment, similar, history, competition, stats);
         return {
-          notice, judgment, relevance: relevance(notice, profile, judgment) + boost + (product ? product.sim * 40 : 0),
-          similar, fit, product, rel, matched: judgment.status === 'eligible' && isRelevant(rel),
+          notice, judgment, relevance: relevance(notice, profile, judgment) + boost + (m.product ? m.product.sim * 40 : 0),
+          similar, ...m,
         };
       }) ?? null,
     [profile, notices, hist, history, competition, stats],

@@ -48,6 +48,14 @@ export function productMatch(n: Notice, mine: Product[] | null, stats: Stats | n
   return best && best.sim > 0 ? best : null;
 }
 
+/** 내 업종을 요구하는 공고 — 단, '실제로 하지 않는 업종'으로 끈 업종만 맞는 경우는 제외 */
+export function licenseHit(n: Notice, p: Profile, j: Judgment): boolean {
+  if (!n.licenseLimits || j.reasons.find((r) => r.rule === 'industry')?.result !== 'pass') return false;
+  const off = new Set((p.muted ?? []).filter((m) => m.kind === 'industry').map((m) => m.code));
+  const active = new Set((p.industries ?? []).map((i) => i.code).filter((c) => !off.has(c)));
+  return n.licenseLimits.some((l) => (l.code && active.has(l.code)) || l.allowed.some((a) => active.has(/\/(\w+)$/.exec(a)?.[1] ?? '')));
+}
+
 /** weak: 관련 근거는 있지만 흔한 품목·업종뿐이라 약함 → '다른 참여 가능'으로 접음 (맞춤 점수 v4 관문) */
 export type RelevanceReason = 'product' | 'keyword' | 'license' | 'history' | 'unknown' | 'none' | 'excluded' | 'weak';
 
@@ -68,14 +76,7 @@ export function relevanceOf(n: Notice, p: Profile, j: Judgment, pm: ProductMatch
   if (n.products.length && n.products.every((x) => mp.has(x.code))) return 'none';
 
   if (pm && pm.sim >= 0.5 && !mp.has(pm.theirs.code)) return 'product';
-  const ind = j.reasons.find((r) => r.rule === 'industry');
-  // 내 업종을 요구하는 공고 — 단, '실제로 하지 않는 업종'으로 끈 업종만 맞는 경우는 제외
-  if (n.licenseLimits && ind?.result === 'pass') {
-    const off = mutedOf('industry');
-    const active = new Set((p.industries ?? []).map((i) => i.code).filter((c) => !off.has(c)));
-    const hit = n.licenseLimits.some((l) => (l.code && active.has(l.code)) || l.allowed.some((a) => active.has(/\/(\w+)$/.exec(a)?.[1] ?? '')));
-    if (hit) return 'license';
-  }
+  if (licenseHit(n, p, j)) return 'license';
   if ((similar?.score ?? 0) >= 0.35) return 'history';
   if (!p.products?.length && !similar) return 'unknown';
   return 'none';

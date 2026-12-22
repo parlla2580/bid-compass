@@ -139,7 +139,10 @@ export default function BidList() {
   const checkRows = all.filter((j) => j.judgment.status === 'check');
   // 품목 분류만 가까운 공고(관문 미달)는 따로 접어 보여줌 — 맞춤은 정확하게, 0건은 피하게 (2026-11-16 의자 업체 점검)
   const similarRows = all.filter((j) => j.judgment.status === 'eligible' && j.rel === 'weak' && (j.product?.sim ?? 0) >= 0.5);
-  const otherRows = all.filter((j) => j.judgment.status === 'eligible' && (j.rel === 'none' || j.rel === 'weak') && !similarRows.includes(j));
+  // 우리 업종을 요구하는데 맞춤에는 못 든 공고 — '적합도 낮은 공고' 2천 건에 묻히지 않게 따로 (2026-12-23, 서울 청소업체 36건 중 27건이 묻혀 있었음)
+  const industryRows = all.filter((j) => j.industryOnly && !isCatalog(j.notice) && !similarRows.includes(j));
+  const shownApart = new Set([...similarRows, ...industryRows]);
+  const otherRows = all.filter((j) => j.judgment.status === 'eligible' && (j.rel === 'none' || j.rel === 'weak') && !shownApart.has(j));
   const excludedRows = all.filter((j) => j.judgment.status === 'eligible' && j.rel === 'excluded');
 
   // 저장 공고 — 마감된 공고도 보이도록 id로 불러옴
@@ -269,11 +272,13 @@ export default function BidList() {
               {tab === 'match' ? (
                 <>
                   <Paged rows={matched} lead="score" selected={selected} onSelect={setSelected}
-                    empty={similarRows.length ? '우리 품목과 같은 공고는 지금 없습니다. 아래 비슷한 품목 공고를 확인해 보세요' : '조건에 맞는 맞춤 공고가 없습니다'} />
-                  <Folded title="비슷한 품목 공고" hint="우리 품목과 분류가 가까운 공고입니다. 같은 품목만 맞춤 공고에 넣었습니다" rows={similarRows} lead="score" selected={selected} onSelect={setSelected} defaultOpen={!matched.length} />
+                    empty={similarRows.length ? '우리 품목과 같은 공고는 지금 없습니다. 아래 비슷한 품목 공고를 확인해 보세요' : industryRows.length ? '맞춤 공고 없음 · 아래 업종 일치 공고 확인' : '조건에 맞는 맞춤 공고가 없습니다'} />
+                  {/* 맞춤이 적고 묶음도 작으면 펼쳐 둠 · 소프트웨어처럼 수백 건인 업종은 접어 둠 */}
+                  <Folded title="업종 일치 공고" hint="참여 가능 · 등록 업종 요구" rows={industryRows} lead="score" selected={selected} onSelect={setSelected} defaultOpen={matched.length < 10 && industryRows.length <= 50} />
+                  <Folded title="비슷한 품목 공고" hint="우리 품목과 분류가 가까운 공고" rows={similarRows} lead="score" selected={selected} onSelect={setSelected} defaultOpen={!matched.length} />
                   <Folded title="쇼핑몰·단가계약 공고" hint="조달청이 여러 기관 물품을 한꺼번에 계약하거나 종합쇼핑몰에 올리는 계약입니다. 한 번의 입찰로 낙찰자를 정하는 공고와 다릅니다" rows={catalogRows} lead="score" selected={selected} onSelect={setSelected} />
                   <Folded title="확인 필요" hint="정보 부족 · 공고문 확인" rows={checkRows} lead="status" selected={selected} onSelect={setSelected} />
-                  <Folded title="적합도 낮은 공고" hint="참여 가능 · 업종·품목 일부 일치" rows={otherRows} lead="score" selected={selected} onSelect={setSelected} />
+                  <Folded title="적합도 낮은 공고" hint="참여 가능 · 업종·품목 일치 낮음" rows={otherRows} lead="score" selected={selected} onSelect={setSelected} />
                   <Folded title="제외 키워드 적용 공고" hint={`'${(profile.keywords?.minus ?? []).join("', '")}'이(가) 들어간 공고입니다`} rows={excludedRows} lead="score" selected={selected} onSelect={setSelected} />
                 </>
               ) : (
@@ -372,11 +377,13 @@ function Paged({ rows, lead, selected, onSelect, empty }: {
 function Folded({ title, hint, rows, lead, selected, onSelect, defaultOpen = false }: {
   title: string; hint: string; rows: Judged[]; lead: 'score' | 'status'; selected: Notice | null; onSelect: (n: Notice) => void; defaultOpen?: boolean;
 }) {
-  const [open, setOpen] = useState(defaultOpen);
+  // 직접 누르기 전에는 defaultOpen 을 따라감 — 공고를 불러오기 전(0건) 값으로 굳지 않게
+  const [toggled, setToggled] = useState<boolean | null>(null);
+  const open = toggled ?? defaultOpen;
   if (!rows.length) return null;
   return (
     <section className="mt-4">
-      <button type="button" aria-expanded={open} onClick={() => setOpen(!open)}
+      <button type="button" aria-expanded={open} onClick={() => setToggled(!open)}
         className="flex w-full items-center justify-between rounded-box bg-white px-5 py-4 text-left">
         <span>
           <span className="block text-[15px] font-semibold">{title} {rows.length.toLocaleString()}건</span>

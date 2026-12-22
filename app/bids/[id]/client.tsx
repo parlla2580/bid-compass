@@ -17,8 +17,8 @@ import { MANUAL_CHECKS, awardInfo, eligibilitySummary, judge, lawGuess, type Pro
 import { fetchLatestOrder, fetchNotice, fetchSimilarContracts, type SimilarContract } from '@/lib/notices';
 import { fetchNoticeExtra, fetchPastStats, type NoticeExtra, type PastStats } from '@/lib/briefing';
 import { fetchOrgProfile, orgPeaks, prepareHistory, similarity, type OrgProfile } from '@/lib/analysis';
-import { fitScore, type Fit } from '@/lib/fit';
-import { productMatch } from '@/lib/match';
+import type { Fit } from '@/lib/fit';
+import { matchNotice } from '@/lib/matching';
 import { useSeen } from '@/lib/seen';
 import { ItemPrices } from '@/components/item-prices';
 import { PriceFlow } from '@/components/price-flow';
@@ -77,7 +77,7 @@ function Detail({ n }: { n: Notice }) {
   const toast = useToast();
   const [signup, setSignup] = useState(false);
   const j = judge(n, profile);
-  const fit = fitScore(n, profile, j, history.length ? similarity(n, prepareHistory(history), stats) : null, history, productMatch(n, profile.products, stats), competition, stats);
+  const { fit } = matchNotice(n, profile, j, history.length ? similarity(n, prepareHistory(history), stats) : null, history, competition, stats);
   // 취소된 공고는 마감 전이라도 판정·계산 버튼을 내림 (2026-11-22 전체 점검: 취소 공고에 '투찰금액 계산하기'가 떠 있었음)
   const order = useOrderState(n);
   const closed = n.d < 0 || order.cancelled;
