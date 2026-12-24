@@ -310,6 +310,8 @@ const RAW_KEEP = [
   'dtilPrdctClsfcNo', 'purchsObjPrdctList', 'pubPrcrmntClsfcNo', 'pubPrcrmntClsfcNm', 'ntceKindNm', 'prearngPrceDcsnMthdNm',
   'indstrytyLmtYn', 'bfSpecRgstNo', 'bidBeginDt', 'bidQlfctRgstDt', 'opengDt', 'cmmnSpldmdMethdNm', 'reNtceYn',
   'drwtPrdprcNum', 'totPrdprcNum', 'dlvryCndtnNm',
+  // 지역의무 공동도급 (091 notice_duty)
+  'rgnDutyJntcontrctYn', 'rgnDutyJntcontrctRt', 'jntcontrctDutyRgnNm1', 'jntcontrctDutyRgnNm2', 'jntcontrctDutyRgnNm3', 'cnstrtsiteRgnNm',
 ];
 
 /** 이미 저장된 공고에 늦게 온 정보 덧붙이기 — 해당 공고가 아직 없으면 건너뜀 */

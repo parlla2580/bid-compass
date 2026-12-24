@@ -29,6 +29,9 @@ export interface Product {
   source?: 'nara' | 'user';
 }
 
+/** 지역의무 공동도급 — 의무 지역에 본점이 있는 업체를 공동수급체에 넣어야 하는 공사 (국가계약법 시행령 제72조 제3항) */
+export interface Duty { rate: number | null; in: string[] }
+
 export interface Notice {
   id: number;
   bidNo: string;
@@ -53,6 +56,8 @@ export interface Notice {
   /** 참가가능지역 (null = 지역제한 없음) */
   regionLimit: string[] | null;
   regionBasis: string | null;
+  /** 지역의무 공동도급 (공사) — 의무 비율·지역. 없으면 null */
+  duty?: Duty | null;
   licenseLimits: LicenseLimit[] | null;
   productName: string | null;
   /** 공고 품목 (물품: 구매대상 세부품명, 용역: 공공조달분류) */
@@ -226,15 +231,27 @@ export interface NoticeRow {
   a_apply?: boolean | null;
   net_cost?: number | null;
   base_open_at?: string | null;
+  /** 091 — 지역의무 공동도급. 스냅샷·open_notices 는 duty, 직접 조회는 원본 항목(d_*) */
+  duty?: Duty | null;
+  d_yn?: string | null; d_rt?: string | null; d_r1?: string | null; d_r2?: string | null; d_r3?: string | null; d_site?: string | null;
+}
+
+/** 원본 항목 → 의무 비율·지역. DB notice_duty(091)와 같은 규칙: 의무 지역 이름이 비면 공사현장 시·도 */
+export function dutyOf(r: Pick<NoticeRow, 'bid_type' | 'duty' | 'd_yn' | 'd_rt' | 'd_r1' | 'd_r2' | 'd_r3' | 'd_site'>): Duty | null {
+  if (r.duty !== undefined) return r.duty;
+  if (r.bid_type !== '공사' || r.d_yn !== 'Y') return null;
+  const names = [r.d_r1, r.d_r2, r.d_r3].map((x) => x?.trim() ?? '').filter(Boolean);
+  const sido = (r.d_site ?? '').trim().split(' ')[0];
+  return { rate: /^\d+(\.\d+)?$/.test(r.d_rt ?? '') ? Number(r.d_rt) : null, in: names.length ? names : /(시|도)$/.test(sido) ? [sido] : [] };
 }
 
 /** 014 실행 후 — 원본에서 미리 꺼내 둔 열을 그대로 읽음 (빠름) */
 export const NOTICE_COLUMNS_FAST =
-  'id,bid_no,bid_ord,bid_type,title,org,demand_org,contract,award,est_price,base_price,reserve_rate_min,reserve_rate_max,floor_rate,closes_at,region_limit,region_basis,license_limits,product_name,url,posted_at,p_code,p_list,s_code,s_name,kind,prearng,ind_lmt';
+  'id,bid_no,bid_ord,bid_type,title,org,demand_org,contract,award,est_price,base_price,reserve_rate_min,reserve_rate_max,floor_rate,closes_at,region_limit,region_basis,license_limits,product_name,url,posted_at,p_code,p_list,s_code,s_name,kind,prearng,ind_lmt,d_yn:raw->>rgnDutyJntcontrctYn,d_rt:raw->>rgnDutyJntcontrctRt,d_r1:raw->>jntcontrctDutyRgnNm1,d_r2:raw->>jntcontrctDutyRgnNm2,d_r3:raw->>jntcontrctDutyRgnNm3,d_site:raw->>cnstrtsiteRgnNm';
 
 /** 014 실행 전 — 원본(raw)에서 매번 꺼냄 (느림, 예비용) */
 export const NOTICE_COLUMNS =
-  'id,bid_no,bid_ord,bid_type,title,org,demand_org,contract,award,est_price,base_price,reserve_rate_min,reserve_rate_max,floor_rate,closes_at,region_limit,region_basis,license_limits,product_name,url,posted_at,p_code:raw->>dtilPrdctClsfcNo,p_list:raw->>purchsObjPrdctList,s_code:raw->>pubPrcrmntClsfcNo,s_name:raw->>pubPrcrmntClsfcNm,kind:raw->>ntceKindNm,prearng:raw->>prearngPrceDcsnMthdNm,ind_lmt:raw->>indstrytyLmtYn';
+  'id,bid_no,bid_ord,bid_type,title,org,demand_org,contract,award,est_price,base_price,reserve_rate_min,reserve_rate_max,floor_rate,closes_at,region_limit,region_basis,license_limits,product_name,url,posted_at,p_code:raw->>dtilPrdctClsfcNo,p_list:raw->>purchsObjPrdctList,s_code:raw->>pubPrcrmntClsfcNo,s_name:raw->>pubPrcrmntClsfcNm,kind:raw->>ntceKindNm,prearng:raw->>prearngPrceDcsnMthdNm,ind_lmt:raw->>indstrytyLmtYn,d_yn:raw->>rgnDutyJntcontrctYn,d_rt:raw->>rgnDutyJntcontrctRt,d_r1:raw->>jntcontrctDutyRgnNm1,d_r2:raw->>jntcontrctDutyRgnNm2,d_r3:raw->>jntcontrctDutyRgnNm3,d_site:raw->>cnstrtsiteRgnNm';
 
 /** '[1^1016170701^꽃꽂이],[2^…]' + 세부품명번호 + 공공조달분류 → 품목 목록 */
 function noticeProducts(r: NoticeRow): Product[] {
@@ -271,6 +288,7 @@ export function toNotice(r: NoticeRow, now = new Date()): Notice {
     d: closesAt < now ? -1 : kstDay(closesAt) - kstDay(now),
     regionLimit: r.region_limit?.length ? r.region_limit.filter((x) => x !== '전국') : null,
     regionBasis: r.region_basis,
+    duty: dutyOf(r),
     licenseLimits: r.license_limits?.length ? r.license_limits : null,
     productName: r.product_name,
     products: noticeProducts(r),

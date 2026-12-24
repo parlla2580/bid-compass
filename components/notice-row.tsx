@@ -3,6 +3,7 @@
 import Link from 'next/link';
 import type { Notice } from '@/lib/data';
 import { fmtShort } from '@/lib/format';
+import { dutyLabel } from '@/lib/judge';
 import type { Judged } from '@/lib/store';
 import { useSeen } from '@/lib/seen';
 import { noticeAward, awardTone } from '@/lib/award';
@@ -49,6 +50,7 @@ export function NoticeRow({ item, lead = 'score', active, onSelect }: {
         </span>
         <span className="mt-1 flex min-w-0 items-center gap-1.5 text-[13px] text-mute">
           {award && <span className={`shrink-0 rounded px-1.5 py-px text-[12px] font-medium ${awardTone(award.kind)}`} title={award.desc}>{award.label}</span>}
+          {n.duty && <span className="shrink-0 rounded bg-fill px-1.5 py-px text-[12px] font-medium text-sub" title={dutyLabel(n.duty)}>지역의무{n.duty.rate ? ` ${n.duty.rate}%` : ''}</span>}
           <span className="truncate">{n.demandOrg && n.demandOrg !== n.org ? n.demandOrg : n.org} · {n.type}</span>
         </span>
       </span>

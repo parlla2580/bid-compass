@@ -9,7 +9,7 @@ import { SIZE_RANK, canonicalRegion, hasSigungu, splitLocation, type CompanySize
 
 export type Status = 'eligible' | 'check' | 'ineligible';
 export type RuleResult = 'pass' | 'check' | 'fail';
-export type RuleId = 'region' | 'industry' | 'size' | 'designated';
+export type RuleId = 'region' | 'industry' | 'size' | 'designated' | 'duty';
 
 /** '확인 필요'를 풀기 위해 사용자가 입력할 프로필 항목 */
 export type ProfileNeed = 'location' | 'sigungu' | 'industries' | 'size';
@@ -59,6 +59,17 @@ function regionRule(n: Notice, p: Profile): Reason {
     return { rule, result: 'check', text: `지역제한 ${area} · 시군구 입력 필요`, need: 'sigungu' };
   }
   return { rule, result: 'fail', text: `지역제한 ${area} 소재 업체만 · 우리 ${p.location}${basis}` };
+}
+
+/** 지역의무 공동도급 (공사) — 의무 지역 밖 업체는 지역 업체와 공동수급해야 함 → '확인 필요'. DB duty_can(091)과 같은 규칙 */
+export const dutyLabel = (d: { rate: number | null }) => `지역의무 공동도급${d.rate ? ` ${d.rate}%` : ''}`;
+function dutyRule(n: Notice, p: Profile): Reason | null {
+  if (!n.duty) return null;
+  const rule = 'duty';
+  const area = n.duty.in.join('·');
+  if (!p.location) return { rule, result: 'check', text: `${dutyLabel(n.duty)}${area ? ` · ${area}` : ''} · 소재지 입력 필요`, need: 'location' };
+  if (n.duty.in.some((r) => within(p.location!, r))) return { rule, result: 'pass', text: `${dutyLabel(n.duty)} · 우리 소재지 해당 (${area})` };
+  return { rule, result: 'check', text: `${dutyLabel(n.duty)} · ${area ? `${area} 업체와 공동수급 필요` : '의무 지역 공고문 확인'}` };
 }
 
 /* ---------- 2. 업종(면허)제한 ---------- */
@@ -145,7 +156,7 @@ function designatedRule(n: Notice): Reason | null {
   return { rule: 'designated', result: 'check', text: '지명경쟁 · 지명된 업체만 참여 — 공고문 지명업체 목록 확인' };
 }
 
-const RULES: ((n: Notice, p: Profile) => Reason | null)[] = [designatedRule, regionRule, industryRule, sizeRule];
+const RULES: ((n: Notice, p: Profile) => Reason | null)[] = [designatedRule, regionRule, dutyRule, industryRule, sizeRule];
 
 export function judge(n: Notice, p: Profile): Judgment {
   const reasons = RULES.map((r) => r(n, p)).filter((r): r is Reason => !!r);

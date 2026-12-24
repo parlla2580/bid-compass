@@ -184,7 +184,7 @@ export function MissedView({ d, market }: { d: Missed | null | undefined; market
 
   return (
     <div className="space-y-3 lg:space-y-4">
-      <Card title={<span className="flex items-center gap-1">미참여 공고<Tip title="미참여 공고">최근 {d.days}일 마감·개찰된 우리 시장(최근 3년 투찰 이력의 품목·분류·업종) 공고 중 {can ? '우리 소재지와 등록 업종으로 참가할 수 있었으나 ' : '우리가 '}투찰하지 않은 공고입니다. {can && '공동수급·지사 참가와 공고문의 실적·기술 조건은 반영되지 않습니다. '}평균 참가는 산술평균이고, 주요 경쟁사는 시장 분석의 경쟁사 10곳입니다.</Tip></span>}
+      <Card title={<span className="flex items-center gap-1">미참여 공고<Tip title="미참여 공고">최근 {d.days}일 마감·개찰된 우리 시장(최근 3년 투찰 이력의 품목·분류·업종) 공고 중 {can ? '우리 소재지와 등록 업종으로 참가할 수 있었으나 ' : '우리가 '}투찰하지 않은 공고입니다. {can && '참가 업체가 2곳 이상인 경쟁 입찰만 셉니다. 지사 참가와 공고문의 실적·기술 조건은 반영되지 않습니다. '}평균 참가는 산술평균이고, 주요 경쟁사는 시장 분석의 경쟁사 10곳입니다.</Tip></span>}
         aside={<span className="text-[13px] text-mute">최근 {d.days}일</span>}>
         <div className={`grid gap-2 ${d.winners ? 'grid-cols-3' : 'grid-cols-2'}`}>
           <Tile label="미참여" value={<>{missed.toLocaleString()}<span className="text-[13px] font-medium text-mute">건</span></>} sub={`${can ? '참가 가능' : '전체'} ${d.total.toLocaleString()}건`} />
@@ -196,7 +196,7 @@ export function MissedView({ d, market }: { d: Missed | null | undefined; market
           <p className="mt-3 flex flex-wrap items-center gap-1.5 text-[12px] font-medium text-sub">
             {(d.cannot ?? 0) > 0 && <span className="rounded bg-fill px-1.5 py-0.5 tabular-nums">참가 불가 제외 {d.cannot!.toLocaleString()}건</span>}
             {(d.unsure ?? 0) > 0 && <span className="rounded bg-fill px-1.5 py-0.5 tabular-nums">확인 필요 제외 {d.unsure!.toLocaleString()}건</span>}
-            <Tip title="제외한 공고">참가 불가는 지역 제한이나 업종(면허) 제한에 우리 회사가 해당하지 않는 공고입니다. 확인 필요는 지명경쟁이거나 제한 내용·회사 정보가 부족해 판정할 수 없는 공고입니다.</Tip>
+            <Tip title="제외한 공고">참가 불가는 지역 제한이나 업종(면허) 제한에 우리 회사가 해당하지 않는 공고입니다. 확인 필요는 다른 시·도 업체와 공동수급해야 하는 지역의무 공동도급 공사, 지명경쟁, 제한 내용·회사 정보가 부족해 판정할 수 없는 공고입니다.</Tip>
           </p>
         )}
         {d.missed_avg_participants != null && d.joined_avg_participants != null && d.joined_avg_participants > 0 && (() => {

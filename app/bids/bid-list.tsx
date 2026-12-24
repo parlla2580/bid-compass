@@ -277,7 +277,7 @@ export default function BidList() {
                   <Folded title="업종 일치 공고" hint="참여 가능 · 등록 업종 요구" rows={industryRows} lead="score" selected={selected} onSelect={setSelected} defaultOpen={matched.length < 10 && industryRows.length <= 50} />
                   <Folded title="비슷한 품목 공고" hint="우리 품목과 분류가 가까운 공고" rows={similarRows} lead="score" selected={selected} onSelect={setSelected} defaultOpen={!matched.length} />
                   <Folded title="쇼핑몰·단가계약 공고" hint="조달청이 여러 기관 물품을 한꺼번에 계약하거나 종합쇼핑몰에 올리는 계약입니다. 한 번의 입찰로 낙찰자를 정하는 공고와 다릅니다" rows={catalogRows} lead="score" selected={selected} onSelect={setSelected} />
-                  <Folded title="확인 필요" hint="정보 부족 · 공고문 확인" rows={checkRows} lead="status" selected={selected} onSelect={setSelected} />
+                  <Folded title="확인 필요" hint="정보 부족 · 지역의무 공동도급 · 지명경쟁" rows={checkRows} lead="status" selected={selected} onSelect={setSelected} />
                   <Folded title="적합도 낮은 공고" hint="참여 가능 · 업종·품목 일치 낮음" rows={otherRows} lead="score" selected={selected} onSelect={setSelected} />
                   <Folded title="제외 키워드 적용 공고" hint={`'${(profile.keywords?.minus ?? []).join("', '")}'이(가) 들어간 공고입니다`} rows={excludedRows} lead="score" selected={selected} onSelect={setSelected} />
                 </>
